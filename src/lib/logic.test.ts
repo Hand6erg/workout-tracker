@@ -4,6 +4,7 @@ import {
   canMoveExercise,
   orderDiffersFromTemplate,
   templateOrderFromWorkout,
+  nextUnfinishedSet,
   deloadWeightInput,
   deloadWeightText,
   stallText,
@@ -5101,5 +5102,59 @@ describe('flyt øvelser (#375)', () => {
     expect(out.templates.find((t) => t.id === 'tpl-push')!.exercises.map((e) => e.exerciseId)).toEqual(order);
     const free = startWith(initialState());
     expect(templateOrderFromWorkout(free, free.active!)).toBeNull();
+  });
+});
+
+describe('Hop til næste sæt (#389)', () => {
+  const ex = (id: string, done: boolean[], supersetId?: string) => ({
+    id,
+    exerciseId: id,
+    supersetId,
+    sets: done.map((d, k) => ({ id: `${id}${k + 1}`, weight: '', reps: '', rpe: '', done: d })),
+  });
+
+  it('næste sæt i samme øvelse, ellers første ufærdige sæt i næste øvelse', () => {
+    const w = { exercises: [ex('a', [true, false, false]), ex('b', [false, false])] };
+    expect(nextUnfinishedSet(w, 'a', 'a1')).toEqual({ weId: 'a', setId: 'a2' });
+    const w2 = { exercises: [ex('a', [true, true, true]), ex('b', [false, false])] };
+    expect(nextUnfinishedSet(w2, 'a', 'a3')).toEqual({ weId: 'b', setId: 'b1' });
+  });
+
+  it('springer færdige øvelser over og går tilbage til ufærdige sæt længere oppe', () => {
+    const w = { exercises: [ex('a', [true, true]), ex('b', [true, true]), ex('c', [true, false])] };
+    expect(nextUnfinishedSet(w, 'a', 'a2')).toEqual({ weId: 'c', setId: 'c2' });
+    const back = { exercises: [ex('a', [false, true]), ex('b', [true])] };
+    expect(nextUnfinishedSet(back, 'b', 'b1')).toEqual({ weId: 'a', setId: 'a1' });
+    const skipped = { exercises: [ex('a', [false, true, true])] };
+    expect(nextUnfinishedSet(skipped, 'a', 'a3')).toEqual({ weId: 'a', setId: 'a1' });
+  });
+
+  it('skifter mellem øvelserne i et supersæt runde for runde', () => {
+    const w = { exercises: [ex('a', [true, false], 'x'), ex('b', [false, false], 'x'), ex('c', [false])] };
+    expect(nextUnfinishedSet(w, 'a', 'a1')).toEqual({ weId: 'b', setId: 'b1' });
+    const w2 = { exercises: [ex('a', [true, false], 'x'), ex('b', [true, false], 'x'), ex('c', [false])] };
+    expect(nextUnfinishedSet(w2, 'b', 'b1')).toEqual({ weId: 'a', setId: 'a2' });
+    const w3 = { exercises: [ex('a', [true, true], 'x'), ex('b', [true, true], 'x'), ex('c', [false])] };
+    expect(nextUnfinishedSet(w3, 'b', 'b2')).toEqual({ weId: 'c', setId: 'c1' });
+  });
+
+  it('null når alle sæt er færdige eller sættet ikke findes', () => {
+    const w = { exercises: [ex('a', [true, true]), ex('b', [true])] };
+    expect(nextUnfinishedSet(w, 'b', 'b1')).toBeNull();
+    expect(nextUnfinishedSet(w, 'z', 'z1')).toBeNull();
+    expect(nextUnfinishedSet(w, 'a', 'z1')).toBeNull();
+  });
+
+  it('indstillingen er slået til som standard, også for gamle data, og kan slås fra', () => {
+    expect(initialState().autoJump).toBe(true);
+    const old = JSON.parse(JSON.stringify(initialState()));
+    delete old.autoJump;
+    expect(loadState(JSON.stringify(old)).autoJump).toBe(true);
+    expect(loadState(JSON.stringify({ ...old, autoJump: 'nej' })).autoJump).toBe(true);
+    const off = reducer(initialState(), { type: 'SET_AUTO_JUMP', on: false });
+    expect(off.autoJump).toBe(false);
+    expect(loadState(JSON.stringify(off)).autoJump).toBe(false);
+    expect(reducer(off, { type: 'SET_AUTO_JUMP', on: false })).toBe(off);
+    expect(reducer(off, { type: 'SET_AUTO_JUMP', on: true }).autoJump).toBe(true);
   });
 });

@@ -68,6 +68,7 @@ export function initialState(): AppState {
     showTimeLeft: true,
     theme: 'dark',
     largeText: false,
+    autoJump: true,
     recapDismissed: null,
     yearReviewHidden: [],
     stallDismissed: {},
@@ -3063,6 +3064,49 @@ export function canMoveExercise(list: { id: string; supersetId?: string }[], weI
   return moveExerciseBlock(list, weId, direction) !== list;
 }
 
+/* ---------- Hop til næste sæt (#389) ---------- */
+
+/** Et sæt at hoppe til: øvelsen i træningen og sættets id */
+export interface SetRef {
+  weId: string;
+  setId: string;
+}
+
+/** Sættene i en blok i den rækkefølge, man tager dem: runde for runde på tværs af et supersæt */
+function blockSetOrder(block: WorkoutExercise[]): (SetRef & { done: boolean })[] {
+  const out: (SetRef & { done: boolean })[] = [];
+  const rounds = Math.max(0, ...block.map((e) => e.sets.length));
+  for (let k = 0; k < rounds; k++) {
+    for (const e of block) {
+      const set = e.sets[k];
+      if (set) out.push({ weId: e.id, setId: set.id, done: set.done });
+    }
+  }
+  return out;
+}
+
+/**
+ * Næste ufærdige sæt efter det sæt, der lige er krydset af (#389): først resten af øvelsen (i et supersæt
+ * skiftes der mellem øvelserne runde for runde), så den næste øvelse med ufærdige sæt, og til sidst evt.
+ * ufærdige sæt længere oppe. null = alle sæt er færdige (eller sættet findes ikke).
+ */
+export function nextUnfinishedSet(workout: Pick<Workout, 'exercises'>, weId: string, setId: string): SetRef | null {
+  const blocks = exerciseBlocks(workout.exercises);
+  const b = blocks.findIndex((bl) => bl.some((e) => e.id === weId));
+  if (b < 0) return null;
+  const order = blockSetOrder(blocks[b]);
+  const i = order.findIndex((r) => r.weId === weId && r.setId === setId);
+  if (i < 0) return null;
+  const pick = (r: (SetRef & { done: boolean }) | undefined) => (r ? { weId: r.weId, setId: r.setId } : null);
+  const sameBlock = order.slice(i + 1).find((r) => !r.done);
+  if (sameBlock) return pick(sameBlock);
+  for (const bl of [...blocks.slice(b + 1), ...blocks.slice(0, b)]) {
+    const r = blockSetOrder(bl).find((x) => !x.done);
+    if (r) return pick(r);
+  }
+  return pick(order.slice(0, i).find((r) => !r.done));
+}
+
 /**
  * Er øvelsernes rækkefølge i træningen en anden end i dens skabelon? (#375)
  * Kun øvelser, der findes begge steder, sammenlignes – tilføjede eller fjernede øvelser tæller ikke som flytning.
@@ -3208,6 +3252,7 @@ export type Action =
   /** Farvetema (#293). Ukendte værdier ignoreres. */
   | { type: 'SET_THEME'; theme: Theme }
   | { type: 'SET_LARGE_TEXT'; on: boolean }
+  | { type: 'SET_AUTO_JUMP'; on: boolean }
   /** Kropsvægt i kg (#206). 0, negativ eller ugyldig = ikke angivet. */
   | { type: 'SET_BODY_WEIGHT'; kg: number }
   | { type: 'SET_TRAINING_DAYS'; days: number[] }
@@ -3799,6 +3844,8 @@ export function reducer(state: AppState, action: Action): AppState {
       return isTheme(action.theme) && action.theme !== state.theme ? { ...state, theme: action.theme } : state;
     case 'SET_LARGE_TEXT':
       return !!action.on === state.largeText ? state : { ...state, largeText: !!action.on };
+    case 'SET_AUTO_JUMP':
+      return !!action.on === state.autoJump ? state : { ...state, autoJump: !!action.on };
     case 'SET_SET_TARGET': {
       if (!MUSCLES.includes(action.muscle)) return state;
       const value = clampSetTarget(action.value);
@@ -4362,6 +4409,8 @@ export function loadState(raw: string | null): AppState {
       theme: isTheme(parsed.theme) ? parsed.theme : 'dark',
       // Stor tekst fra før #295 findes ikke
       largeText: parsed.largeText === true,
+      // "Hop til næste sæt" fra før #389 findes ikke – slået til som standard
+      autoJump: typeof parsed.autoJump === 'boolean' ? parsed.autoJump : true,
       // Skjulte årsoversigter fra før #309 findes ikke
       yearReviewHidden: Array.isArray(parsed.yearReviewHidden)
         ? parsed.yearReviewHidden.filter((y): y is number => Number.isInteger(y))
