@@ -235,6 +235,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .sets td { text-align: center; padding: 0 3px; }
 .sets td input { text-align: center; padding: 8px 4px; }
 .sets td input.rpe { max-width: 52px; }
+.sets td.side-reps { white-space: nowrap; }
+.sets td.side-reps input { width: calc(50% - 2px); min-width: 0; padding: 8px 2px; }
+.sets td.side-reps input + input { margin-left: 4px; }
 .sets td input.rpe.invalid { border-color: var(--danger); color: var(--danger); }
 .sets td .rpe-error { display: block; color: var(--danger); font-size: 0.7rem; line-height: 1.1; }
 .sets .prev { color: var(--muted); font-size: 0.82rem; white-space: nowrap; }

@@ -188,6 +188,18 @@ export function withSideReps(s: SetEntry): SetEntry {
   return reps === s.reps ? s : { ...s, reps };
 }
 
+/**
+ * Ændring til et V/H-felt i træningen (#396). Skriver man i V, kopieres værdien til H, indtil H er
+ * ændret for sig – så lige sider kun kræver én indtastning. Et sæt med kun `reps` (fx fra et forslag)
+ * bruger `reps` som udgangspunkt for begge sider.
+ */
+export function sideRepsPatch(s: SetEntry, side: 'left' | 'right', value: string): Partial<SetEntry> {
+  const left = s.repsLeft ?? s.reps;
+  const right = s.repsRight ?? s.reps;
+  if (side === 'right') return { repsLeft: left, repsRight: value };
+  return { repsLeft: value, repsRight: right === left || !right.trim() ? value : right };
+}
+
 /** Tages øvelsen én side ad gangen? (#395) */
 export function isUnilateral(state: Pick<AppState, 'exercises'>, exerciseId: string): boolean {
   return state.exercises.find((e) => e.id === exerciseId)?.unilateral === true;
@@ -3654,6 +3666,9 @@ export function reducer(state: AppState, action: Action): AppState {
             next.reps = last.reps;
             if (last.seconds !== undefined) next.seconds = last.seconds;
             if (last.meters !== undefined) next.meters = last.meters;
+            // V/H-reps (#396) følger med til det nye sæt
+            if (last.repsLeft !== undefined) next.repsLeft = last.repsLeft;
+            if (last.repsRight !== undefined) next.repsRight = last.repsRight;
           }
           return { ...e, sets: [...e.sets, next] };
         }),

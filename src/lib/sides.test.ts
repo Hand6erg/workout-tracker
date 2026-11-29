@@ -12,6 +12,7 @@ import {
   setVolume,
   sideBalance,
   sideReps,
+  sideRepsPatch,
   toCsv,
   totalReps,
   withSideReps,
@@ -83,6 +84,31 @@ describe('venstre og højre side (#395)', () => {
     expect(s.active!.exercises[0].sets[0]).toMatchObject({ reps: '8', repsLeft: '10', repsRight: '8' });
     s = reducer(s, { type: 'UPDATE_SET', weId: we.id, setId: id, patch: { repsRight: '12' } });
     expect(s.active!.exercises[0].sets[0].reps).toBe('10');
+  });
+
+  it('V kopieres til H, indtil H er ændret for sig (#396)', () => {
+    const base: SetEntry = { id: 'x', weight: '20', reps: '', rpe: '', done: false };
+    expect(sideRepsPatch(base, 'left', '1')).toEqual({ repsLeft: '1', repsRight: '1' });
+    const a = { ...base, repsLeft: '1', repsRight: '1' };
+    expect(sideRepsPatch(a, 'left', '10')).toEqual({ repsLeft: '10', repsRight: '10' });
+    const b = { ...base, repsLeft: '10', repsRight: '8' };
+    expect(sideRepsPatch(b, 'left', '11')).toEqual({ repsLeft: '11', repsRight: '8' });
+    expect(sideRepsPatch(b, 'right', '9')).toEqual({ repsLeft: '10', repsRight: '9' });
+    // Et forslag har kun udfyldt reps → begge sider starter derfra
+    const c = { ...base, reps: '8' };
+    expect(sideRepsPatch(c, 'right', '6')).toEqual({ repsLeft: '8', repsRight: '6' });
+    expect(sideRepsPatch(c, 'left', '9')).toEqual({ repsLeft: '9', repsRight: '9' });
+  });
+
+  it('ADD_SET tager V/H-reps med fra sidste sæt (#396)', () => {
+    let s = reducer(initialState(), { type: 'START_WORKOUT', now: NOW });
+    s = reducer(s, { type: 'ADD_EXERCISES', exerciseIds: ['lunge'] });
+    const we = s.active!.exercises[0];
+    const last = we.sets[we.sets.length - 1];
+    s = reducer(s, { type: 'UPDATE_SET', weId: we.id, setId: last.id, patch: { weight: '20', repsLeft: '10', repsRight: '8' } });
+    s = reducer(s, { type: 'ADD_SET', weId: we.id });
+    const sets = s.active!.exercises[0].sets;
+    expect(sets[sets.length - 1]).toMatchObject({ weight: '20', reps: '8', repsLeft: '10', repsRight: '8' });
   });
 
   it('gamle data uden unilateral/repsLeft/repsRight indlæses uændret, og Lunges er ensidet som standard', () => {

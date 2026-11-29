@@ -56,6 +56,9 @@ import {
   setLabel,
   SET_TAGS,
   formatRepRange,
+  isUnilateral,
+  sideReps,
+  sideRepsPatch,
 } from '../lib/logic';
 import type { SetTag, WeightUnit } from '../lib/types';
 import { useNow, useStore, useUnit } from '../lib/store';
@@ -432,10 +435,16 @@ function VsLastSheet({ vs, onClose }: { vs: VsLastTime; onClose: () => void }) {
 
 /** "Forrige"-kolonnen i samme format som sættet */
 function prevText(p: SetEntry, kind: ExerciseKind, bodyweight = false, unit: WeightUnit = 'kg'): string {
-  if (bodyweight && kind === 'reps') return `${bodyweightText(p.weight, unit)}×${p.reps}`;
+  if (bodyweight && kind === 'reps') {
+    const sides = sideReps(p);
+    return `${bodyweightText(p.weight, unit)}×${sides ? `${sides.left}/${sides.right}` : p.reps}`;
+  }
   if (kind === 'time') return p.seconds ? `${num(p.seconds)} sek.` : '–';
   if (kind === 'distance') return p.meters ? `${p.meters.replace('.', ',')} m${p.seconds ? ` · ${formatClock(num(p.seconds))}` : ''}` : '–';
-  return `${weightInputText(p.weight, unit) || 0}×${p.reps}`;
+  // V/H-sæt (#396): "20×10/8"
+  const sides = sideReps(p);
+  const reps = sides ? `${sides.left}/${sides.right}` : p.reps;
+  return `${weightInputText(p.weight, unit) || 0}×${reps}`;
 }
 
 /** Felt til en tid som m:ss. Mens man skriver, vises teksten som skrevet; sættet gemmer sekunder. */
@@ -739,6 +748,8 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   const isBarbell = ex?.equipment === 'Stang';
   // Kropsvægtsøvelse (#208): vægtfeltet er ekstra vægt (+10) eller assistance (−20)
   const bw = isBodyweightReps(state, we.exerciseId);
+  // Én side ad gangen (#396): V- og H-felter i stedet for ét reps-felt
+  const oneSide = kind === 'reps' && isUnilateral(state, we.exerciseId);
   // Enhed (#345): sæt gemmes i kg, men vises og indtastes i kg eller lb
   const unit: WeightUnit = state.unit ?? 'kg';
   const bwMissing = bw && bodyWeightOn(state, w.startedAt) === null;
@@ -880,7 +891,7 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
             {kind === 'reps' && (
               <>
                 <th>{bw ? `+${unit}` : unit}</th>
-                <th>Reps</th>
+                <th>{oneSide ? 'V / H' : 'Reps'}</th>
                 {showRpe && <th>RPE</th>}
               </>
             )}
@@ -1007,6 +1018,28 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                     onChange={(weight) => dispatch({ type: 'UPDATE_SET', weId: we.id, setId: s.id, patch: { weight } })}
                   />
                 </td>
+                {oneSide ? (
+                  <td className="side-reps">
+                    <input
+                      inputMode="numeric"
+                      aria-label={`Reps venstre ${what} ${i + 1}`}
+                      placeholder={p ? (p.repsLeft ?? p.reps) : formatRepRange(we) || 'V'}
+                      value={s.repsLeft ?? s.reps}
+                      onChange={(e) =>
+                        dispatch({ type: 'UPDATE_SET', weId: we.id, setId: s.id, patch: sideRepsPatch(s, 'left', e.target.value) })
+                      }
+                    />
+                    <input
+                      inputMode="numeric"
+                      aria-label={`Reps højre ${what} ${i + 1}`}
+                      placeholder={p ? (p.repsRight ?? p.reps) : formatRepRange(we) || 'H'}
+                      value={s.repsRight ?? s.reps}
+                      onChange={(e) =>
+                        dispatch({ type: 'UPDATE_SET', weId: we.id, setId: s.id, patch: sideRepsPatch(s, 'right', e.target.value) })
+                      }
+                    />
+                  </td>
+                ) : (
                 <td>
                   <input
                     inputMode="numeric"
@@ -1016,6 +1049,7 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                     onChange={(e) => dispatch({ type: 'UPDATE_SET', weId: we.id, setId: s.id, patch: { reps: e.target.value } })}
                   />
                 </td>
+                )}
                 {showRpe && (
                   <td>
                     <RpeInput
