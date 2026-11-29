@@ -7,6 +7,8 @@ import { SwapPicker } from '../components/SwapPicker';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
 import {
   canMoveExercise,
+  nextUnfinishedSet,
+  type SetRef,
   exerciseCues,
   canSwapInTemplate,
   doneSetCount,
@@ -71,6 +73,9 @@ interface WorkoutCtxValue {
   send: (a: WorkoutChange) => void;
   /** Sammenligning med sidst (#176). Kun i den aktive træning. */
   vs?: VsLastTime | null;
+  /** Hop til næste sæt (#390): det fremhævede sæt efter et kryds. Kun i den aktive træning. */
+  jump?: SetRef | null;
+  setJump?: (r: SetRef | null) => void;
 }
 const WorkoutCtx = createContext<WorkoutCtxValue | null>(null);
 const useWorkout = () => useContext(WorkoutCtx)!;
@@ -79,6 +84,7 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
   const { state, dispatch } = useStore();
   const now = useNow();
   const [finishing, setFinishing] = useState(false);
+  const [jump, setJump] = useState<SetRef | null>(null);
   const w = state.active;
   if (!w) return null;
 
@@ -89,7 +95,7 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
   const timeLeft = state.showTimeLeft !== false ? timeLeftEstimate(state, now) : null;
 
   return (
-    <WorkoutCtx.Provider value={{ w, base: state, edit: false, send: dispatch, vs }}>
+    <WorkoutCtx.Provider value={{ w, base: state, edit: false, send: dispatch, vs, jump, setJump }}>
     <section className="workout" aria-label="Aktiv træning">
       <header className="workout-head">
         <button className="btn-ghost" onClick={onMinimize} aria-label="Minimér">
@@ -706,8 +712,20 @@ function SetMenu({
 
 function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   const { exerciseById } = useStore();
-  const { w, base: state, edit, send: dispatch, vs } = useWorkout();
+  const { w, base: state, edit, send: dispatch, vs, jump, setJump } = useWorkout();
   const ex = exerciseById(we.exerciseId);
+  // Hop til næste sæt (#390): efter et kryds rulles det næste ufærdige sæt frem og fremhæves
+  const tick = (s: SetEntry) => {
+    const next = !edit && !s.done && state.autoJump !== false ? nextUnfinishedSet(w, we.id, s.id) : null;
+    dispatch({ type: 'TOGGLE_SET', weId: we.id, setId: s.id, now: Date.now() });
+    setJump?.(next);
+    if (next) {
+      setTimeout(
+        () => document.getElementById(`set-${next.weId}-${next.setId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+        30,
+      );
+    }
+  };
   const vsStatus = edit ? null : (vs?.rows.find((r) => r.weId === we.id)?.status ?? null);
   const prev = previousSetsFor(state.history, w, we.exerciseId);
   const kind = exerciseKind(state, we.exerciseId);
@@ -884,9 +902,18 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
             const what = label.kind === 'warmup' ? 'opvarmning' : label.kind === 'drop' ? 'drop-sæt' : 'sæt';
             const p = label.kind === 'work' ? prev[i] : undefined;
             const records = s.done ? recordsBrokenBy(state, we.exerciseId, s) : [];
+            const isNext = !s.done && jump?.weId === we.id && jump.setId === s.id;
             return (
               <Fragment key={s.id}>
-              <tr className={`${s.done ? 'done' : ''} ${s.warmup ? 'warmup' : ''} ${s.tag ? `tag-${s.tag}` : ''}`}>
+              <tr
+                id={`set-${we.id}-${s.id}`}
+                className={`${s.done ? 'done' : ''} ${s.warmup ? 'warmup' : ''} ${s.tag ? `tag-${s.tag}` : ''} ${isNext ? 'next-set' : ''}`}
+                aria-current={isNext ? 'step' : undefined}
+                onPointerDown={() => {
+                  // Et tryk på et andet sæt fjerner fremhævningen (#390)
+                  if (jump && !isNext) setJump?.(null);
+                }}
+              >
                 <td>
                   <button
                     className="set-no"
@@ -1005,7 +1032,7 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                     className={`tick ${s.done ? 'on' : ''}`}
                     aria-label={`Udført ${what} ${i + 1}`}
                     aria-pressed={s.done}
-                    onClick={() => dispatch({ type: 'TOGGLE_SET', weId: we.id, setId: s.id, now: Date.now() })}
+                    onClick={() => tick(s)}
                   >
                     ✓
                   </button>

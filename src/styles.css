@@ -241,6 +241,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .sets tr.done td { background: var(--ok-soft); }
 .sets tr.done td:first-child { border-radius: 8px 0 0 8px; }
 .sets tr.done td:last-child { border-radius: 0 8px 8px 0; }
+.sets tr.next-set td { background: var(--accent-soft); transition: background 0.3s; }
+.sets tr.next-set td:first-child { border-radius: 8px 0 0 8px; box-shadow: inset 3px 0 0 var(--accent); }
+.sets tr.next-set td:last-child { border-radius: 0 8px 8px 0; }
 .sets tr.warmup .set-no { color: var(--gold); }
 .sets tr.warmup input { color: var(--muted); }
 .sets tr.rest-row td { text-align: left; font-size: 0.75rem; color: var(--muted); padding: 0 8px 4px; }

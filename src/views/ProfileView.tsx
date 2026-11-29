@@ -117,6 +117,14 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
         />
         Stor tekst (større felter og knapper i træningen)
       </label>
+      <label className="toggle">
+        <input
+          type="checkbox"
+          checked={state.autoJump !== false}
+          onChange={(e) => dispatch({ type: 'SET_AUTO_JUMP', on: e.target.checked })}
+        />
+        Hop til næste sæt (rul til og fremhæv næste sæt efter et kryds)
+      </label>
       <label className="field">
         Pausetimer efter hvert sæt (sekunder, 0 = slået fra)
         <input
