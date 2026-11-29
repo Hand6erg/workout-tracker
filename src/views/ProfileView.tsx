@@ -27,6 +27,7 @@ import {
   initialState,
   loadState,
   restoredState,
+  lastBackupText,
   muscleDistribution,
   THEMES,
   toCsv,
@@ -234,7 +235,10 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
         </button>
         <button
           className="btn-secondary"
-          onClick={() => download(`loeft-backup-${stamp}.json`, JSON.stringify(state), 'application/json')}
+          onClick={() => {
+            download(`loeft-backup-${stamp}.json`, JSON.stringify(state), 'application/json');
+            dispatch({ type: 'BACKUP_TAKEN', now: Date.now() });
+          }}
         >
           Tag backup (JSON)
         </button>
@@ -271,6 +275,11 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
           Slet alle data
         </ConfirmButton>
       </div>
+      {!account && (
+        <p className="muted">
+          {lastBackupText(state, Date.now())}
+        </p>
+      )}
       {msg && <p role="status">{msg}</p>}
     </div>
   );
