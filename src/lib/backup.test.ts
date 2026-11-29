@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backupReminder, lastBackupText, initialState, loadState, reducer, restoredState } from './logic';
+import { backupReminder, backupReminderText, lastBackupText, initialState, loadState, reducer, restoredState } from './logic';
 import type { AppState, Workout } from './types';
 
 const DAY = 86_400_000;
@@ -75,5 +75,10 @@ describe('backup-påmindelse (#403)', () => {
     const s = reducer(initialState(), { type: 'BACKUP_TAKEN', now: new Date(2026, 10, 3, 9).getTime() });
     expect(lastBackupText(s, NOW)).toBe('Sidste backup: 3. nov.');
     expect(lastBackupText(s, new Date(2027, 0, 5).getTime())).toBe('Sidste backup: 3. nov. 2026');
+  });
+
+  it('overskriften på startskærmens kort tæller træningerne (#405)', () => {
+    expect(backupReminderText(42)).toBe('Dine 42 træninger findes kun på denne telefon');
+    expect(backupReminderText(1)).toBe('Din 1 træning findes kun på denne telefon');
   });
 });

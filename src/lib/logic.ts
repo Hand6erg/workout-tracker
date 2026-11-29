@@ -4601,6 +4601,13 @@ export function lastBackupText(state: AppState, now: number): string {
   return `Sidste backup: ${d.toLocaleDateString('da-DK', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })}`;
 }
 
+/** Overskriften på backup-kortet (#405): "Dine 42 træninger findes kun på denne telefon" */
+export function backupReminderText(workouts: number): string {
+  return workouts === 1
+    ? 'Din 1 træning findes kun på denne telefon'
+    : `Dine ${workouts} træninger findes kun på denne telefon`;
+}
+
 /** En gendannet backup tæller som en frisk backup: dataene findes jo nu i en fil (#403). */
 export function restoredState(restored: AppState, now: number): AppState {
   return { ...restored, active: null, rest: null, lastBackupAt: now, backupSnoozeUntil: null };

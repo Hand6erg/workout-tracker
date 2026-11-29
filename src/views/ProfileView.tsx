@@ -37,15 +37,7 @@ import {
   workoutVolume,
 } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
-
-function download(name: string, content: string, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+import { download, downloadBackup } from '../lib/download';
 
 export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = {}) {
   const unit = useUnit();
@@ -236,7 +228,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
         <button
           className="btn-secondary"
           onClick={() => {
-            download(`loeft-backup-${stamp}.json`, JSON.stringify(state), 'application/json');
+            downloadBackup(state);
             dispatch({ type: 'BACKUP_TAKEN', now: Date.now() });
           }}
         >
