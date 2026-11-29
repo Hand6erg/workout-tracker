@@ -215,6 +215,16 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
       {ex.custom && (
         <PatternField value={pattern} onChange={(p) => dispatch({ type: 'SET_EXERCISE_PATTERN', exerciseId: ex.id, pattern: p })} />
       )}
+      {kind === 'reps' && (
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={ex.unilateral === true}
+            onChange={(e) => dispatch({ type: 'SET_EXERCISE_UNILATERAL', exerciseId: ex.id, on: e.target.checked })}
+          />
+          Én side ad gangen (log reps for venstre og højre)
+        </label>
+      )}
       <CuesSection exerciseId={ex.id} />
       <section className="rest-picker exercise-rest" aria-label="Pause mellem sæt">
         <h3 className="section">⏱ Pause mellem sæt</h3>
