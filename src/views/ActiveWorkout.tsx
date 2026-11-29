@@ -59,6 +59,8 @@ import {
   isUnilateral,
   sideReps,
   sideRepsPatch,
+  sideBalance,
+  weakSideFirstHint,
 } from '../lib/logic';
 import type { SetTag, WeightUnit } from '../lib/types';
 import { useNow, useStore, useUnit } from '../lib/store';
@@ -750,6 +752,8 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   const bw = isBodyweightReps(state, we.exerciseId);
   // Én side ad gangen (#396): V- og H-felter i stedet for ét reps-felt
   const oneSide = kind === 'reps' && isUnilateral(state, we.exerciseId);
+  // Start med den svage side (#397)
+  const sideHint = oneSide && !edit ? weakSideFirstHint(sideBalance(state.history, we.exerciseId, Date.now())) : null;
   // Enhed (#345): sæt gemmes i kg, men vises og indtastes i kg eller lb
   const unit: WeightUnit = state.unit ?? 'kg';
   const bwMissing = bw && bodyWeightOn(state, w.startedAt) === null;
@@ -867,6 +871,7 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
       )}
       {hint && <HintButton weId={we.id} hint={hint} />}
       {!edit && <StallHint we={we} />}
+      {sideHint && <p className="side-hint">↔ {sideHint}</p>}
       {lastNote && <p className="last-note">📝 Sidst: {lastNote.note}</p>}
       {noteOpen && (
         <textarea

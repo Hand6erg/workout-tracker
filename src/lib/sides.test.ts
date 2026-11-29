@@ -11,6 +11,8 @@ import {
   reducer,
   setVolume,
   sideBalance,
+  sideBalanceText,
+  weakSideFirstHint,
   sideReps,
   sideRepsPatch,
   toCsv,
@@ -155,5 +157,19 @@ describe('venstre og højre side (#395)', () => {
     expect(sideBalance([wk('a', NOW - DAY, [set('20', '', '10', '5', { warmup: true })])], 'lunge', NOW)).toBeNull();
     expect(sideBalance([wk('a', NOW - DAY, [set('20', '', '10', '5')], 'squat')], 'lunge', NOW)).toBeNull();
     expect(sideBalance([wk('a', NOW - DAY, [set('20', '', '6', '10')])], 'lunge', NOW)).toMatchObject({ weaker: 'left', pct: 40 });
+  });
+
+  it('balance-tekst og "start med den svage side" (#397)', () => {
+    expect(sideBalanceText(null)).toBeNull();
+    expect(weakSideFirstHint(null)).toBeNull();
+    const even = { left: 20, right: 20, weaker: null, pct: 0 } as const;
+    expect(sideBalanceText(even)).toBe('Begge sider lige stærke ✓');
+    expect(weakSideFirstHint(even)).toBeNull();
+    const right = { left: 20, right: 16, weaker: 'right', pct: 20 } as const;
+    expect(sideBalanceText(right)).toBe('Højre side 20 % svagere de sidste 4 uger');
+    expect(weakSideFirstHint(right)).toBe('Start med højre side');
+    const left = { left: 16, right: 20, weaker: 'left', pct: 20 } as const;
+    expect(sideBalanceText(left)).toBe('Venstre side 20 % svagere de sidste 4 uger');
+    expect(weakSideFirstHint(left)).toBe('Start med venstre side');
   });
 });

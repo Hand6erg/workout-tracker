@@ -14,6 +14,8 @@ import {
   formatClock,
   formatWeight,
   formatSet,
+  sideBalance,
+  sideBalanceText,
   setTagSuffix,
   isBodyweightReps,
   num,
@@ -185,6 +187,18 @@ function PatternField({ value, onChange }: { value: MovementPattern; onChange: (
   );
 }
 
+/** "Balance" mellem venstre og højre side de sidste 4 uger (#397) – skjult uden data */
+function SideBalanceLine({ exerciseId }: { exerciseId: string }) {
+  const { state } = useStore();
+  const text = sideBalanceText(sideBalance(state.history, exerciseId, Date.now()));
+  if (!text) return null;
+  return (
+    <p className="side-balance" role="status" aria-label="Balance mellem siderne">
+      <strong>Balance</strong> {text}
+    </p>
+  );
+}
+
 /** Øvelsens side med rekorder og graf – bruges også fra "Rekorder" i Profil (#164) */
 export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
   const unit = useUnit();
@@ -225,6 +239,7 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
           Én side ad gangen (log reps for venstre og højre)
         </label>
       )}
+      {kind === 'reps' && ex.unilateral === true && <SideBalanceLine exerciseId={ex.id} />}
       <CuesSection exerciseId={ex.id} />
       <section className="rest-picker exercise-rest" aria-label="Pause mellem sæt">
         <h3 className="section">⏱ Pause mellem sæt</h3>
