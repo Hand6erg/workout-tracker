@@ -3077,6 +3077,36 @@ export function orderDiffersFromTemplate(state: AppState, workout: Workout): boo
   return a.length !== b.length || a.some((id, k) => id !== b[k]);
 }
 
+/**
+ * Skabelonens øvelses-id'er i træningens rækkefølge (#377) – klar til REORDER_TEMPLATE.
+ * Øvelser, der findes begge steder, bytter plads, så de følger træningen; øvelser kun i skabelonen bliver,
+ * hvor de er, og øvelser kun i træningen ignoreres. null = ingen skabelon eller ingen ændring.
+ */
+export function templateOrderFromWorkout(state: AppState, workout: Workout): string[] | null {
+  const tpl = workout.templateId ? state.templates.find((t) => t.id === workout.templateId) : undefined;
+  if (!tpl) return null;
+  const left = new Map<string, number>();
+  for (const e of tpl.exercises) left.set(e.exerciseId, (left.get(e.exerciseId) ?? 0) + 1);
+  const seq: string[] = [];
+  for (const e of workout.exercises) {
+    const n = left.get(e.exerciseId) ?? 0;
+    if (n > 0) {
+      seq.push(e.exerciseId);
+      left.set(e.exerciseId, n - 1);
+    }
+  }
+  const take = new Map<string, number>();
+  for (const id of seq) take.set(id, (take.get(id) ?? 0) + 1);
+  let k = 0;
+  const out = tpl.exercises.map((e) => {
+    const n = take.get(e.exerciseId) ?? 0;
+    if (n <= 0) return e.exerciseId;
+    take.set(e.exerciseId, n - 1);
+    return seq[k++];
+  });
+  return out.some((id, i) => id !== tpl.exercises[i].exerciseId) ? out : null;
+}
+
 /* ---------- Reducer ---------- */
 
 /** Handlinger på en træning, der også virker på kladden (`edit: true`) i stedet for den aktive træning */
