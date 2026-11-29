@@ -277,6 +277,10 @@ export interface AppState {
   program: string[];
   /** Antal "Spring over" siden den seneste træning i programmet (`after` = den træning, null = ingen endnu) */
   programSkip: { after: string | null; n: number };
+  /** Hvornår der sidst blev taget en JSON-backup (#403). null = aldrig. Kun på denne enhed. */
+  lastBackupAt: number | null;
+  /** "Ikke nu" på backup-påmindelsen (#403): skjult indtil dette tidspunkt. null = ikke udsat. */
+  backupSnoozeUntil: number | null;
   /** Hvornår indstillingerne sidst blev ændret (0 = aldrig). Den nyeste ændring vinder ved fletning. */
   settingsAt: number;
   /** Slettede træninger, skabeloner, øvelser og kropsmål: id → tidspunkt. Så de forbliver slettede på alle enheder. */
