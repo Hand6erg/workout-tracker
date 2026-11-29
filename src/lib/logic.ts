@@ -157,7 +157,78 @@ export function isTimedSet(s: SetEntry): boolean {
 /** Løftet vægt i et sæt. Tids- og distancesæt tæller ikke med (#136). */
 export function setVolume(s: SetEntry): number {
   if (isTimedSet(s)) return 0;
-  return num(s.weight) * num(s.reps);
+  return num(s.weight) * totalReps(s);
+}
+
+/* ---------- Venstre og højre side (#395) ---------- */
+
+/** Reps for venstre og højre side, når begge er udfyldt med et tal > 0. Ellers null (et almindeligt sæt). */
+export function sideReps(s: Pick<SetEntry, 'repsLeft' | 'repsRight'>): { left: number; right: number } | null {
+  const left = num(s.repsLeft ?? '');
+  const right = num(s.repsRight ?? '');
+  return left > 0 && right > 0 ? { left, right } : null;
+}
+
+/** Reps i alt i et sæt: begge sider lagt sammen for et V/H-sæt, ellers `reps` */
+export function totalReps(s: SetEntry): number {
+  const sides = sideReps(s);
+  return sides ? sides.left + sides.right : num(s.reps);
+}
+
+/**
+ * Holder `reps` i takt med V/H-felterne (#395): `reps` er den svageste side, så 1RM, rekorder og
+ * progressionsforslag regnes ud fra den. Er kun én side udfyldt, bruges den.
+ */
+export function withSideReps(s: SetEntry): SetEntry {
+  if (s.repsLeft === undefined && s.repsRight === undefined) return s;
+  const sides = sideReps(s);
+  const reps = sides
+    ? String(Math.min(sides.left, sides.right))
+    : (s.repsLeft ?? '').trim() || (s.repsRight ?? '').trim();
+  return reps === s.reps ? s : { ...s, reps };
+}
+
+/** Tages øvelsen én side ad gangen? (#395) */
+export function isUnilateral(state: Pick<AppState, 'exercises'>, exerciseId: string): boolean {
+  return state.exercises.find((e) => e.id === exerciseId)?.unilateral === true;
+}
+
+export interface SideBalance {
+  left: number;
+  right: number;
+  /** Den svageste side – null når forskellen er under 5 % (lige stærke) */
+  weaker: 'left' | 'right' | null;
+  /** Hvor meget svagere den svage side er, i hele procent */
+  pct: number;
+}
+
+export const SIDE_BALANCE_DAYS = 28;
+const SIDE_BALANCE_MIN_PCT = 5;
+
+/**
+ * Balance mellem siderne de sidste 4 uger (#395): samlede reps for venstre og højre side i arbejdssæt
+ * med begge sider udfyldt. null = ingen sådanne sæt.
+ */
+export function sideBalance(history: Workout[], exerciseId: string, now: number): SideBalance | null {
+  const since = now - SIDE_BALANCE_DAYS * 86_400_000;
+  let left = 0;
+  let right = 0;
+  for (const w of history) {
+    if (w.startedAt < since || w.startedAt > now) continue;
+    for (const we of w.exercises) {
+      if (we.exerciseId !== exerciseId) continue;
+      for (const s of we.sets) {
+        const sides = isWorkSet(s) ? sideReps(s) : null;
+        if (!sides) continue;
+        left += sides.left;
+        right += sides.right;
+      }
+    }
+  }
+  if (!left || !right) return null;
+  const pct = Math.round((1 - Math.min(left, right) / Math.max(left, right)) * 100);
+  const weaker = pct < SIDE_BALANCE_MIN_PCT ? null : left < right ? 'left' : 'right';
+  return { left, right, weaker, pct };
 }
 
 export function workoutVolume(w: Workout): number {
@@ -321,10 +392,13 @@ export function formatSet(s: SetEntry, bodyweight = false, unit: WeightUnit = 'k
     return `${s.meters!.trim().replace('.', ',')} m${sec > 0 ? ` · ${formatClock(sec)}` : ''}`;
   }
   if ((s.seconds ?? '').trim() && !s.reps.trim()) return `${num(s.seconds!)} sek.`;
-  if (bodyweight) return `${bodyweightText(s.weight, unit)} × ${s.reps}`;
+  // V/H-sæt (#395): "20 kg × 10/8 (V/H)"
+  const sides = sideReps(s);
+  const reps = sides ? `${sides.left}/${sides.right} (V/H)` : s.reps;
+  if (bodyweight) return `${bodyweightText(s.weight, unit)} × ${reps}`;
   const w = num(s.weight);
-  if (!w) return `${s.reps} reps`;
-  return unit === 'lb' ? `${formatWeight(w, 'lb')} × ${s.reps}` : `${s.weight.replace('.', ',')} kg × ${s.reps}`;
+  if (!w) return `${reps} reps`;
+  return unit === 'lb' ? `${formatWeight(w, 'lb')} × ${reps}` : `${s.weight.replace('.', ',')} kg × ${reps}`;
 }
 
 /** Mærke-tekst efter et sæt i Historik og på øvelsessiden (#245), fx " (drop-sæt)". Tom for almindelige sæt. */
@@ -2417,7 +2491,7 @@ export function exerciseHistory(
         sets,
         // Drop-sæt (#243) vises i historikken, men tæller ikke som bedste 1RM
         best1RM: Math.max(0, ...sets.filter(isMainSet).map((s) => estimate1RM(load(s), num(s.reps)))),
-        volume: sets.reduce((a, s) => a + (isTimedSet(s) ? 0 : load(s) * num(s.reps)), 0),
+        volume: sets.reduce((a, s) => a + (isTimedSet(s) ? 0 : load(s) * totalReps(s)), 0),
       });
     }
   }
@@ -2455,7 +2529,7 @@ export function lifetimeStats(
     lastDate: Math.max(...entries.map((e) => e.date)),
     workouts: workouts.size,
     sets: entries.reduce((n, e) => n + e.sets.length, 0),
-    reps: entries.reduce((n, e) => n + e.sets.reduce((a, s) => a + (isTimedSet(s) ? 0 : Math.max(0, num(s.reps))), 0), 0),
+    reps: entries.reduce((n, e) => n + e.sets.reduce((a, s) => a + (isTimedSet(s) ? 0 : Math.max(0, totalReps(s))), 0), 0),
     volumeKg: Math.round(entries.reduce((n, e) => n + e.volume, 0) * 100) / 100,
   };
 }
@@ -3266,6 +3340,8 @@ export type Action =
   | { type: 'ADD_CUSTOM_EXERCISE'; id: string; name: string; muscle: Muscle; equipment: Equipment; kind?: ExerciseKind; pattern?: MovementPattern }
   /** Vælg bevægelsesmønster for en egen øvelse (#369) */
   | { type: 'SET_EXERCISE_PATTERN'; exerciseId: string; pattern: MovementPattern }
+  /** Én side ad gangen (#395) – for både egne og indbyggede øvelser */
+  | { type: 'SET_EXERCISE_UNILATERAL'; exerciseId: string; on: boolean }
   | { type: 'SAVE_TEMPLATE_FROM_WORKOUT'; workoutId: string; name: string }
   | { type: 'DELETE_TEMPLATE'; templateId: string }
   | { type: 'SET_TEMPLATE_REPS'; templateId: string; index: number; min: number | null; max: number | null }
@@ -3689,7 +3765,8 @@ export function reducer(state: AppState, action: Action): AppState {
       return mapActive(state, (w) =>
         mapExercise(w, action.weId, (e) => ({
           ...e,
-          sets: e.sets.map((s) => (s.id === action.setId ? { ...s, ...action.patch } : s)),
+          // V/H-reps (#395) holder `reps` i takt med den svageste side
+          sets: e.sets.map((s) => (s.id === action.setId ? withSideReps({ ...s, ...action.patch }) : s)),
         })),
       );
     case 'TOGGLE_SET': {
@@ -3805,6 +3882,12 @@ export function reducer(state: AppState, action: Action): AppState {
       const ex = state.exercises.find((e) => e.id === action.exerciseId);
       if (!ex || !ex.custom || !isPattern(action.pattern) || ex.pattern === action.pattern) return state;
       return { ...state, exercises: state.exercises.map((e) => (e.id === ex.id ? { ...e, pattern: action.pattern } : e)) };
+    }
+    case 'SET_EXERCISE_UNILATERAL': {
+      const ex = state.exercises.find((e) => e.id === action.exerciseId);
+      if (!ex || (ex.unilateral === true) === !!action.on) return state;
+      // Gemmes altid som true/false, så et fravalg af en indbygget ensidet øvelse huskes
+      return { ...state, exercises: state.exercises.map((e) => (e.id === ex.id ? { ...e, unilateral: !!action.on } : e)) };
     }
     case 'SET_EXERCISE_CUES': {
       const ex = state.exercises.find((e) => e.id === action.exerciseId);
@@ -4381,9 +4464,11 @@ export function loadState(raw: string | null): AppState {
     const known = new Set((parsed.exercises ?? []).map((e) => e.id));
     // Indbyggede øvelser får deres type (fx bliver "Planke" en tidsøvelse, #133); egne øvelser røres ikke
     const seedKind = new Map(base.exercises.filter((e) => e.kind).map((e) => [e.id, e.kind]));
-    const own = (parsed.exercises ?? []).map((e) =>
-      !e.custom && !e.kind && seedKind.has(e.id) ? { ...e, kind: seedKind.get(e.id) } : e,
-    );
+    // Indbyggede ensidede øvelser (#395) er slået til, medmindre brugeren har slået dem fra
+    const seedUnilateral = new Set(base.exercises.filter((e) => e.unilateral).map((e) => e.id));
+    const own = (parsed.exercises ?? [])
+      .map((e) => (!e.custom && !e.kind && seedKind.has(e.id) ? { ...e, kind: seedKind.get(e.id) } : e))
+      .map((e) => (!e.custom && e.unilateral === undefined && seedUnilateral.has(e.id) ? { ...e, unilateral: true } : e));
     const exercises = [...own, ...base.exercises.filter((e) => !known.has(e.id))];
     const ids = new Set(exercises.map((e) => e.id));
     return {
@@ -4458,7 +4543,8 @@ export function toCsv(state: AppState): string {
   // "Belastning (kg)" (#209): kropsvægt + ekstra vægt for kropsvægtsøvelser, tom for andre sæt
   // "Mærke" (#245): Opvarmning, Drop-sæt, Til failure eller AMRAP – tom for almindelige sæt
   // "Følelse" og "Energi" (#383): træningens vurdering 1–5 og energi før – gentages på hver række i træningen
-  const rows = [['Dato', 'Træning', 'Øvelse', 'Sæt', 'Vægt (kg)', 'Reps', 'RPE', 'Sek.', 'Meter', 'Belastning (kg)', 'Mærke', 'Følelse', 'Energi']];
+  // "Reps V" og "Reps H" (#395): venstre og højre side for øvelser, der tages én side ad gangen
+  const rows = [['Dato', 'Træning', 'Øvelse', 'Sæt', 'Vægt (kg)', 'Reps', 'RPE', 'Sek.', 'Meter', 'Belastning (kg)', 'Mærke', 'Følelse', 'Energi', 'Reps V', 'Reps H']];
   for (const w of [...state.history].reverse()) {
     const date = new Date(w.startedAt).toISOString();
     const feel = [isFeeling(w.feeling) ? String(w.feeling) : '', isEnergy(w.energy) ? ENERGY_NAMES[w.energy] : ''];
@@ -4467,12 +4553,12 @@ export function toCsv(state: AppState): string {
       ex.sets.forEach((s, i) => {
         const load = bw && !isTimedSet(s) ? String(setLoad(state, w, ex.exerciseId, s)) : '';
         const mark = s.warmup ? 'Opvarmning' : (setTagInfo(s.tag)?.name ?? '');
-        rows.push([date, w.name, name.get(ex.exerciseId) ?? ex.exerciseId, String(i + 1), s.weight, s.reps, s.rpe, s.seconds ?? '', (s.meters ?? '').replace(',', '.'), load, mark, ...feel]);
+        rows.push([date, w.name, name.get(ex.exerciseId) ?? ex.exerciseId, String(i + 1), s.weight, s.reps, s.rpe, s.seconds ?? '', (s.meters ?? '').replace(',', '.'), load, mark, ...feel, s.repsLeft ?? '', s.repsRight ?? '']);
       });
     }
     // Finishers (#331): én række hver, med beskrivelsen som "Øvelse" og tiden i "Sek."
     (w.finishers ?? []).forEach((f, i) => {
-      rows.push([date, w.name, finisherLabel(f), String(i + 1), '', f.rounds != null ? String(f.rounds) : '', '', String(f.seconds), '', '', 'Finisher', ...feel]);
+      rows.push([date, w.name, finisherLabel(f), String(i + 1), '', f.rounds != null ? String(f.rounds) : '', '', String(f.seconds), '', '', 'Finisher', ...feel, '', '']);
     });
   }
   return rows.map((r) => r.map(esc).join(',')).join('\n');
