@@ -5371,3 +5371,78 @@ export function trainingBalance(state: Pick<AppState, 'history' | 'exercises'>, 
   );
   return { ...counts, upper, lower, tips };
 }
+
+/* ---------- Kopiér træning som tekst (#409) ---------- */
+
+/** Ét sæt i kort tekstform til tekst-kopien: "80×8", "KV +10×8", "60 sek.", "20×10/8 (V/H)" */
+function compactSet(s: SetEntry, bodyweight: boolean, unit: WeightUnit): string {
+  if (isTimedSet(s)) return formatSet(s, false, unit);
+  const sides = sideReps(s);
+  const reps = sides ? `${sides.left}/${sides.right} (V/H)` : s.reps.trim();
+  if (bodyweight) return `${bodyweightText(s.weight, unit)}×${reps}`;
+  const w = num(s.weight);
+  if (!w) return `${reps} reps`;
+  const wt = unit === 'lb' ? displayNumber(toDisplay(w, 'lb')) : s.weight.trim().replace('.', ',');
+  return `${wt}×${reps}`;
+}
+
+/**
+ * En afsluttet træning som læsbar tekst til en træner eller en ven (#409), fx
+ * "Push – 23. nov · 52 min" efterfulgt af "Bænkpres: 80×8 ×2, 80×7 (F)".
+ * Opvarmning udelades, ens sæt i træk slås sammen, rekorder får 🏆 og noter kommer til sidst.
+ * Ukendt træning eller ingen udførte sæt → null.
+ */
+export function workoutAsText(state: AppState, workoutId: string): string | null {
+  const w = state.history.find((x) => x.id === workoutId);
+  if (!w) return null;
+  const unit = state.unit ?? 'kg';
+  const names = new Map(state.exercises.map((e) => [e.id, e.name]));
+  const nameOf = (id: string) => names.get(id) ?? id;
+  // Rekorder pr. sæt: sammenlignet med træninger før denne og de tidligere sæt i den (som workoutRecords)
+  const loaded = loadedState(state);
+  const before: AppState = { ...loaded, history: loaded.history.filter((x) => x.startedAt < w.startedAt), active: w };
+
+  const exerciseLine = (we: WorkoutExercise): string | null => {
+    const bw = isBodyweight(state, we.exerciseId);
+    const parts: string[] = [];
+    let last = '';
+    let count = 0;
+    const flush = () => {
+      if (count) parts.push(count > 1 ? `${last} ×${count}` : last);
+    };
+    for (const s of we.sets) {
+      if (!isWorkSet(s)) continue;
+      const rpe = s.rpe.trim() ? ` @${s.rpe.trim().replace('.', ',')}` : '';
+      const tag = setTagInfo(s.tag);
+      const record = recordsBrokenBy(before, we.exerciseId, s).length ? ' 🏆' : '';
+      const text = `${compactSet(s, bw, unit)}${rpe}${tag ? ` (${tag.letter})` : ''}${record}`;
+      if (text === last) count++;
+      else {
+        flush();
+        last = text;
+        count = 1;
+      }
+    }
+    flush();
+    return parts.length ? `${nameOf(we.exerciseId)}: ${parts.join(', ')}` : null;
+  };
+
+  const body: string[] = [];
+  for (const group of supersetGroups(w.exercises)) {
+    const lines = group.map(exerciseLine).filter((l): l is string => !!l);
+    if (!lines.length) continue;
+    if (group.length > 1) body.push(`Supersæt: ${group.map((we) => nameOf(we.exerciseId)).join(' + ')}`);
+    body.push(...lines);
+  }
+  for (const f of w.finishers ?? []) body.push(`Finisher: ${finisherLabel(f)}`);
+  if (!body.length) return null;
+
+  const date = new Date(w.startedAt).toLocaleDateString('da-DK', { day: 'numeric', month: 'short' }).replace(/\.$/, '');
+  const min = Math.round(workoutDuration(w, w.finishedAt ?? w.startedAt) / 60_000);
+  const header = `${w.name} – ${date}${min > 0 ? ` · ${min} min` : ''}${unit === 'lb' ? ' · lb' : ''}`;
+  const notes = w.exercises
+    .filter((we) => we.note?.trim())
+    .map((we) => `${nameOf(we.exerciseId)}: ${we.note!.trim()}`);
+  if (w.note?.trim()) notes.push(`Note: ${w.note.trim()}`);
+  return [header, ...body, ...(notes.length ? ['', ...notes] : [])].join('\n');
+}
