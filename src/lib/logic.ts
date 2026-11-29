@@ -243,6 +243,19 @@ export function sideBalance(history: Workout[], exerciseId: string, now: number)
   return { left, right, weaker, pct };
 }
 
+/** "Balance"-linjen på øvelsessiden (#397). null = ingen sæt med begge sider de sidste 4 uger. */
+export function sideBalanceText(b: SideBalance | null): string | null {
+  if (!b) return null;
+  if (!b.weaker) return 'Begge sider lige stærke ✓';
+  return `${b.weaker === 'right' ? 'Højre' : 'Venstre'} side ${b.pct} % svagere de sidste 4 uger`;
+}
+
+/** Tip på øvelseskortet i træningen (#397): start med den svage side, så den sætter tempoet. */
+export function weakSideFirstHint(b: SideBalance | null): string | null {
+  if (!b?.weaker) return null;
+  return `Start med ${b.weaker === 'right' ? 'højre' : 'venstre'} side`;
+}
+
 export function workoutVolume(w: Workout): number {
   return w.exercises.reduce(
     (sum, ex) => sum + ex.sets.filter(isWorkSet).reduce((a, s) => a + setVolume(s), 0),

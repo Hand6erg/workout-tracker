@@ -67,3 +67,60 @@ test('en almindelig øvelse har stadig ét reps-felt (#396)', async ({ page }) =
   await expect(card.getByLabel('Reps sæt 1')).toBeVisible();
   await expect(card.getByLabel('Reps venstre sæt 1')).toHaveCount(0);
 });
+
+async function seedLunges(page: Page, sides: [string, string][]) {
+  await page.goto('./');
+  await page.evaluate((sides) => {
+    localStorage.clear();
+    const day = 86_400_000;
+    const now = Date.now();
+    const history = sides.map(([l, r], i) => ({
+      id: `w${i}`,
+      name: 'Ben',
+      startedAt: now - (i + 1) * day,
+      finishedAt: now - (i + 1) * day + 3_600_000,
+      exercises: [
+        {
+          id: `we${i}`,
+          exerciseId: 'lunge',
+          sets: [{ id: `s${i}`, weight: '20', reps: String(Math.min(+l, +r)), rpe: '', done: true, repsLeft: l, repsRight: r }],
+        },
+      ],
+    }));
+    localStorage.setItem('loeft-state-v1', JSON.stringify({ version: 1, history }));
+  }, sides);
+  await page.reload();
+}
+
+async function openLunges(page: Page) {
+  await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
+  await page.getByPlaceholder(/Søg/).fill('Lunges');
+  await page.getByRole('button', { name: /^Lunges/ }).first().click();
+  return page.getByRole('dialog', { name: 'Lunges' });
+}
+
+test('10/8-sæt viser "Højre side … svagere" og "Start med højre side" (#397)', async ({ page }) => {
+  await seedLunges(page, [['10', '8'], ['10', '8']]);
+  const detail = await openLunges(page);
+  const line = detail.getByRole('status', { name: 'Balance mellem siderne' });
+  await expect(line).toContainText('Højre side 20 % svagere de sidste 4 uger');
+  await page.setViewportSize({ width: 360, height: 800 });
+  await line.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/sides-balance.png' });
+  await detail.getByRole('button', { name: 'Luk' }).first().click();
+
+  const workout = await startWith(page, 'lunges', /^Lunges/);
+  await expect(workout.getByRole('article', { name: 'Lunges', exact: true })).toContainText('Start med højre side');
+});
+
+test('lige sider viser "Begge sider lige stærke", og ingen data viser ingen linje (#397)', async ({ page }) => {
+  await seedLunges(page, [['10', '10']]);
+  let detail = await openLunges(page);
+  await expect(detail.getByRole('status', { name: 'Balance mellem siderne' })).toContainText('Begge sider lige stærke');
+  await detail.getByRole('button', { name: 'Luk' }).first().click();
+
+  await seedLunges(page, []);
+  detail = await openLunges(page);
+  await expect(detail.getByRole('checkbox', { name: /Én side ad gangen/ })).toBeChecked();
+  await expect(detail.getByRole('status', { name: 'Balance mellem siderne' })).toHaveCount(0);
+});
