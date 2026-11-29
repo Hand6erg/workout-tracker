@@ -3,6 +3,7 @@ import {
   moveExerciseBlock,
   canMoveExercise,
   orderDiffersFromTemplate,
+  templateOrderFromWorkout,
   deloadWeightInput,
   deloadWeightText,
   stallText,
@@ -5080,5 +5081,25 @@ describe('flyt øvelser (#375)', () => {
     expect(orderDiffersFromTemplate(s, s.active!)).toBe(true);
     const free = startWith(initialState());
     expect(orderDiffersFromTemplate(free, free.active!)).toBe(false);
+  });
+
+  it('templateOrderFromWorkout følger træningens rækkefølge og lader fjernede/tilføjede øvelser være (#377)', () => {
+    let s = startWith(initialState(), 'tpl-push');
+    expect(templateOrderFromWorkout(s, s.active!)).toBeNull();
+    s = reducer(s, { type: 'MOVE_EXERCISE', weId: s.active!.exercises[0].id, direction: 'down' });
+    expect(templateOrderFromWorkout(s, s.active!)).toEqual(['ohp', 'bench', 'incline-db', 'lateral', 'pushdown']);
+    // Fjern incline-db og tilføj squat: incline-db bliver på sin plads i skabelonen, squat ignoreres
+    const incline = s.active!.exercises.find((e) => e.exerciseId === 'incline-db')!;
+    s = reducer(s, { type: 'REMOVE_EXERCISE', weId: incline.id });
+    s = reducer(s, { type: 'ADD_EXERCISES', exerciseIds: ['squat'] });
+    const pushdown = s.active!.exercises.find((e) => e.exerciseId === 'pushdown')!;
+    s = reducer(s, { type: 'MOVE_EXERCISE', weId: pushdown.id, direction: 'up' });
+    s = reducer(s, { type: 'MOVE_EXERCISE', weId: pushdown.id, direction: 'up' });
+    const order = templateOrderFromWorkout(s, s.active!)!;
+    expect(order).toEqual(['ohp', 'pushdown', 'incline-db', 'bench', 'lateral']);
+    const out = reducer(s, { type: 'REORDER_TEMPLATE', templateId: 'tpl-push', exerciseIds: order });
+    expect(out.templates.find((t) => t.id === 'tpl-push')!.exercises.map((e) => e.exerciseId)).toEqual(order);
+    const free = startWith(initialState());
+    expect(templateOrderFromWorkout(free, free.active!)).toBeNull();
   });
 });

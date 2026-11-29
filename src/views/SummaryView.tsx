@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatDuration, formatWeight, milestonesUnlockedBy, RECORD_NAMES, repMaxLine, restSummary, workoutRepMaxes, shareCardLines, volumeChangeText, workoutSummary } from '../lib/logic';
+import { formatDuration, formatWeight, milestonesUnlockedBy, RECORD_NAMES, repMaxLine, restSummary, workoutRepMaxes, shareCardLines, templateOrderFromWorkout, volumeChangeText, workoutSummary } from '../lib/logic';
 import { shareSummaryImage } from '../lib/shareImage';
 import { useStore, useUnit } from '../lib/store';
 import { formatRest } from '../components/RestPicker';
@@ -9,8 +9,9 @@ import { FeelingPicker } from '../components/FeelingPicker';
 /** Opsummering lige efter "Afslut" (#143) */
 export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void; onOpenMilestones: () => void }) {
   const unit = useUnit();
-  const { state, exerciseById } = useStore();
+  const { state, dispatch, exerciseById } = useStore();
   const [sharing, setSharing] = useState(false);
+  const [orderAnswer, setOrderAnswer] = useState<'saved' | 'no' | null>(null);
   const s = state.lastFinishedId ? workoutSummary(state, state.lastFinishedId) : null;
   if (!s) return null;
   const pct = s.volumeChangePct;
@@ -18,6 +19,9 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
   const w = state.history.find((h) => h.id === s.workoutId);
   const rest = w ? restSummary(w, state) : null;
   const repMaxes = workoutRepMaxes(state, s.workoutId);
+  // Ny rækkefølge i forhold til skabelonen (#377)
+  const newOrder = w ? templateOrderFromWorkout(state, w) : null;
+  const orderTemplate = w?.templateId ? state.templates.find((t) => t.id === w.templateId) : undefined;
 
   return (
     <section className="page summary" aria-label="Opsummering">
@@ -50,6 +54,29 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
       )}
 
       {w && <FeelingPicker workout={w} />}
+
+      {orderTemplate && newOrder && orderAnswer === null && (
+        <div className="swap-ask summary-order" role="group" aria-label="Gem rækkefølgen">
+          <span>Ny rækkefølge – gem den i skabelonen "{orderTemplate.name}"?</span>
+          <button className="btn-ghost small" onClick={() => setOrderAnswer('no')}>
+            Nej tak
+          </button>
+          <button
+            className="btn-primary small"
+            onClick={() => {
+              dispatch({ type: 'REORDER_TEMPLATE', templateId: orderTemplate.id, exerciseIds: newOrder });
+              setOrderAnswer('saved');
+            }}
+          >
+            Gem i skabelonen
+          </button>
+        </div>
+      )}
+      {orderTemplate && orderAnswer === 'saved' && (
+        <p className="swap-saved" role="status">
+          ✓ Rækkefølgen er gemt i skabelonen "{orderTemplate.name}"
+        </p>
+      )}
 
       {rest && rest.count >= 2 && (
         <p className="card summary-rest" aria-label="Pauser">
