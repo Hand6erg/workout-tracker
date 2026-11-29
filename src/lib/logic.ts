@@ -79,6 +79,8 @@ export function initialState(): AppState {
     goals: [],
     program: [],
     programSkip: { after: null, n: 0 },
+    lastBackupAt: null,
+    backupSnoozeUntil: null,
     settingsAt: 0,
     deleted: {},
   };
@@ -3352,6 +3354,8 @@ export type Action =
   | { type: 'SET_THEME'; theme: Theme }
   | { type: 'SET_LARGE_TEXT'; on: boolean }
   | { type: 'SET_AUTO_JUMP'; on: boolean }
+  | { type: 'BACKUP_TAKEN'; now: number }
+  | { type: 'SNOOZE_BACKUP'; now: number }
   /** Kropsvægt i kg (#206). 0, negativ eller ugyldig = ikke angivet. */
   | { type: 'SET_BODY_WEIGHT'; kg: number }
   | { type: 'SET_TRAINING_DAYS'; days: number[] }
@@ -3955,6 +3959,10 @@ export function reducer(state: AppState, action: Action): AppState {
       return isTheme(action.theme) && action.theme !== state.theme ? { ...state, theme: action.theme } : state;
     case 'SET_LARGE_TEXT':
       return !!action.on === state.largeText ? state : { ...state, largeText: !!action.on };
+    case 'BACKUP_TAKEN':
+      return { ...state, lastBackupAt: action.now, backupSnoozeUntil: null };
+    case 'SNOOZE_BACKUP':
+      return { ...state, backupSnoozeUntil: action.now + BACKUP_SNOOZE_DAYS * DAY_MS };
     case 'SET_AUTO_JUMP':
       return !!action.on === state.autoJump ? state : { ...state, autoJump: !!action.on };
     case 'SET_SET_TARGET': {
@@ -4542,12 +4550,52 @@ export function loadState(raw: string | null): AppState {
         parsed.interval && typeof parsed.interval.startedAt === 'number'
           ? { config: cleanIntervalConfig(parsed.interval.config), startedAt: parsed.interval.startedAt }
           : null,
+      // Backup-felterne fra før #403 findes ikke – ingen backup taget, ikke udsat
+      lastBackupAt: validTime(parsed.lastBackupAt),
+      backupSnoozeUntil: validTime(parsed.backupSnoozeUntil),
       // Opsummeringen hører kun til øjeblikket efter "Afslut" – den lukkes ved genindlæsning (#142)
       lastFinishedId: null,
     } as AppState;
   } catch {
     return base;
   }
+}
+
+/* ---------- Backup-påmindelse (#403) ---------- */
+
+/** Påmind, når den seneste backup er ældre end dette */
+export const BACKUP_EVERY_DAYS = 30;
+/** "Ikke nu" skjuler påmindelsen så længe */
+export const BACKUP_SNOOZE_DAYS = 7;
+/** En ny bruger får først en påmindelse, når den første træning er så gammel */
+export const BACKUP_FIRST_DAYS = 7;
+
+function validTime(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/**
+ * Skal start-skærmen minde om en backup? Kun når data alene ligger på denne telefon (ikke logget ind),
+ * der er mindst én afsluttet træning, der ikke er taget backup i 30 dage, og påmindelsen ikke er udsat.
+ * Uden nogen backup vises den først, når den første træning er mindst 7 dage gammel.
+ */
+export function backupReminder(state: AppState, now: number, loggedIn: boolean): { workouts: number } | null {
+  if (loggedIn) return null;
+  const workouts = state.history.length;
+  if (!workouts) return null;
+  if (state.backupSnoozeUntil && now < state.backupSnoozeUntil) return null;
+  if (state.lastBackupAt) {
+    if (now - state.lastBackupAt < BACKUP_EVERY_DAYS * DAY_MS) return null;
+  } else {
+    const first = Math.min(...state.history.map((w) => w.startedAt));
+    if (now - first < BACKUP_FIRST_DAYS * DAY_MS) return null;
+  }
+  return { workouts };
+}
+
+/** En gendannet backup tæller som en frisk backup: dataene findes jo nu i en fil (#403). */
+export function restoredState(restored: AppState, now: number): AppState {
+  return { ...restored, active: null, rest: null, lastBackupAt: now, backupSnoozeUntil: null };
 }
 
 /* ---------- Eksport ---------- */

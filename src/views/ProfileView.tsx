@@ -26,6 +26,7 @@ import {
   num,
   initialState,
   loadState,
+  restoredState,
   muscleDistribution,
   THEMES,
   toCsv,
@@ -259,7 +260,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
               setMsg('Filen kunne ikke læses.');
               return;
             }
-            dispatch({ type: 'IMPORT_STATE', state: { ...next, active: null, rest: null } });
+            dispatch({ type: 'IMPORT_STATE', state: restoredState(next, Date.now()) });
             setMsg(
               `Gendannet ${next.history.length} træninger` +
                 (next.bodyLog.length ? ` og ${next.bodyLog.length} kropsmål.` : '.'),
