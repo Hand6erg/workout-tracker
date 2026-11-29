@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backupReminder, initialState, loadState, reducer, restoredState } from './logic';
+import { backupReminder, lastBackupText, initialState, loadState, reducer, restoredState } from './logic';
 import type { AppState, Workout } from './types';
 
 const DAY = 86_400_000;
@@ -68,5 +68,12 @@ describe('backup-påmindelse (#403)', () => {
     expect(loadState(JSON.stringify({ ...old, lastBackupAt: 'i går' })).lastBackupAt).toBeNull();
     const saved = reducer(s, { type: 'BACKUP_TAKEN', now: NOW });
     expect(loadState(JSON.stringify(saved)).lastBackupAt).toBe(NOW);
+  });
+
+  it('teksten i Profil: "Ingen backup endnu" eller datoen for den sidste (#404)', () => {
+    expect(lastBackupText(initialState(), NOW)).toBe('Ingen backup endnu');
+    const s = reducer(initialState(), { type: 'BACKUP_TAKEN', now: new Date(2026, 10, 3, 9).getTime() });
+    expect(lastBackupText(s, NOW)).toBe('Sidste backup: 3. nov.');
+    expect(lastBackupText(s, new Date(2027, 0, 5).getTime())).toBe('Sidste backup: 3. nov. 2026');
   });
 });

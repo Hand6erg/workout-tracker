@@ -4593,6 +4593,14 @@ export function backupReminder(state: AppState, now: number, loggedIn: boolean):
   return { workouts };
 }
 
+/** "Sidste backup: 3. nov." (med år, hvis det ikke er i år) eller "Ingen backup endnu" (#404) */
+export function lastBackupText(state: AppState, now: number): string {
+  if (!state.lastBackupAt) return 'Ingen backup endnu';
+  const d = new Date(state.lastBackupAt);
+  const sameYear = d.getFullYear() === new Date(now).getFullYear();
+  return `Sidste backup: ${d.toLocaleDateString('da-DK', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })}`;
+}
+
 /** En gendannet backup tæller som en frisk backup: dataene findes jo nu i en fil (#403). */
 export function restoredState(restored: AppState, now: number): AppState {
   return { ...restored, active: null, rest: null, lastBackupAt: now, backupSnoozeUntil: null };
