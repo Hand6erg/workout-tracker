@@ -26,6 +26,8 @@ export interface Exercise {
   cues?: string;
   /** Bevægelsesmønster for en egen øvelse (#369). Mangler = standard ud fra muskelgruppen */
   pattern?: MovementPattern;
+  /** Én side ad gangen (#395): reps logges for venstre og højre side. Mangler = standard (indbyggede ensidede øvelser er slået til). */
+  unilateral?: boolean;
 }
 
 /** Bevægelsesmønster: pres, træk, ben eller mave (#367) */
@@ -52,6 +54,9 @@ export interface SetEntry {
   doneAt?: number;
   /** Træningens samlede pausetid (ms), da sættet blev krydset af (#315) – så pauser trækkes fra hviletiden */
   donePausedMs?: number;
+  /** Reps for venstre og højre side (#395) ved øvelser, der tages én side ad gangen. `reps` er så den svageste side. */
+  repsLeft?: string;
+  repsRight?: string;
 }
 
 /** Sæt-mærker (#243). Drop-sæt tæller i volumen, men aldrig som rekord eller "sidste gang". */

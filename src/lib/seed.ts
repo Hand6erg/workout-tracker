@@ -13,7 +13,7 @@ export const SEED_EXERCISES: Exercise[] = [
   { id: 'squat', name: 'Squat', muscle: 'Ben', equipment: 'Stang' },
   { id: 'rdl', name: 'Rumænsk dødløft', muscle: 'Ben', equipment: 'Stang' },
   { id: 'leg-press', name: 'Benpres', muscle: 'Ben', equipment: 'Maskine' },
-  { id: 'lunge', name: 'Lunges', muscle: 'Ben', equipment: 'Håndvægt' },
+  { id: 'lunge', name: 'Lunges', muscle: 'Ben', equipment: 'Håndvægt', unilateral: true },
   { id: 'leg-curl', name: 'Leg curl', muscle: 'Ben', equipment: 'Maskine' },
   { id: 'leg-ext', name: 'Leg extension', muscle: 'Ben', equipment: 'Maskine' },
   { id: 'calf', name: 'Lægløft', muscle: 'Ben', equipment: 'Maskine' },
