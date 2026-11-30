@@ -25,7 +25,9 @@ import {
   formatWeight,
   num,
   initialState,
-  loadState,
+  checkBackup,
+  restoreConfirmText,
+  restoreNeedsConfirm,
   restoredState,
   lastBackupText,
   muscleDistribution,
@@ -36,6 +38,7 @@ import {
   withLoads,
   workoutVolume,
 } from '../lib/logic';
+import type { AppState } from '../lib/types';
 import { useStore, useUnit } from '../lib/store';
 import { download, downloadBackup } from '../lib/download';
 
@@ -44,6 +47,14 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
   const { state, dispatch, account } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState('');
+  const [pendingRestore, setPendingRestore] = useState<AppState | null>(null);
+  const restore = (next: AppState) => {
+    setPendingRestore(null);
+    dispatch({ type: 'IMPORT_STATE', state: restoredState(next, Date.now()) });
+    setMsg(
+      `Gendannet ${next.history.length} træninger` + (next.bodyLog.length ? ` og ${next.bodyLog.length} kropsmål.` : '.'),
+    );
+  };
   const total = state.history.reduce((a, w) => a + workoutVolume(withLoads(state, w)), 0);
   const stamp = new Date().toISOString().slice(0, 10);
 
@@ -251,18 +262,32 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
             const f = e.target.files?.[0];
             if (!f) return;
             const text = await f.text();
-            const next = loadState(text);
-            if (text && next.history.length === 0 && !text.includes('"version":1')) {
-              setMsg('Filen kunne ikke læses.');
+            e.target.value = '';
+            const check = checkBackup(text);
+            if (!check.ok) {
+              setPendingRestore(null);
+              setMsg(check.message);
               return;
             }
-            dispatch({ type: 'IMPORT_STATE', state: restoredState(next, Date.now()) });
-            setMsg(
-              `Gendannet ${next.history.length} træninger` +
-                (next.bodyLog.length ? ` og ${next.bodyLog.length} kropsmål.` : '.'),
-            );
+            setMsg('');
+            if (restoreNeedsConfirm(state)) setPendingRestore(check.state);
+            else restore(check.state);
           }}
         />
+        {pendingRestore && (
+          <section className="card unreadable-card" aria-label="Gendan backup?">
+            <h2>Gendan backup?</h2>
+            <p className="muted">{restoreConfirmText(state, pendingRestore)}</p>
+            <div className="backup-actions">
+              <button className="btn-primary" onClick={() => restore(pendingRestore)}>
+                Gendan
+              </button>
+              <button className="btn-secondary" onClick={() => setPendingRestore(null)}>
+                Annullér
+              </button>
+            </div>
+          </section>
+        )}
         <ConfirmButton onConfirm={() => dispatch({ type: 'IMPORT_STATE', state: initialState() })}>
           Slet alle data
         </ConfirmButton>

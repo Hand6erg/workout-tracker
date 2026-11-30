@@ -4696,6 +4696,48 @@ export function restoredState(restored: AppState, now: number): AppState {
   return { ...restored, active: null, rest: null, lastBackupAt: now, backupSnoozeUntil: null };
 }
 
+/** Resultatet af at tjekke en backupfil, før den gendannes (#617) */
+export type BackupCheck = { ok: true; state: AppState } | { ok: false; message: string };
+
+/**
+ * Tjekker en backupfil, før den gendannes (#617): en afkortet eller ødelagt fil, en fil fra en
+ * nyere version eller en fil, der ikke er en Løft-backup, afvises – så den aldrig erstatter dine data.
+ */
+export function checkBackup(text: string): BackupCheck {
+  const bad: BackupCheck = { ok: false, message: 'Filen kunne ikke læses. Dine data er ikke ændret.' };
+  if (!text.trim()) return bad;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return bad;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return bad;
+  const p = parsed as Record<string, unknown>;
+  if (typeof p.version === 'number' && p.version > 1) {
+    return { ok: false, message: 'Filen er lavet af en nyere version af Løft og kan ikke gendannes. Dine data er ikke ændret.' };
+  }
+  if (p.version !== 1) return bad;
+  for (const key of ['history', 'templates', 'exercises', 'bodyLog'] as const) {
+    if (p[key] !== undefined && !Array.isArray(p[key])) return bad;
+  }
+  const state = readState(text);
+  return state ? { ok: true, state } : bad;
+}
+
+/** Skal man bekræfte, før en backup gendannes? Kun hvis der er træninger eller kropsmål, der ville blive erstattet (#617). */
+export function restoreNeedsConfirm(current: AppState): boolean {
+  return current.history.length > 0 || current.bodyLog.length > 0;
+}
+
+/** Fx "Filen indeholder 12 træninger og 3 kropsmål. Dine nuværende 30 træninger og 5 kropsmål bliver erstattet." (#617) */
+export function restoreConfirmText(current: AppState, backup: AppState): string {
+  const count = (s: AppState) =>
+    `${s.history.length} ${s.history.length === 1 ? 'træning' : 'træninger'}` +
+    (s.bodyLog.length ? ` og ${s.bodyLog.length} kropsmål` : '');
+  return `Filen indeholder ${count(backup)}. Dine nuværende ${count(current)} bliver erstattet.`;
+}
+
 /* ---------- Eksport ---------- */
 
 /** Kropsmål som CSV (ældste først). Tal skrives med punktum, så regneark kan læse dem. */
