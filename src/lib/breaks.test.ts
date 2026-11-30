@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, isBreakWeek, loadState, mergeStates, milestones, reducer, trackedReducer, weekStreak } from './logic';
+import {
+  breakFormError,
+  breakRangeText,
+  breakText,
+  breaksNewestFirst,
+  breakWeeksNote,
+  currentBreakWeek,
+  defaultBreakRange,
+  parseDateInput,
+  initialState,
+  isBreakWeek,
+  loadState,
+  mergeStates,
+  milestones,
+  reducer,
+  trackedReducer,
+  weekStreak,
+} from './logic';
 import type { AppState, Workout } from './types';
 
 const DAY = 86_400_000;
@@ -76,5 +93,41 @@ describe('break weeks (#430)', () => {
     expect(loaded.history).toEqual((old as unknown as AppState).history);
     const bad = loadState(JSON.stringify({ ...old, breaks: [{ id: 'x' }, 'junk'] }));
     expect(bad.breaks).toEqual([]);
+  });
+});
+
+describe('breaks in Profile (#431)', () => {
+  it('formats a break with icon, name and date range', () => {
+    const jul = (d: number) => new Date(2026, 6, d).getTime();
+    expect(breakText({ id: 'b', from: jul(3), to: jul(16), kind: 'ferie' })).toBe('🏖️ Ferie · 3.–16. jul');
+    expect(breakText({ id: 'b', from: jul(5), to: jul(5), kind: 'syg' })).toBe('🤒 Syg · 5. jul');
+    expect(breakRangeText(new Date(2026, 5, 28).getTime(), jul(4))).toBe('28. jun – 4. jul');
+    expect(breakRangeText(new Date(2026, 11, 28).getTime(), new Date(2027, 0, 3).getTime())).toBe('28. dec 2026 – 3. jan 2027');
+  });
+
+  it('defaults to today → 7 days ahead and rejects "Til" before "Fra"', () => {
+    expect(defaultBreakRange(new Date(2026, 6, 3, 15).getTime())).toEqual({ from: '2026-07-03', to: '2026-07-10' });
+    expect(defaultBreakRange(new Date(2026, 2, 27, 9).getTime())).toEqual({ from: '2026-03-27', to: '2026-04-03' });
+    expect(breakFormError('2026-07-03', '2026-07-10')).toBeNull();
+    expect(breakFormError('2026-07-03', '2026-07-03')).toBeNull();
+    expect(breakFormError('2026-07-10', '2026-07-03')).toMatch(/Til/);
+    expect(breakFormError('', '2026-07-03')).not.toBeNull();
+    expect(parseDateInput('2026-02-30')).toBeNull();
+    expect(parseDateInput('2026-07-03')).toBe(new Date(2026, 6, 3).getTime());
+  });
+
+  it('lists breaks newest first and finds the break of the current week', () => {
+    let s = addBreak(initialState(), 'old', 5, 7);
+    s = addBreak(s, 'new', 0, 7);
+    expect(breaksNewestFirst(s).map((b) => b.id)).toEqual(['new', 'old']);
+    expect(currentBreakWeek(s, monday(0) + 2 * DAY)?.id).toBe('new');
+    expect(currentBreakWeek(s, monday(1) + 2 * DAY)).toBeNull();
+    expect(currentBreakWeek(addBreak(initialState(), 'short', 0, 2), monday(0))).toBeNull();
+  });
+
+  it('describes break weeks in the streak', () => {
+    expect(breakWeeksNote(0)).toBe('');
+    expect(breakWeeksNote(1)).toBe('inkl. 1 pauseuge');
+    expect(breakWeeksNote(3)).toBe('inkl. 3 pauseuger');
   });
 });

@@ -14,9 +14,13 @@ import { MilestonesSection } from '../components/MilestonesSection';
 import { YearHeatmap } from '../components/YearHeatmap';
 import { SetTargetsSection } from '../components/SetTargets';
 import { TrainingDaysSection } from '../components/TrainingDays';
+import { BreaksSection } from '../components/BreaksSection';
 import { ConfirmButton, Empty } from '../components/ui';
 import {
   BAR_OPTIONS_KG,
+  BREAK_INFO,
+  breakWeeksNote,
+  currentBreakWeek,
   BAR_OPTIONS_LB,
   bodyToCsv,
   fromDisplay,
@@ -79,6 +83,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
       <BalanceCard />
       <FeelingCard />
       <TrainingDaysSection />
+      <BreaksSection />
       <SetTargetsSection />
       <ProfileGoals />
       <RecordsWall />
@@ -428,17 +433,25 @@ function BarSetting() {
 
 function StreakCard() {
   const { state } = useStore();
-  const { weeks, thisWeek } = weekStreak(state, state.weeklyGoal, Date.now());
+  const now = Date.now();
+  const { weeks, thisWeek, breakWeeks } = weekStreak(state, state.weeklyGoal, now);
   const goal = state.weeklyGoal;
+  const pause = thisWeek < goal ? currentBreakWeek(state, now) : null;
+  const note = breakWeeksNote(breakWeeks);
   return (
     <section className="card streak" aria-label="Stime">
       <strong className="streak-weeks">
         🔥 {weeks === 1 ? '1 uge' : `${weeks} uger`} i træk
       </strong>
-      <span className="muted">
-        {Math.min(thisWeek, goal)} af {goal} {goal === 1 ? 'træning' : 'træninger'} denne uge
-        {thisWeek >= goal ? ' ✓' : ''}
-      </span>
+      {note && <span className="muted streak-breaks">{note}</span>}
+      {pause ? (
+        <span className="muted">Pauseuge {BREAK_INFO[pause.kind].icon}</span>
+      ) : (
+        <span className="muted">
+          {Math.min(thisWeek, goal)} af {goal} {goal === 1 ? 'træning' : 'træninger'} denne uge
+          {thisWeek >= goal ? ' ✓' : ''}
+        </span>
+      )}
       <span className="streak-dots" aria-hidden>
         {Array.from({ length: goal }, (_, i) => (
           <span key={i} className={i < thisWeek ? 'on' : ''} />
