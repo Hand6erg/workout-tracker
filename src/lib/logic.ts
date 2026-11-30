@@ -5557,3 +5557,8 @@ export function templateRecordChances(state: AppState, templateId: string, unit:
   const ids = [...new Set(t.exercises.map((e) => e.exerciseId))];
   return ids.filter((id) => recordChances(state, id, unit, now).length > 0).length;
 }
+
+/** Er rekordchancen slået af et afkrydset arbejdssæt i øvelsen (samme eller tungere vægt og mindst lige så mange reps)? (#417) */
+export function recordChanceBeaten(we: WorkoutExercise, c: RecordChance): boolean {
+  return we.sets.some((s) => s.done && isMainSet(s) && !isTimedSet(s) && num(s.weight) >= c.weight && num(s.reps) >= c.reps);
+}
