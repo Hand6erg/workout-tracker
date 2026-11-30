@@ -4,11 +4,20 @@ import { RecoveryCard } from '../components/RecoveryCard';
 import { SetTargetRings } from '../components/SetTargets';
 import { StallCard } from '../components/StallCard';
 import { WeekPlanCard } from '../components/TrainingDays';
-import { ConfirmButton, Empty } from '../components/ui';
-import { formatTemplateLine, nextInProgram, supersetGroups, templateDurationEstimate, templateReady } from '../lib/logic';
+import { ConfirmButton, Empty, Modal } from '../components/ui';
+import {
+  formatTemplateLine,
+  isBodyweight,
+  nextInProgram,
+  recordChanceText,
+  supersetGroups,
+  templateDurationEstimate,
+  templateReady,
+  templateRecordChanceList,
+} from '../lib/logic';
 import type { AppState } from '../lib/types';
 import { RepRangeSheet } from '../components/RepRangeSheet';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { WorkoutDetail } from './HistoryView';
 import type { Template } from '../lib/types';
 import { useStore } from '../lib/store';
@@ -94,6 +103,7 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
             </header>
             <p className="muted">{summary(t)}</p>
             <TimeEstimate state={state} templateId={t.id} />
+            <RecordChances state={state} template={t} />
             <div className="tpl-actions">
               <button className="btn-secondary small" disabled={!!state.active} onClick={() => start(t.id)}>
                 Start {t.name}
@@ -110,6 +120,40 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
       {repsTemplate && <RepRangeSheet template={repsTemplate} onClose={() => setRepsFor(null)} />}
       {openWorkout && <WorkoutDetail w={openWorkout} onClose={() => setOpenId(null)} onOpenWorkout={onOpenWorkout} />}
     </div>
+  );
+}
+
+/** "🏆 3 rekordchancer" på en skabelon (#418) – tryk for at se chancerne pr. øvelse */
+function RecordChances({ state, template }: { state: AppState; template: Template }) {
+  const { exerciseById } = useStore();
+  const [open, setOpen] = useState(false);
+  const unit = state.unit ?? 'kg';
+  const show = !!state.showHints;
+  const list = useMemo(
+    () => (show ? templateRecordChanceList(state, template.id, unit) : []),
+    // Genberegn kun når historikken eller skabelonen ændres
+    [show, state.history, state.exercises, template, unit],
+  );
+  if (!list.length) return null;
+  const label = list.length === 1 ? '1 rekordchance' : `${list.length} rekordchancer`;
+  return (
+    <>
+      <button className="btn-ghost small tpl-chances" aria-label={`${label} i ${template.name}`} onClick={() => setOpen(true)}>
+        🏆 {label}
+      </button>
+      {open && (
+        <Modal title={`Rekordchancer: ${template.name}`} onClose={() => setOpen(false)}>
+          <ul className="chance-list">
+            {list.map(({ exerciseId, chance }) => (
+              <li key={exerciseId}>
+                <strong>{exerciseById(exerciseId)?.name ?? 'Ukendt øvelse'}:</strong>{' '}
+                {recordChanceText(chance, isBodyweight(state, exerciseId), unit)}
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
+    </>
   );
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, loadState, recordChanceBeaten, recordChances, recordChanceText, templateRecordChances } from './logic';
+import { initialState, loadState, recordChanceBeaten, recordChances, recordChanceText, templateRecordChanceList, templateRecordChances } from './logic';
 import type { AppState, SetEntry, Workout } from './types';
 
 const DAY = 86_400_000;
@@ -74,6 +74,11 @@ describe('rekordchancer (#416)', () => {
     const st = { ...s, templates: [t] };
     expect(templateRecordChances(st, 't1', 'kg', NOW)).toBe(2);
     expect(templateRecordChances(st, 'ukendt', 'kg', NOW)).toBe(0);
+    // Listen til arket (#418): i skabelonens rækkefølge, kun øvelser med en chance
+    const list = templateRecordChanceList(st, 't1', 'kg', NOW);
+    expect(list.map((x) => x.exerciseId)).toEqual(['bench', 'ohp']);
+    expect(recordChanceText(list[0].chance, false)).toBe('1 rep mere på 80 kg');
+    expect(templateRecordChanceList(st, 'ukendt', 'kg', NOW)).toEqual([]);
   });
 
   it('ændrer ikke datamodellen – gamle data indlæses som før', () => {

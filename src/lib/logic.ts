@@ -5552,10 +5552,23 @@ export function recordChanceText(c: RecordChance, bodyweight: boolean, unit: Wei
 
 /** Antal øvelser i en skabelon med mindst én rekordchance i dag (#416) */
 export function templateRecordChances(state: AppState, templateId: string, unit: WeightUnit = 'kg', now = Date.now()): number {
+  return templateRecordChanceList(state, templateId, unit, now).length;
+}
+
+/** Skabelonens øvelser med deres bedste rekordchance i dag, i skabelonens rækkefølge (#418) */
+export function templateRecordChanceList(
+  state: AppState,
+  templateId: string,
+  unit: WeightUnit = 'kg',
+  now = Date.now(),
+): { exerciseId: string; chance: RecordChance }[] {
   const t = state.templates.find((x) => x.id === templateId);
-  if (!t) return 0;
+  if (!t) return [];
   const ids = [...new Set(t.exercises.map((e) => e.exerciseId))];
-  return ids.filter((id) => recordChances(state, id, unit, now).length > 0).length;
+  return ids.flatMap((exerciseId) => {
+    const chance = recordChances(state, exerciseId, unit, now)[0];
+    return chance ? [{ exerciseId, chance }] : [];
+  });
 }
 
 /** Er rekordchancen slået af et afkrydset arbejdssæt i øvelsen (samme eller tungere vægt og mindst lige så mange reps)? (#417) */
