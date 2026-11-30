@@ -12,6 +12,7 @@ import { StartView } from './views/StartView';
 import { IntervalBar } from './components/IntervalTimer';
 import { SummaryView } from './views/SummaryView';
 import { UndoBar } from './components/UndoBar';
+import { UnreadableCard } from './components/UnreadableCard';
 
 type Tab = 'start' | 'history' | 'exercises' | 'profile';
 
@@ -45,6 +46,7 @@ export default function App() {
         </>
       )}
       <main>
+        <UnreadableCard />
         {summaryOpen && (
           <SummaryView
             onClose={() => {
