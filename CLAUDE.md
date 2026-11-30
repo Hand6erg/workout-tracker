@@ -17,14 +17,14 @@ The owner only describes what to build. Claude builds, tests and pushes on its o
   - `staging` = the test version: https://hand6erg.github.io/workout-tracker/staging/ (yellow frame + "TESTVERSION", stores data under `loeft-state-staging-v1` so it never touches the real data).
 
 ## Structure
-- `src/lib/types.ts` – data model. `src/lib/logic.ts` – all business logic as pure functions + `reducer`.
+- `src/lib/types.ts` – data model. `src/lib/logic/*.ts` – all business logic as pure functions, one file per area (`reducer.ts` holds `Action` + `reducer`); `src/lib/logic.ts` re-exports everything, so always import from `./logic`.
 - `src/lib/store.tsx` – React context, saves state automatically.
 - `src/views/*` – one file per tab/screen. `src/components/*` – reusable UI parts.
 - `src/styles.css` – all styling, CSS variables at the top.
 - Tests: `src/**/*.test.ts` (Vitest, logic) and `e2e/*.spec.ts` (Playwright, clicks through the app).
 
 ## Workflow (follow every time)
-1. New logic goes in `logic.ts` as a reducer action and gets a Vitest test.
+1. New logic goes in the matching `src/lib/logic/*.ts` file (or a new one, added to the re-exports in `logic.ts`) as a reducer action and gets a Vitest test.
 2. New user-facing features get (or extend) a Playwright test in `e2e/`.
 3. Run `npm run check` (typecheck + unit + build + e2e). Everything must be green before pushing.
    - If Playwright can't download Chromium: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run check`.
