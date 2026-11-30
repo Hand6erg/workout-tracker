@@ -273,6 +273,8 @@ export interface AppState {
   trainingDays: number[];
   /** Løftemål (#197) */
   goals: LiftGoal[];
+  /** Pauser – ferie, sygdom – der ikke bryder stimen (#430) */
+  breaks: TrainingBreak[];
   /** Program: skabelon-id'er i rækkefølge (tom = intet program, #106) */
   program: string[];
   /** Antal "Spring over" siden den seneste træning i programmet (`after` = den træning, null = ingen endnu) */
@@ -287,6 +289,19 @@ export interface AppState {
   settingsAt: number;
   /** Slettede træninger, skabeloner, øvelser og kropsmål: id → tidspunkt. Så de forbliver slettede på alle enheder. */
   deleted: Record<string, number>;
+}
+
+/** Slags pause i træningen (#430) */
+export type BreakKind = 'ferie' | 'syg' | 'pause';
+
+/** En pause (ferie, sygdom …), der ikke bryder stimen (#430). `from`/`to` = midnat (lokal tid) for første og sidste dag. */
+export interface TrainingBreak {
+  id: string;
+  from: number;
+  to: number;
+  kind: BreakKind;
+  /** Hvornår pausen sidst blev ændret (til fletning mellem enheder) */
+  updatedAt?: number;
 }
 
 /** En træning i et færdigt program (#423) */
