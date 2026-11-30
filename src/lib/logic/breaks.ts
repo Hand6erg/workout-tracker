@@ -78,3 +78,17 @@ export function breakWeeksNote(breakWeeks: number): string {
   if (breakWeeks <= 0) return '';
   return `inkl. ${breakWeeks} ${breakWeeks === 1 ? 'pauseuge' : 'pauseuger'}`;
 }
+
+/* ---------- Pausedage i kalenderen (#432) ---------- */
+
+/** Pausen, der dækker dagen med `t` – null hvis dagen ikke ligger i en pause */
+export function breakOnDay(state: Pick<AppState, 'breaks'>, t: number): TrainingBreak | null {
+  const d = startOfDay(t);
+  return (state.breaks ?? []).find((b) => d >= b.from && d <= b.to) ?? null;
+}
+
+/** "🏖️ Ferie 3.–16. jul" – linjen, der vises ved tryk på en pausedag */
+export function breakDayLine(b: TrainingBreak): string {
+  const info = BREAK_INFO[b.kind];
+  return `${info.icon} ${info.name} ${breakRangeText(b.from, b.to)}`;
+}

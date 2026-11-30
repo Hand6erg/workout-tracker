@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  breakDayLine,
   breakFormError,
+  breakOnDay,
   breakRangeText,
   breakText,
   breaksNewestFirst,
@@ -129,5 +131,23 @@ describe('breaks in Profile (#431)', () => {
     expect(breakWeeksNote(0)).toBe('');
     expect(breakWeeksNote(1)).toBe('inkl. 1 pauseuge');
     expect(breakWeeksNote(3)).toBe('inkl. 3 pauseuger');
+  });
+});
+
+describe('break days in the calendar (#432)', () => {
+  it('finds the break covering a day, at any time of that day', () => {
+    const s = addBreak(addBreak(initialState(), 'a', 3, 3), 'b', 1, 7);
+    expect(breakOnDay(s, monday(3) - DAY)).toBeNull();
+    expect(breakOnDay(s, monday(3))?.id).toBe('a');
+    expect(breakOnDay(s, monday(3) + 2 * DAY + 11 * 3_600_000)?.id).toBe('a');
+    expect(breakOnDay(s, monday(3) + 3 * DAY)).toBeNull();
+    expect(breakOnDay(s, monday(1) + 6 * DAY + 5)?.id).toBe('b');
+    expect(breakOnDay(initialState(), monday(1))).toBeNull();
+  });
+
+  it('describes a break day', () => {
+    const jul = (d: number) => new Date(2026, 6, d).getTime();
+    expect(breakDayLine({ id: 'b', from: jul(3), to: jul(16), kind: 'ferie' })).toBe('🏖️ Ferie 3.–16. jul');
+    expect(breakDayLine({ id: 'b', from: jul(3), to: jul(4), kind: 'pause' })).toBe('💤 Pause 3.–4. jul');
   });
 });

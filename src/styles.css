@@ -22,6 +22,8 @@
   --shadow-strong: rgba(0, 0, 0, 0.5);
   --backdrop: rgba(0, 0, 0, 0.6);
   --undo-accent: #c43d12;
+  --break: #60a5fa;
+  --break-soft: rgba(96, 165, 250, 0.18);
   --staging: #f5c400;
   --staging-text: #111;
   --radius: 14px;
@@ -57,6 +59,8 @@
   --shadow-strong: rgba(20, 23, 31, 0.22);
   --backdrop: rgba(20, 23, 31, 0.45);
   --undo-accent: #ff8a5c;
+  --break: #2563eb;
+  --break-soft: rgba(37, 99, 235, 0.12);
   color-scheme: light;
 }
 
@@ -394,6 +398,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .cal-day.on { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .cal-day.today { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
 .cal-day.on.today { box-shadow: inset 0 0 0 2px var(--on-accent); color: var(--on-accent); }
+.cal-day { position: relative; }
+.cal-day.brk:not(.on) { background: var(--break-soft); color: var(--text); }
+.cal-day.brk[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--break); }
+.cal-brk-icon { position: absolute; top: -3px; right: -2px; font-size: 0.6rem; line-height: 1; }
+.cal-brk-line { margin: 8px 0 0; padding: 6px 10px; border-radius: 10px; background: var(--break-soft); font-size: 0.85rem; text-align: center; }
 .cal-count { font-size: 0.8rem; margin: 6px 0 0; text-align: center; }
 .streak { display: grid; gap: 4px; margin: 4px 0 8px; }
 .streak-weeks { font-size: 1.15rem; }
@@ -627,6 +636,8 @@ p.feeling-line { margin: 4px 0 8px; }
 .year-cell.l2 { background: color-mix(in srgb, var(--accent) 55%, var(--surface-2)); }
 .year-cell.l3 { background: color-mix(in srgb, var(--accent) 78%, var(--surface-2)); }
 .year-cell.l4 { background: var(--accent); }
+.year-cell.brk.l0 { background: var(--break-soft); box-shadow: inset 0 -3px 0 var(--break); }
+.year-cell.brk:not(.l0) { box-shadow: inset 0 -3px 0 var(--break); }
 .year-cell.today { outline: 2px solid var(--text); outline-offset: -1px; }
 .year-stats { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; color: var(--muted); }
 button.year-cell { cursor: pointer; }

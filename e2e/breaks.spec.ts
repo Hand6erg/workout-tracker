@@ -82,3 +82,62 @@ test('stimekortet viser "Pauseuge" når denne uge er en pause (#431)', async ({ 
   else await expect(streak).toContainText('0 af 2 træninger denne uge');
   await expect(section.getByRole('listitem')).toContainText('🏖️ Ferie ·');
 });
+
+test('pausedage vises i månedskalenderen og i "Året", og en dag med træning åbner stadig træningen (#432)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole('button', { name: 'Start Push' }).click();
+  const bench = page.getByRole('article', { name: 'Bænkpres', exact: true });
+  await bench.getByLabel('Vægt sæt 1').fill('60');
+  await bench.getByLabel('Reps sæt 1').fill('5');
+  await bench.getByRole('button', { name: 'Udført sæt 1' }).click();
+  await page.getByRole('button', { name: 'Afslut' }).click();
+  await page.getByRole('button', { name: 'Bekræft' }).click();
+  await page.getByRole('button', { name: 'Luk', exact: true }).click();
+
+  // Pause hele denne måned – også i dag, hvor der er en træning
+  const r = await page.evaluate(() => {
+    const now = new Date();
+    const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    const first = new Date(now.getFullYear(), now.getMonth(), 1);
+    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const other = new Date(now.getFullYear(), now.getMonth(), now.getDate() === 1 ? 2 : 1);
+    return {
+      from: iso(first),
+      to: iso(last),
+      day: new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'long' }).format(other),
+    };
+  });
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  const section = page.getByRole('region', { name: 'Pauser' });
+  await section.getByRole('button', { name: '+ Tilføj pause' }).click();
+  await section.getByLabel('Fra').fill(r.from);
+  await section.getByLabel('Til').fill(r.to);
+  await section.getByRole('button', { name: 'Gem pause' }).click();
+
+  // "Året": pausedage har pausen i deres label
+  const year = page.getByRole('region', { name: 'Året' });
+  await expect(year.getByRole('img', { name: `${r.day}: Ferie`, exact: true })).toHaveCount(1);
+  await expect(year.getByRole('button', { name: /sæt \(Ferie\)/ })).toHaveCount(1);
+
+  await page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();
+  const cal = page.getByRole('region', { name: /^Kalender / });
+  const breakDay = cal.getByRole('button', { name: `${r.day}: Ferie`, exact: true });
+  await breakDay.click();
+  await expect(cal.getByRole('status')).toContainText(/🏖️ Ferie 1\.–\d+\. [a-zæø]{3}/);
+  await cal.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/breaks-calendar-dark.png' });
+
+  await cal.getByRole('button', { name: /: Push \(Ferie\)$/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Push' })).toBeVisible();
+  await page.getByRole('button', { name: 'Luk' }).click();
+
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  await page.getByRole('group', { name: 'Tema' }).getByRole('button', { name: 'Lys' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();
+  await cal.getByRole('button', { name: `${r.day}: Ferie`, exact: true }).click();
+  await cal.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/breaks-calendar-light.png' });
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  await page.getByRole('region', { name: 'Året' }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/breaks-year-light.png' });
+});
