@@ -3,6 +3,8 @@ import { BUILT_IN_CUES } from './cues';
 import { STARTER_PROGRAMS } from './starterPrograms';
 import { ENERGIES, MAX_TEMPLATE_REPS, MUSCLES } from './types';
 import type {
+  BreakKind,
+  TrainingBreak,
   StarterProgram,
   MovementPattern,
   AppState,
@@ -79,6 +81,7 @@ export function initialState(): AppState {
     setTargets: { ...DEFAULT_SET_TARGETS },
     trainingDays: [],
     goals: [],
+    breaks: [],
     program: [],
     programSkip: { after: null, n: 0 },
     lastBackupAt: null,
@@ -1166,10 +1169,54 @@ export function trainingDays(state: AppState, year: number, month: number): Reco
 }
 
 export interface Streak {
-  /** Uger i træk med mindst `perWeek` træninger (denne uge tæller først, når målet er nået) */
+  /** Uger i træk med mindst `perWeek` træninger (denne uge tæller først, når målet er nået). Pauseuger springes over (#430). */
   weeks: number;
   /** Antal træninger i denne uge */
   thisWeek: number;
+  /** Pauseuger, den nuværende stime er gået igennem (#430) */
+  breakWeeks: number;
+}
+
+/** Højst så mange pauseuger i træk springes over; den næste afbryder stimen (#430) */
+export const MAX_BREAK_WEEKS = 4;
+
+function startOfDay(t: number): number {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+/** Ugen før (mandag), også hen over sommertid */
+function prevWeek(weekStart: number): number {
+  return startOfWeek(weekStart - DAY_MS);
+}
+
+/** Er ugen (mandag `weekStart`) en pauseuge? Mindst 4 af ugens 7 dage ligger i en pause (#430). */
+export function isBreakWeek(state: Pick<AppState, 'breaks'>, weekStart: number): boolean {
+  const breaks = state.breaks ?? [];
+  if (!breaks.length) return false;
+  const d = new Date(startOfWeek(weekStart));
+  let days = 0;
+  for (let i = 0; i < 7; i++) {
+    const t = d.getTime();
+    if (breaks.some((b) => t >= b.from && t <= b.to)) days++;
+    d.setDate(d.getDate() + 1);
+  }
+  return days >= 4;
+}
+
+/**
+ * Den forrige uge, der tæller for stimen: pauseuger springes over (højst MAX_BREAK_WEEKS i træk).
+ * null = for mange pauseuger i træk – stimen er brudt. `skipped` = antal oversprungne pauseuger.
+ */
+function prevCountedWeek(state: Pick<AppState, 'breaks'>, weekStart: number): { week: number; skipped: number } | null {
+  let ws = prevWeek(weekStart);
+  let skipped = 0;
+  while (isBreakWeek(state, ws)) {
+    if (++skipped > MAX_BREAK_WEEKS) return null;
+    ws = prevWeek(ws);
+  }
+  return { week: ws, skipped };
 }
 
 export function weekStreak(state: AppState, perWeek: number, now: number): Streak {
@@ -1181,12 +1228,16 @@ export function weekStreak(state: AppState, perWeek: number, now: number): Strea
   const current = startOfWeek(now);
   const thisWeek = counts.get(current) ?? 0;
   let weeks = thisWeek >= perWeek ? 1 : 0;
-  let ws = startOfWeek(current - DAY_MS);
-  while ((counts.get(ws) ?? 0) >= perWeek) {
+  let breakWeeks = 0;
+  let ws = current;
+  for (;;) {
+    const prev = prevCountedWeek(state, ws);
+    if (!prev || (counts.get(prev.week) ?? 0) < perWeek) break;
     weeks++;
-    ws = startOfWeek(ws - DAY_MS);
+    breakWeeks += prev.skipped;
+    ws = prev.week;
   }
-  return { weeks, thisWeek };
+  return { weeks, thisWeek, breakWeeks };
 }
 
 /* ---------- Årets træningskort (#264) ---------- */
@@ -1768,7 +1819,9 @@ export function milestones(state: AppState): Milestone[] {
     const n = (weekCount.get(ws) ?? 0) + 1;
     weekCount.set(ws, n);
     if (n === goal) {
-      const run = (weekRun.get(startOfWeek(ws - DAY_MS)) ?? 0) + 1;
+      // Pauseuger (#430) springes over, ligesom i weekStreak
+      const prev = prevCountedWeek(state, ws);
+      const run = (prev ? (weekRun.get(prev.week) ?? 0) : 0) + 1;
       weekRun.set(ws, run);
       longest = Math.max(longest, run);
     }
@@ -3419,6 +3472,8 @@ export type Action =
   | { type: 'CLOSE_SUMMARY' }
   | { type: 'ADD_GOAL'; id: string; exerciseId: string; weight: number; reps: number; targetDate?: number; now: number }
   | { type: 'DELETE_GOAL'; goalId: string }
+  | { type: 'ADD_BREAK'; id: string; from: number; to: number; kind: BreakKind }
+  | { type: 'DELETE_BREAK'; breakId: string }
   | { type: 'DISMISS_RECAP'; key: string }
   | { type: 'HIDE_YEAR_REVIEW'; year: number }
   /** Skjul "står stille"-påmindelsen for en øvelse (#360) */
@@ -4045,6 +4100,15 @@ export function reducer(state: AppState, action: Action): AppState {
       if (action.targetDate && action.targetDate > 0) goal.targetDate = action.targetDate;
       return { ...state, goals: [...(state.goals ?? []), goal] };
     }
+    case 'ADD_BREAK': {
+      const b = cleanBreak({ id: action.id, from: action.from, to: action.to, kind: action.kind });
+      if (!b || (state.breaks ?? []).some((x) => x.id === b.id)) return state;
+      return { ...state, breaks: [...(state.breaks ?? []), b].sort((x, y) => x.from - y.from) };
+    }
+    case 'DELETE_BREAK': {
+      const breaks = state.breaks ?? [];
+      return breaks.some((b) => b.id === action.breakId) ? { ...state, breaks: breaks.filter((b) => b.id !== action.breakId) } : state;
+    }
     case 'DELETE_GOAL':
       return { ...state, goals: (state.goals ?? []).filter((g) => g.id !== action.goalId) };
     case 'SET_PROGRAM': {
@@ -4399,6 +4463,7 @@ export function stampChanges(prev: AppState, next: AppState, now: number): AppSt
   if (prev.exercises !== next.exercises) gone(prev.exercises, next.exercises);
   if (prev.bodyLog !== next.bodyLog) gone(prev.bodyLog, next.bodyLog);
   if (prev.goals !== next.goals) gone(prev.goals ?? [], next.goals ?? []);
+  if (prev.breaks !== next.breaks) gone(prev.breaks ?? [], next.breaks ?? []);
   if (Object.keys(deleted).length) out = { ...out, deleted: { ...out.deleted, ...deleted } };
 
   const touch = <T extends Stamped>(before: T[], after: T[]): T[] => {
@@ -4420,6 +4485,7 @@ export function stampChanges(prev: AppState, next: AppState, now: number): AppSt
   }
   if (prev.exercises !== next.exercises) out = { ...out, exercises: touch(prev.exercises, out.exercises) };
   if (prev.goals !== next.goals) out = { ...out, goals: touch(prev.goals ?? [], out.goals ?? []) };
+  if (prev.breaks !== next.breaks) out = { ...out, breaks: touch(prev.breaks ?? [], out.breaks ?? []) };
   if (SETTINGS.some((k) => prev[k] !== next[k])) out = { ...out, settingsAt: now };
   return out;
 }
@@ -4460,6 +4526,7 @@ export function mergeStates(local: AppState, remote: AppState): AppState {
     exercises: mergeById(local.exercises, remote.exercises ?? [], deleted),
     templates: mergeById(local.templates, remote.templates ?? [], deleted),
     goals: mergeById(local.goals ?? [], remote.goals ?? [], deleted),
+    breaks: mergeById(local.breaks ?? [], remote.breaks ?? [], deleted).sort((a, b) => a.from - b.from),
     history: mergeById(local.history, remote.history ?? [], deleted).sort((a, b) => b.startedAt - a.startedAt),
     active: active && active.id in deleted ? null : active,
     editing: local.editing && local.editing.id in deleted ? null : (local.editing ?? null),
@@ -4635,6 +4702,8 @@ function readState(raw: string | null): AppState | null {
       stallDismissed: cleanStallDismissed(parsed.stallDismissed),
       // Løftemål fra før #197 findes ikke
       goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+      // Pauser fra før #430 findes ikke
+      breaks: Array.isArray(parsed.breaks) ? parsed.breaks.map(cleanBreak).filter((b): b is TrainingBreak => !!b) : [],
       // Ugeplanen fra før #322 findes ikke – ingen planlagte dage
       trainingDays: cleanTrainingDays(parsed.trainingDays),
       // Ugentlige sætmål fra før #300 findes ikke – standardmålene bruges
@@ -4666,6 +4735,21 @@ export const BACKUP_EVERY_DAYS = 30;
 export const BACKUP_SNOOZE_DAYS = 7;
 /** En ny bruger får først en påmindelse, når den første træning er så gammel */
 export const BACKUP_FIRST_DAYS = 7;
+
+const BREAK_KINDS: BreakKind[] = ['ferie', 'syg', 'pause'];
+
+/** En gyldig pause med hele dage (from ≤ to), eller null (#430) */
+function cleanBreak(v: unknown): TrainingBreak | null {
+  if (!v || typeof v !== 'object') return null;
+  const b = v as Partial<TrainingBreak>;
+  if (typeof b.id !== 'string' || !b.id || !BREAK_KINDS.includes(b.kind as BreakKind)) return null;
+  if (typeof b.from !== 'number' || typeof b.to !== 'number' || !Number.isFinite(b.from) || !Number.isFinite(b.to)) return null;
+  const from = startOfDay(Math.min(b.from, b.to));
+  const to = startOfDay(Math.max(b.from, b.to));
+  const out: TrainingBreak = { id: b.id, from, to, kind: b.kind as BreakKind };
+  if (typeof b.updatedAt === 'number') out.updatedAt = b.updatedAt;
+  return out;
+}
 
 function validTime(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;

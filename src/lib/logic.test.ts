@@ -798,16 +798,16 @@ describe('kalender og stime (#68)', () => {
       '2026-11-15T10:00',
     ]);
     // Mandag 16. nov. starter en ny uge
-    expect(weekStreak(s, 2, at('2026-11-15T12:00'))).toEqual({ weeks: 3, thisWeek: 3 });
-    expect(weekStreak(s, 4, at('2026-11-15T12:00'))).toEqual({ weeks: 0, thisWeek: 3 });
-    expect(weekStreak(s, 2, at('2026-11-16T12:00'))).toEqual({ weeks: 3, thisWeek: 0 });
-    expect(weekStreak(s, 3, at('2026-11-16T12:00'))).toEqual({ weeks: 1, thisWeek: 0 });
+    expect(weekStreak(s, 2, at('2026-11-15T12:00'))).toEqual({ weeks: 3, thisWeek: 3, breakWeeks: 0 });
+    expect(weekStreak(s, 4, at('2026-11-15T12:00'))).toEqual({ weeks: 0, thisWeek: 3, breakWeeks: 0 });
+    expect(weekStreak(s, 2, at('2026-11-16T12:00'))).toEqual({ weeks: 3, thisWeek: 0, breakWeeks: 0 });
+    expect(weekStreak(s, 3, at('2026-11-16T12:00'))).toEqual({ weeks: 1, thisWeek: 0, breakWeeks: 0 });
   });
 
   it('en uge uden træning bryder stimen, også hen over årsskifte', () => {
     const s = withWorkouts(['2026-12-15T10:00', '2026-12-29T10:00', '2027-01-05T10:00']);
-    expect(weekStreak(s, 1, at('2027-01-06T12:00'))).toEqual({ weeks: 2, thisWeek: 1 });
-    expect(weekStreak(initialState(), 2, at('2027-01-06T12:00'))).toEqual({ weeks: 0, thisWeek: 0 });
+    expect(weekStreak(s, 1, at('2027-01-06T12:00'))).toEqual({ weeks: 2, thisWeek: 1, breakWeeks: 0 });
+    expect(weekStreak(initialState(), 2, at('2027-01-06T12:00'))).toEqual({ weeks: 0, thisWeek: 0, breakWeeks: 0 });
   });
 
   it('ugemål har standard 2 og grænser 1–7', () => {
