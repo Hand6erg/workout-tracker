@@ -3,6 +3,7 @@ import { MonthCalendar } from '../components/MonthCalendar';
 import { MonthRecapCard } from '../components/MonthRecap';
 import { YearReviewSection } from '../components/YearReview';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
+import { CopyWorkoutTextButton } from '../components/CopyTextButton';
 import { FinisherList } from '../components/IntervalTimer';
 import {
   bestSet,
@@ -288,6 +289,7 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
         finishers={w.finishers}
         onRemove={(finisherId) => dispatch({ type: 'REMOVE_FINISHER', workoutId: w.id, finisherId })}
       />
+      <CopyWorkoutTextButton workoutId={w.id} />
     </Modal>
   );
 }
