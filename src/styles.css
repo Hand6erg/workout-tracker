@@ -761,3 +761,9 @@ button.year-cell { cursor: pointer; }
 
 /* Flyt øvelser (#376) */
 .ex-actions .move-btn { min-width: 40px; font-weight: 700; font-size: 1.05rem; }
+
+/* Kopiér træning som tekst (#410) */
+.copy-text { margin: 10px 0; }
+.copy-text-status { margin: 6px 0 0; text-align: center; color: var(--ok); font-weight: 600; }
+.copy-text-fallback { display: grid; gap: 6px; margin-top: 8px; font-size: 0.85rem; }
+.copy-text-fallback textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.85rem; }
