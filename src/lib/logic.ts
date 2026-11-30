@@ -4491,11 +4491,49 @@ export function resolveTheme(theme: Theme | undefined, phonePrefersLight: boolea
 }
 
 export function loadState(raw: string | null): AppState {
+  return readState(raw) ?? initialState();
+}
+
+/**
+ * Er der gemte data, som ikke kan læses (ødelagt JSON eller data fra en nyere version)? (#616)
+ * Så skal de gemmes som kopi, før appen gemmer noget nyt oven i dem.
+ */
+export function isUnreadableState(raw: string | null): boolean {
+  return readState(raw) === null;
+}
+
+/** Nøglen, en ulæselig kopi gemmes under (#616), fx "loeft-state-v1-unreadable-1764500000000" */
+export const UNREADABLE_PREFIX = `${STORAGE_KEY}-unreadable-`;
+
+export function unreadableKey(now: number): string {
+  return `${UNREADABLE_PREFIX}${now}`;
+}
+
+/** Ulæselige kopier blandt localStorage-nøglerne, ældste først */
+export function unreadableKeys(keys: string[]): string[] {
+  return keys
+    .filter((k) => k.startsWith(UNREADABLE_PREFIX) && /^\d+$/.test(k.slice(UNREADABLE_PREFIX.length)))
+    .sort((a, b) => Number(a.slice(UNREADABLE_PREFIX.length)) - Number(b.slice(UNREADABLE_PREFIX.length)));
+}
+
+/** Forklaringen på kortet om ulæselige data (#616) */
+export function unreadableText(raw: string): string {
+  try {
+    const v = (JSON.parse(raw) as { version?: unknown } | null)?.version;
+    if (typeof v === 'number' && v > 1) return 'Dine data er gemt af en nyere version af Løft og kan ikke læses af denne.';
+  } catch {
+    /* ødelagt JSON */
+  }
+  return 'Dine gemte data kunne ikke læses.';
+}
+
+/** Læser gemte data; null = der er data, men de kan ikke læses (#616). Intet gemt = ny start. */
+function readState(raw: string | null): AppState | null {
   const base = initialState();
   if (!raw) return base;
   try {
     const parsed = JSON.parse(raw) as Partial<AppState>;
-    if (parsed.version !== 1) return base;
+    if (parsed.version !== 1) return null;
     // Sørg for at nye standardøvelser kommer med, uden at overskrive brugerens egne
     const known = new Set((parsed.exercises ?? []).map((e) => e.id));
     // Indbyggede øvelser får deres type (fx bliver "Planke" en tidsøvelse, #133); egne øvelser røres ikke
@@ -4557,7 +4595,7 @@ export function loadState(raw: string | null): AppState {
       lastFinishedId: null,
     } as AppState;
   } catch {
-    return base;
+    return null;
   }
 }
 
