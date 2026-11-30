@@ -286,3 +286,18 @@ export interface AppState {
   /** Slettede træninger, skabeloner, øvelser og kropsmål: id → tidspunkt. Så de forbliver slettede på alle enheder. */
   deleted: Record<string, number>;
 }
+
+/** En træning i et færdigt program (#423) */
+export interface StarterWorkout {
+  name: string;
+  exercises: TemplateExercise[];
+}
+
+/** Et indbygget, færdigt program (#423) */
+export interface StarterProgram {
+  id: string;
+  name: string;
+  description: string;
+  daysPerWeek: number;
+  workouts: StarterWorkout[];
+}
