@@ -1,7 +1,9 @@
 import { SEED_EXERCISES, SEED_TEMPLATES } from './seed';
 import { BUILT_IN_CUES } from './cues';
+import { STARTER_PROGRAMS } from './starterPrograms';
 import { ENERGIES, MAX_TEMPLATE_REPS, MUSCLES } from './types';
 import type {
+  StarterProgram,
   MovementPattern,
   AppState,
   BodyMeasurement,
@@ -2953,6 +2955,30 @@ export function nextInProgram(state: AppState): Template | null {
   return list[(start + skips) % list.length];
 }
 
+/* ---------- Færdige programmer (#423) ---------- */
+
+export { STARTER_PROGRAMS };
+
+/** Navnet foran programmets skabeloner: "Helkrop 3 dage", eller "Helkrop 3 dage (2)" hvis det allerede er brugt */
+function starterPrefix(state: AppState, p: StarterProgram): string {
+  const names = new Set(state.templates.map((t) => t.name));
+  for (let n = 1; ; n++) {
+    const prefix = n === 1 ? p.name : `${p.name} (${n})`;
+    if (!p.workouts.some((w) => names.has(`${prefix} · ${w.name}`))) return prefix;
+  }
+}
+
+/** "3 dage om ugen · ca. 50 min": dage pr. uge og ca. minutter pr. træning (gennemsnit, rundet til 5) */
+export function starterProgramInfo(p: StarterProgram, state: AppState = initialState()): { days: number; minutes: number } {
+  const mins = p.workouts.map((w, i) => {
+    const id = `starter-${p.id}-${i}`;
+    const s = { ...state, history: [], templates: [{ id, name: w.name, exercises: w.exercises }] };
+    return templateDurationEstimate(s, id)?.minutes ?? 0;
+  });
+  const avg = mins.reduce((a, b) => a + b, 0) / Math.max(1, mins.length);
+  return { days: p.daysPerWeek, minutes: roundTo5(avg) };
+}
+
 /* ---------- Byt øvelse (#126) ---------- */
 
 /** Kan et byt i den aktive træning gemmes i skabelonen, den blev startet fra? (#128) */
@@ -3361,6 +3387,7 @@ export type Action =
   | { type: 'SET_TRAINING_DAYS'; days: number[] }
   | { type: 'TOGGLE_FAVORITE'; exerciseId: string }
   | { type: 'SET_PROGRAM'; templateIds: string[] }
+  | { type: 'USE_STARTER_PROGRAM'; programId: string; now: number }
   | { type: 'SET_SET_TARGET'; muscle: Muscle; value: number | null }
   | { type: 'SKIP_PROGRAM' }
   | { type: 'ADD_MEASUREMENT'; id: string; date: number; weight?: number; bodyFat?: number; waist?: number }
@@ -4013,6 +4040,24 @@ export function reducer(state: AppState, action: Action): AppState {
       const program = [...new Set(action.templateIds)].filter((id) => known.has(id));
       if (program.length === state.program.length && program.every((id, i) => id === state.program[i])) return state;
       return { ...state, program, programSkip: { after: null, n: 0 } };
+    }
+    case 'USE_STARTER_PROGRAM': {
+      // Færdigt program (#423): nye skabeloner med programmets navn foran – eksisterende skabeloner røres ikke
+      const p = STARTER_PROGRAMS.find((x) => x.id === action.programId);
+      if (!p) return state;
+      const prefix = starterPrefix(state, p);
+      const templates: Template[] = p.workouts.map((w) => ({
+        id: uid(),
+        name: `${prefix} · ${w.name}`,
+        exercises: w.exercises.map((e) => ({ ...e })),
+        updatedAt: action.now,
+      }));
+      return {
+        ...state,
+        templates: [...state.templates, ...templates],
+        program: templates.map((t) => t.id),
+        programSkip: { after: null, n: 0 },
+      };
     }
     case 'SKIP_PROGRAM': {
       const { lastWorkoutId, skips } = programPosition(state);
