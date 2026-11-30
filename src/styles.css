@@ -568,6 +568,8 @@ p.feeling-line { margin: 4px 0 8px; }
 .recovery-chevron { color: var(--muted); font-size: 1.2rem; }
 .tpl-time { margin: -4px 0 10px; font-size: 0.85rem; font-weight: 600; color: var(--text); }
 .tpl-time.guess { font-weight: 400; color: var(--muted); }
+.tpl-chances { display: block; margin: -4px 0 10px; padding: 2px 0; font-size: 0.85rem; font-weight: 600; color: var(--text); text-align: left; }
+.chance-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .ready-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; vertical-align: middle; color: var(--ok); background: var(--ok-soft); }
 
 /* Procenttabel (#251) */
