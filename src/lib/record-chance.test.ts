@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, loadState, recordChances, recordChanceText, templateRecordChances } from './logic';
+import { initialState, loadState, recordChanceBeaten, recordChances, recordChanceText, templateRecordChances } from './logic';
 import type { AppState, SetEntry, Workout } from './types';
 
 const DAY = 86_400_000;
@@ -80,5 +80,15 @@ describe('rekordchancer (#416)', () => {
     const s = withHistory([workout(0, [['bench', [set('80', '5')]]])]);
     const again = loadState(JSON.stringify(s));
     expect(recordChances(again, 'bench', 'kg', NOW)).toEqual(recordChances(s, 'bench', 'kg', NOW));
+  });
+
+  it('ser en rekordchance som slået, når et afkrydset arbejdssæt når den (#417)', () => {
+    const c = { kind: 'reps' as const, weight: 80, reps: 6, e1rm: 96 };
+    const we = (sets: SetEntry[]) => ({ id: 'x', exerciseId: 'bench', sets });
+    expect(recordChanceBeaten(we([set('80', '5')]), c)).toBe(false);
+    expect(recordChanceBeaten(we([set('80', '6', { done: false })]), c)).toBe(false);
+    expect(recordChanceBeaten(we([set('80', '6', { warmup: true })]), c)).toBe(false);
+    expect(recordChanceBeaten(we([set('80', '6')]), c)).toBe(true);
+    expect(recordChanceBeaten(we([set('82.5', '7')]), c)).toBe(true);
   });
 });

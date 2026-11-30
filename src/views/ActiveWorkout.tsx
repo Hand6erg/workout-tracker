@@ -1,5 +1,5 @@
 import { SetTargetRings } from '../components/SetTargets';
-import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ExercisePicker } from '../components/ExercisePicker';
 import { RestPicker, formatRest } from '../components/RestPicker';
 import { FinisherList, IntervalBar, IntervalButton } from '../components/IntervalTimer';
@@ -61,6 +61,9 @@ import {
   sideRepsPatch,
   sideBalance,
   weakSideFirstHint,
+  recordChances,
+  recordChanceText,
+  recordChanceBeaten,
 } from '../lib/logic';
 import type { SetTag, WeightUnit } from '../lib/types';
 import { useNow, useStore, useUnit } from '../lib/store';
@@ -770,6 +773,13 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
     setTimeout(() => document.getElementById(`ex-${we.id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
   };
   const lastNote = lastExerciseNote(state.history, we.exerciseId);
+  // Rekordchance (#417): dagens mest realistiske rekord – vises kun når forslag er slået til
+  const showChance = !!state.showHints && !edit;
+  const chance = useMemo(
+    () => (showChance ? (recordChances(state, we.exerciseId, unit, w.startedAt)[0] ?? null) : null),
+    // Genberegn kun når historikken eller øvelsen ændres, ikke ved hvert tastetryk
+    [showChance, state.history, state.exercises, we.exerciseId, unit, w.startedAt],
+  );
   const [noteOpen, setNoteOpen] = useState(!!we.note);
   const [noteDraft, setNoteDraft] = useState(we.note ?? '');
   const name = ex?.name ?? 'Ukendt øvelse';
@@ -870,6 +880,15 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
         </p>
       )}
       {hint && <HintButton weId={we.id} hint={hint} />}
+      {chance && (
+        <p className="record-chance" data-testid="record-chance">
+          {recordChanceBeaten(we, chance) ? (
+            <>🏆 Rekordchance: <strong>✓ Slået!</strong></>
+          ) : (
+            <>🏆 Rekordchance: {recordChanceText(chance, bw, unit)}</>
+          )}
+        </p>
+      )}
       {!edit && <StallHint we={we} />}
       {sideHint && <p className="side-hint">↔ {sideHint}</p>}
       {lastNote && <p className="last-note">📝 Sidst: {lastNote.note}</p>}

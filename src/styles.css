@@ -403,6 +403,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .hint { display: block; width: 100%; text-align: left; font-size: 0.8rem; color: var(--muted); padding: 2px 0 8px; }
 .hint strong { color: var(--ok); }
 .last-note { font-size: 0.8rem; color: var(--muted); margin: 0 0 8px; overflow-wrap: anywhere; }
+.record-chance { font-size: 0.8rem; color: var(--muted); margin: 0 0 8px; }
+.record-chance strong { color: var(--accent); }
 .side-hint { font-size: 0.85rem; color: var(--accent); margin: 0 0 8px; }
 .side-balance { background: var(--surface-2); border-radius: 10px; padding: 8px 12px; margin: 0 0 14px; font-size: 0.9rem; }
 .side-balance strong { margin-right: 6px; }
