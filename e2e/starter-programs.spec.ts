@@ -42,3 +42,29 @@ test('med et program skal "Brug programmet" bekræftes (#424)', async ({ page })
   await expect(page.getByRole('dialog', { name: 'Færdige programmer' })).toHaveCount(0);
   await expect(program.getByRole('listitem')).toHaveText([/Helkrop 2 dage · A/, /Helkrop 2 dage · B/]);
 });
+
+test('nye brugere ser "Kom i gang med et færdigt program" på start-skærmen (#425)', async ({ page }) => {
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+  const card = page.getByRole('region', { name: 'Kom i gang med et færdigt program' });
+  await expect(card).toContainText('Vælg en plan – vi laver skabelonerne for dig');
+  await page.screenshot({ path: 'test-results/starter-card.png' });
+
+  await card.getByRole('button', { name: 'Se programmer' }).click();
+  const plan = page.getByRole('dialog', { name: 'Færdige programmer' }).getByRole('listitem', { name: 'Helkrop 2 dage' });
+  await plan.getByRole('button', { name: 'Brug programmet' }).click();
+  await expect(page.getByRole('dialog', { name: 'Færdige programmer' })).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  const next = page.getByRole('region', { name: 'Næste i programmet' });
+  await expect(next.getByRole('heading', { name: 'Næste: Helkrop 2 dage · A' })).toBeVisible();
+  await expect(next.getByRole('button', { name: 'Start Helkrop 2 dage · A' })).toBeVisible();
+});
+
+test('"Nej tak" skjuler kortet, også efter genindlæsning (#425)', async ({ page }) => {
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+  const card = page.getByRole('region', { name: 'Kom i gang med et færdigt program' });
+  await card.getByRole('button', { name: 'Nej tak' }).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Træning', exact: true })).toBeVisible();
+  await expect(card).toHaveCount(0);
+});

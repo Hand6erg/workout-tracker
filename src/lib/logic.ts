@@ -83,6 +83,7 @@ export function initialState(): AppState {
     programSkip: { after: null, n: 0 },
     lastBackupAt: null,
     backupSnoozeUntil: null,
+    starterCardDismissed: false,
     settingsAt: 0,
     deleted: {},
   };
@@ -2968,6 +2969,14 @@ function starterPrefix(state: AppState, p: StarterProgram): string {
   }
 }
 
+/**
+ * Skal start-skærmen vise "Kom i gang med et færdigt program" (#425)? Kun for nye brugere:
+ * intet program, højst 3 skabeloner (fx de indbyggede), ingen træning i gang, og ikke lukket med "Nej tak".
+ */
+export function showStarterCard(state: AppState): boolean {
+  return !state.starterCardDismissed && !state.active && state.program.length === 0 && state.templates.length <= 3;
+}
+
 /** "3 dage om ugen · ca. 50 min": dage pr. uge og ca. minutter pr. træning (gennemsnit, rundet til 5) */
 export function starterProgramInfo(p: StarterProgram, state: AppState = initialState()): { days: number; minutes: number } {
   const mins = p.workouts.map((w, i) => {
@@ -3382,6 +3391,7 @@ export type Action =
   | { type: 'SET_AUTO_JUMP'; on: boolean }
   | { type: 'BACKUP_TAKEN'; now: number }
   | { type: 'SNOOZE_BACKUP'; now: number }
+  | { type: 'DISMISS_STARTER_CARD' }
   /** Kropsvægt i kg (#206). 0, negativ eller ugyldig = ikke angivet. */
   | { type: 'SET_BODY_WEIGHT'; kg: number }
   | { type: 'SET_TRAINING_DAYS'; days: number[] }
@@ -3988,6 +3998,8 @@ export function reducer(state: AppState, action: Action): AppState {
       return !!action.on === state.largeText ? state : { ...state, largeText: !!action.on };
     case 'BACKUP_TAKEN':
       return { ...state, lastBackupAt: action.now, backupSnoozeUntil: null };
+    case 'DISMISS_STARTER_CARD':
+      return state.starterCardDismissed ? state : { ...state, starterCardDismissed: true };
     case 'SNOOZE_BACKUP':
       return { ...state, backupSnoozeUntil: action.now + BACKUP_SNOOZE_DAYS * DAY_MS };
     case 'SET_AUTO_JUMP':
@@ -4636,6 +4648,8 @@ function readState(raw: string | null): AppState | null {
       // Backup-felterne fra før #403 findes ikke – ingen backup taget, ikke udsat
       lastBackupAt: validTime(parsed.lastBackupAt),
       backupSnoozeUntil: validTime(parsed.backupSnoozeUntil),
+      // "Nej tak" til færdige programmer fra før #425 findes ikke – kortet er ikke lukket
+      starterCardDismissed: parsed.starterCardDismissed === true,
       // Opsummeringen hører kun til øjeblikket efter "Afslut" – den lukkes ved genindlæsning (#142)
       lastFinishedId: null,
     } as AppState;

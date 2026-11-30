@@ -3,6 +3,7 @@ import { IntervalButton } from '../components/IntervalTimer';
 import { RecoveryCard } from '../components/RecoveryCard';
 import { SetTargetRings } from '../components/SetTargets';
 import { StallCard } from '../components/StallCard';
+import { StarterCard } from '../components/StarterCard';
 import { WeekPlanCard } from '../components/TrainingDays';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
 import {
@@ -49,6 +50,8 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
   return (
     <div className="page">
       <h1>Træning</h1>
+
+      <StarterCard />
 
       {next && (
         <section className="card next-up" aria-label="Næste i programmet">
