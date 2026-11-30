@@ -281,6 +281,8 @@ export interface AppState {
   lastBackupAt: number | null;
   /** "Ikke nu" på backup-påmindelsen (#403): skjult indtil dette tidspunkt. null = ikke udsat. */
   backupSnoozeUntil: number | null;
+  /** "Nej tak" til kortet "Kom i gang med et færdigt program" (#425). Kun på denne enhed. */
+  starterCardDismissed: boolean;
   /** Hvornår indstillingerne sidst blev ændret (0 = aldrig). Den nyeste ændring vinder ved fletning. */
   settingsAt: number;
   /** Slettede træninger, skabeloner, øvelser og kropsmål: id → tidspunkt. Så de forbliver slettede på alle enheder. */
