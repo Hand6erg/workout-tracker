@@ -67,6 +67,9 @@ import {
   recordChances,
   recordChanceText,
   recordChanceBeaten,
+  suspectSet,
+  suspectFixPatch,
+  suspectSuggestionText,
 } from '../lib/logic';
 import type { SetTag, WeightUnit } from '../lib/types';
 import { useNow, useStore, useUnit } from '../lib/store';
@@ -944,6 +947,8 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
             const what = label.kind === 'warmup' ? 'opvarmning' : label.kind === 'drop' ? 'drop-sæt' : 'sæt';
             const p = label.kind === 'work' ? prev[i] : undefined;
             const records = s.done ? recordsBrokenBy(state, we.exerciseId, s) : [];
+            // Tastefejl-tjek (#444): "Mente du 80 kg?" under et afkrydset sæt, der ligner en tastefejl
+            const typo = s.done && kind === 'reps' ? suspectSet(state, we.exerciseId, s, w.startedAt) : null;
             const isNext = !s.done && jump?.weId === we.id && jump.setId === s.id;
             return (
               <Fragment key={s.id}>
@@ -1128,7 +1133,25 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                   <td colSpan={showRpe && kind === 'reps' ? 6 : 5}>hvilede {formatClock(restBefore.get(s.id)!)}</td>
                 </tr>
               )}
-              {records.length > 0 && (
+              {typo && (
+                <tr className="typo-row">
+                  <td colSpan={showRpe && kind === 'reps' ? 6 : 5}>
+                    <span className="typo-q">Mente du {suspectSuggestionText(typo, unit)}?</span>
+                    <span className="typo-actions">
+                      <button
+                        className="btn-secondary small"
+                        onClick={() => dispatch({ type: 'UPDATE_SET', weId: we.id, setId: s.id, patch: suspectFixPatch(typo) })}
+                      >
+                        Ret til {suspectSuggestionText(typo, unit)}
+                      </button>
+                      <button className="btn-ghost small" onClick={() => dispatch({ type: 'CONFIRM_SET', weId: we.id, setId: s.id })}>
+                        Det er rigtigt
+                      </button>
+                    </span>
+                  </td>
+                </tr>
+              )}
+              {records.length > 0 && !typo && (
                 <tr className="pr-row">
                   <td colSpan={showRpe && kind === 'reps' ? 6 : 5}>
                     <span role="img" aria-label={recordText(records, s.weight, bw, unit)}>
