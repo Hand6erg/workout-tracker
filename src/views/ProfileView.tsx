@@ -15,6 +15,7 @@ import { YearHeatmap } from '../components/YearHeatmap';
 import { SetTargetsSection } from '../components/SetTargets';
 import { TrainingDaysSection } from '../components/TrainingDays';
 import { BreaksSection } from '../components/BreaksSection';
+import { TypoCheckSheet } from '../components/TypoCheckSheet';
 import { ConfirmButton, Empty } from '../components/ui';
 import {
   BAR_OPTIONS_KG,
@@ -52,6 +53,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState('');
   const [pendingRestore, setPendingRestore] = useState<AppState | null>(null);
+  const [typoCheck, setTypoCheck] = useState(false);
   const restore = (next: AppState) => {
     setPendingRestore(null);
     dispatch({ type: 'IMPORT_STATE', state: restoredState(next, Date.now()) });
@@ -263,6 +265,10 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
             Eksportér kropsmål (CSV)
           </button>
         )}
+        <button className="btn-secondary" onClick={() => setTypoCheck(true)}>
+          Tjek for tastefejl
+        </button>
+        {typoCheck && <TypoCheckSheet onClose={() => setTypoCheck(false)} />}
         <button className="btn-secondary" onClick={() => fileRef.current?.click()}>
           Gendan backup
         </button>

@@ -4,6 +4,7 @@ import { STARTER_PROGRAMS } from '../starterPrograms';
 import { MAX_TEMPLATE_REPS, MUSCLES } from '../types';
 import type { AppState, BodyMeasurement, BreakKind, Equipment, Exercise, ExerciseKind, IntervalConfig, LiftGoal, MovementPattern, Muscle, SetEntry, Template, TemplateExercise, Theme, WeightUnit, Workout, WorkoutExercise } from '../types';
 import { DEFAULT_PLATES, DEFAULT_PLATES_LB, dropSetWeight, exerciseKind, isDropSet, isSetFilled, num, uid, withSideReps } from './core';
+import { suspectFixPatch, suspectSet } from './typos';
 import { fromDisplay, isWeightUnit, previousSetsFor, stopTimer, toDisplay } from './format';
 import { DAY_MS, cleanTrainingDays } from './calendar';
 import { clampSetTarget, setTargetsOf } from './muscles';
@@ -24,6 +25,8 @@ import { isPattern } from './balance';
 
 export type Action =
   | (WorkoutChange & { edit?: boolean })
+  /** "Ret til 80 kg" i "Tjek for tastefejl" (#445): retter et mistænkeligt sæt i en færdig træning til forslaget */
+  | { type: 'FIX_SUSPECT_SET'; workoutId: string; weId: string; setId: string }
   | { type: 'START_WORKOUT'; templateId?: string; now: number }
   | { type: 'REPEAT_WORKOUT'; workoutId: string; now: number; replace?: boolean }
   | { type: 'CANCEL_WORKOUT' }
@@ -541,6 +544,19 @@ export function reducer(state: AppState, action: Action): AppState {
       }
       if (!state.active?.exercises.some((e) => e.id === action.weId && e.sets.some((s) => s.id === action.setId && !s.confirmed))) return state;
       return mapActive(state, confirm);
+    }
+    case 'FIX_SUSPECT_SET': {
+      const w = state.history.find((x) => x.id === action.workoutId);
+      const we = w?.exercises.find((e) => e.id === action.weId);
+      const set = we?.sets.find((s) => s.id === action.setId);
+      if (!w || !we || !set) return state;
+      const flag = suspectSet(state, we.exerciseId, set, w.startedAt);
+      if (!flag) return state;
+      const fixed = mapExercise(w, we.id, (e) => ({
+        ...e,
+        sets: e.sets.map((s) => (s.id === set.id ? { ...s, ...suspectFixPatch(flag) } : s)),
+      }));
+      return { ...state, history: state.history.map((x) => (x.id === w.id ? fixed : x)) };
     }
     case 'TOGGLE_SET': {
       if (!state.active) return state;

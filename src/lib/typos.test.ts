@@ -140,3 +140,24 @@ describe('rettelse af tastefejl (#444)', () => {
     expect(suspectSet(ok, 'bench', ok.active!.exercises[0].sets[0], now)).toBeNull();
   });
 });
+
+describe('"Tjek for tastefejl" (#445)', () => {
+  it('FIX_SUSPECT_SET retter et gammelt 800 kg-sæt til 80 kg, og listen bliver tom', () => {
+    let s = logged(benchHistory(), 'bench', [['800', '5']], T0 + 7 * DAY);
+    const [hit] = suspectSetsInHistory(s);
+    expect(hit.flag.suggestion).toBe(80);
+    s = reducer(s, { type: 'FIX_SUSPECT_SET', workoutId: hit.workoutId, weId: hit.weId, setId: hit.set.id });
+    const w = s.history.find((x) => x.id === hit.workoutId)!;
+    expect(w.exercises[0].sets[0].weight).toBe('80');
+    expect(suspectSetsInHistory(s)).toEqual([]);
+    // Et sæt, der ikke (længere) er mistænkeligt, røres ikke
+    expect(reducer(s, { type: 'FIX_SUSPECT_SET', workoutId: hit.workoutId, weId: hit.weId, setId: hit.set.id })).toBe(s);
+  });
+
+  it('"Det er rigtigt" på et gammelt sæt fjerner det fra listen', () => {
+    let s = logged(benchHistory(), 'bench', [['800', '5']], T0 + 7 * DAY);
+    const [hit] = suspectSetsInHistory(s);
+    s = reducer(s, { type: 'CONFIRM_SET', workoutId: hit.workoutId, weId: hit.weId, setId: hit.set.id });
+    expect(suspectSetsInHistory(s)).toEqual([]);
+  });
+});
