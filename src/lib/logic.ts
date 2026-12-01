@@ -26,3 +26,4 @@ export * from './logic/interval';
 export * from './logic/repMax';
 export * from './logic/balance';
 export * from './logic/text';
+export * from './logic/typos';
