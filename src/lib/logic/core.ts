@@ -52,6 +52,7 @@ export function initialState(): AppState {
     yearReviewHidden: [],
     stallDismissed: {},
     favorites: [],
+    droppedExercises: [],
     bodyWeight: null,
     setTargets: { ...DEFAULT_SET_TARGETS },
     trainingDays: [],

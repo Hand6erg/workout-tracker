@@ -9,6 +9,7 @@ import { setTargetsOf } from './muscles';
 import { ENERGY_NAMES, isEnergy, isFeeling } from './feeling';
 import { INTERVAL_DEFAULTS, cleanIntervalConfig, finisherLabel } from './interval';
 import { cleanStallDismissed } from './repMax';
+import { cleanDroppedExercises } from './forgotten';
 
 /* ---------- Gem/indlæs ---------- */
 
@@ -97,6 +98,8 @@ function readState(raw: string | null): AppState | null {
       exercises,
       // Favoritter fra før #190 findes ikke; ukendte øvelser fjernes
       favorites: Array.isArray(parsed.favorites) ? [...new Set(parsed.favorites)].filter((id) => ids.has(id)) : [],
+      // Droppede øvelser fra før #450 findes ikke; ukendte øvelser fjernes
+      droppedExercises: cleanDroppedExercises(parsed.droppedExercises, ids),
       // Kropsvægt-indstillingen fra før #206 findes ikke
       bodyWeight: typeof parsed.bodyWeight === 'number' && parsed.bodyWeight > 0 ? parsed.bodyWeight : null,
       // RPE-indstillingen fra før #237 findes ikke – feltet var altid vist

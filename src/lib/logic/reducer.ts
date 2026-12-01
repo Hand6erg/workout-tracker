@@ -74,6 +74,8 @@ export type Action =
   | { type: 'SET_BODY_WEIGHT'; kg: number }
   | { type: 'SET_TRAINING_DAYS'; days: number[] }
   | { type: 'TOGGLE_FAVORITE'; exerciseId: string }
+  | { type: 'DROP_EXERCISE'; exerciseId: string }
+  | { type: 'UNDROP_EXERCISE'; exerciseId: string }
   | { type: 'SET_PROGRAM'; templateIds: string[] }
   | { type: 'USE_STARTER_PROGRAM'; programId: string; now: number }
   | { type: 'SET_SET_TARGET'; muscle: Muscle; value: number | null }
@@ -787,6 +789,17 @@ export function reducer(state: AppState, action: Action): AppState {
       if (favs.includes(action.exerciseId)) return { ...state, favorites: favs.filter((id) => id !== action.exerciseId) };
       if (!state.exercises.some((e) => e.id === action.exerciseId)) return state;
       return { ...state, favorites: [...favs, action.exerciseId] };
+    }
+    case 'DROP_EXERCISE': {
+      const dropped = state.droppedExercises ?? [];
+      if (dropped.includes(action.exerciseId) || !state.exercises.some((e) => e.id === action.exerciseId)) return state;
+      return { ...state, droppedExercises: [...dropped, action.exerciseId] };
+    }
+    case 'UNDROP_EXERCISE': {
+      const dropped = state.droppedExercises ?? [];
+      return dropped.includes(action.exerciseId)
+        ? { ...state, droppedExercises: dropped.filter((id) => id !== action.exerciseId) }
+        : state;
     }
     case 'DISMISS_RECAP':
       return { ...state, recapDismissed: action.key };
