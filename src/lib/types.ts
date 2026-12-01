@@ -273,6 +273,8 @@ export interface AppState {
   favorites: string[];
   /** Øvelser, brugeren bevidst har droppet (#450) – vises ikke som "Ikke trænet længe". Tom i gamle data. */
   droppedExercises: string[];
+  /** "Skjul" på "Du har ikke lavet …"-kortet (#452): øvelses-id → skjult indtil dette tidspunkt. Kun på denne enhed. */
+  forgottenSnoozed: Record<string, number>;
   /** Kropsvægt (kg) fra Profil – bruges til kropsvægtsøvelser, når der ikke er et kropsmål (#206). null = ikke angivet. */
   bodyWeight: number | null;
   /** Ugentligt mål for arbejdssæt pr. muskelgruppe (#300). null = slået fra for den muskel. */

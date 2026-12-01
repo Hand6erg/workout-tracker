@@ -22,12 +22,13 @@ import { BACKUP_SNOOZE_DAYS, cleanBreak, isTheme } from './storage';
 import { cleanIntervalConfig, finisherFromRun, finisherWorkout, withFinisher } from './interval';
 import { stallSessions } from './repMax';
 import { isPattern } from './balance';
+import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
 
 export type Action =
   | (WorkoutChange & { edit?: boolean })
   /** "Ret til 80 kg" i "Tjek for tastefejl" (#445): retter et mistænkeligt sæt i en færdig træning til forslaget */
   | { type: 'FIX_SUSPECT_SET'; workoutId: string; weId: string; setId: string }
-  | { type: 'START_WORKOUT'; templateId?: string; now: number }
+  | { type: 'START_WORKOUT'; templateId?: string; now: number; /** Øvelser i en tom træning (#452) */ exerciseIds?: string[] }
   | { type: 'REPEAT_WORKOUT'; workoutId: string; now: number; replace?: boolean }
   | { type: 'CANCEL_WORKOUT' }
   | { type: 'FINISH_WORKOUT'; now: number; includeUnchecked?: boolean }
@@ -76,6 +77,7 @@ export type Action =
   | { type: 'TOGGLE_FAVORITE'; exerciseId: string }
   | { type: 'DROP_EXERCISE'; exerciseId: string }
   | { type: 'UNDROP_EXERCISE'; exerciseId: string }
+  | { type: 'SNOOZE_FORGOTTEN'; exerciseId: string; now: number }
   | { type: 'SET_PROGRAM'; templateIds: string[] }
   | { type: 'USE_STARTER_PROGRAM'; programId: string; now: number }
   | { type: 'SET_SET_TARGET'; muscle: Muscle; value: number | null }
@@ -272,7 +274,9 @@ export function reducer(state: AppState, action: Action): AppState {
         name: tpl?.name ?? defaultWorkoutName(action.now),
         startedAt: action.now,
         ...(tpl ? { templateId: tpl.id } : {}),
-        exercises: tpl ? withFreshSupersetIds(tpl.exercises, (e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e) })) : [],
+        exercises: tpl
+          ? withFreshSupersetIds(tpl.exercises, (e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e) }))
+          : (action.exerciseIds ?? []).filter((id) => state.exercises.some((e) => e.id === id)).map((id) => newWorkoutExercise(id)),
       };
       return { ...state, active, rest: null, lastFinishedId: null };
     }
@@ -801,6 +805,8 @@ export function reducer(state: AppState, action: Action): AppState {
         ? { ...state, droppedExercises: dropped.filter((id) => id !== action.exerciseId) }
         : state;
     }
+    case 'SNOOZE_FORGOTTEN':
+      return { ...state, forgottenSnoozed: { ...(state.forgottenSnoozed ?? {}), [action.exerciseId]: action.now + FORGOTTEN_SNOOZE_DAYS * DAY_MS } };
     case 'DISMISS_RECAP':
       return { ...state, recapDismissed: action.key };
     case 'HIDE_YEAR_REVIEW': {

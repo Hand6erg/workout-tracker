@@ -47,12 +47,19 @@ export function forgottenExercises(
   return out.sort((a, b) => a.lastAt - b.lastAt || a.exerciseId.localeCompare(b.exerciseId));
 }
 
-/** Den mest relevante glemte øvelse til startskærmen: den, der er lavet flest gange (ved lighed: længst siden). */
+/** "Skjul" på startskærmens påmindelse skjuler øvelsen i så mange dage (#452) */
+export const FORGOTTEN_SNOOZE_DAYS = 14;
+
+/**
+ * Den mest relevante glemte øvelse til startskærmen: den, der er lavet flest gange (ved lighed: længst siden).
+ * Øvelser skjult med "Skjul" (#452) springes over, indtil de 2 uger er gået.
+ */
 export function forgottenNudge(
-  state: Pick<AppState, 'history' | 'exercises' | 'droppedExercises'>,
+  state: Pick<AppState, 'history' | 'exercises' | 'droppedExercises'> & Partial<Pick<AppState, 'forgottenSnoozed'>>,
   now: number,
 ): ForgottenExercise | null {
-  const list = forgottenExercises(state, now);
+  const snoozed = state.forgottenSnoozed ?? {};
+  const list = forgottenExercises(state, now).filter((x) => !(now < (snoozed[x.exerciseId] ?? 0)));
   return list.reduce<ForgottenExercise | null>((best, x) => (!best || x.times > best.times ? x : best), null);
 }
 
@@ -60,4 +67,14 @@ export function forgottenNudge(
 export function cleanDroppedExercises(value: unknown, ids: Set<string>): string[] {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.filter((id): id is string => typeof id === 'string' && ids.has(id)))];
+}
+
+/** Renser skjulte påmindelser fra gemte data (#452): kun kendte øvelser med et gyldigt tidspunkt. Mangler = tom. */
+export function cleanForgottenSnoozed(value: unknown, ids: Set<string>): Record<string, number> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const out: Record<string, number> = {};
+  for (const [id, until] of Object.entries(value)) {
+    if (ids.has(id) && typeof until === 'number' && Number.isFinite(until) && until > 0) out[id] = until;
+  }
+  return out;
 }
