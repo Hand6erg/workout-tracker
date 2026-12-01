@@ -3,6 +3,10 @@ import {
   initialState,
   loadState,
   mergeStates,
+  percentTable,
+  usesPlates,
+  warmupSetsByStep,
+  warmupSetsFor,
   progressionHint,
   reducer,
   roundToStep,
@@ -94,5 +98,33 @@ describe('vægtspring pr. øvelse (#437)', () => {
     expect(weightStep(loadState(JSON.stringify(phone))!, 'curl')).toBe(2.5);
     const cleared = trackedReducer(phone, { type: 'SET_WEIGHT_STEP', exerciseId: 'curl', at: T0 + 1000 });
     expect(weightStepInfo(mergeStates(phone, cleared), 'curl').source).toBe('suggested');
+  });
+});
+
+describe('vægtspring i opvarmning og procenttabel (#438)', () => {
+  it('procenttabellen for en maskine runder til springet; stangøvelser bruger stadig skiverne', () => {
+    let s = reducer(initialState(), { type: 'SET_TESTED_1RM', exerciseId: 'leg-press', weight: 133 });
+    const rows = percentTable(s, 'leg-press');
+    expect(rows).toHaveLength(10);
+    expect(rows.every((r) => r.weight % 5 === 0)).toBe(true);
+    expect(rows[0].weight).toBe(125);
+    s = reducer(s, { type: 'SET_WEIGHT_STEP', exerciseId: 'leg-press', step: 2 });
+    expect(percentTable(s, 'leg-press')[0].weight).toBe(126);
+    s = reducer(s, { type: 'SET_TESTED_1RM', exerciseId: 'bench', weight: 100 });
+    expect(percentTable(s, 'bench').find((r) => r.pct === 80)!.weight).toBe(80);
+    expect(usesPlates(s, 'bench')).toBe(true);
+    expect(usesPlates(s, 'leg-press')).toBe(false);
+  });
+
+  it('opvarmning for en håndvægtsøvelse runder til springet og starter ikke ved stangen', () => {
+    expect(warmupSetsByStep(30, 2)).toEqual([
+      { weight: 12, reps: 8 },
+      { weight: 18, reps: 5 },
+      { weight: 24, reps: 3 },
+    ]);
+    expect(warmupSetsByStep(4, 2)).toEqual([{ weight: 2, reps: 8 }]);
+    const s = initialState();
+    expect(warmupSetsFor(30, s, 'kg', 'curl').map((w) => w.weight)).toEqual([12, 18, 24]);
+    expect(warmupSetsFor(100, s, 'kg', 'bench')[0]).toEqual({ weight: 20, reps: 10 });
   });
 });

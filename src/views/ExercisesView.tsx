@@ -6,6 +6,7 @@ import { LifetimeCard } from '../components/LifetimeCard';
 import { PercentTable } from '../components/PercentTable';
 import { RepMaxTable } from '../components/RepMaxTable';
 import { RestControls } from '../components/RestPicker';
+import { WeightStepSection } from '../components/WeightStepSection';
 import { Chips, Empty, Modal } from '../components/ui';
 import {
   exerciseHistory,
@@ -245,6 +246,7 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
         <h3 className="section">⏱ Pause mellem sæt</h3>
         <RestControls exerciseId={ex.id} />
       </section>
+      {kind === 'reps' && <WeightStepSection exerciseId={ex.id} />}
       {kind === 'reps' && <GoalsSection exerciseId={ex.id} />}
       <PercentTable exerciseId={ex.id} />
       {!hist.length ? (

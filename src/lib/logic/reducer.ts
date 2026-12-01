@@ -439,7 +439,7 @@ export function reducer(state: AppState, action: Action): AppState {
           const base = warmupBaseWeight(state.history, e);
           if (!base) return e;
           const sets =
-            action.barWeight !== undefined ? warmupSets(base, action.barWeight) : warmupSetsFor(base, state, state.unit ?? 'kg');
+            action.barWeight !== undefined ? warmupSets(base, action.barWeight) : warmupSetsFor(base, state, state.unit ?? 'kg', e.exerciseId);
           const warm = sets.map(
             (ws): SetEntry => ({ ...emptySet(), weight: String(ws.weight).replace('.', ','), reps: String(ws.reps), warmup: true }),
           );
