@@ -271,6 +271,8 @@ export interface AppState {
   stallDismissed: Record<string, StallDismissal>;
   /** Favoritøvelser (øvelses-id'er) – vises øverst i øvelsesvælgeren (#190) */
   favorites: string[];
+  /** Øvelser, brugeren bevidst har droppet (#450) – vises ikke som "Ikke trænet længe". Tom i gamle data. */
+  droppedExercises: string[];
   /** Kropsvægt (kg) fra Profil – bruges til kropsvægtsøvelser, når der ikke er et kropsmål (#206). null = ikke angivet. */
   bodyWeight: number | null;
   /** Ugentligt mål for arbejdssæt pr. muskelgruppe (#300). null = slået fra for den muskel. */
