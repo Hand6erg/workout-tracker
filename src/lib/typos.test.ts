@@ -113,3 +113,30 @@ describe('tastefejl-tjek (#443)', () => {
     expect(suspectSetsInHistory(loaded)).toEqual([]);
   });
 });
+
+describe('rettelse af tastefejl (#444)', () => {
+  it('forslaget bliver til en vægt med komma eller nye reps', async () => {
+    const { suspectFixPatch, suspectSuggestionText } = await import('./logic');
+    expect(suspectFixPatch({ field: 'weight', value: 825, suggestion: 82.5 })).toEqual({ weight: '82,5' });
+    expect(suspectFixPatch({ field: 'reps', value: 150, suggestion: 15 })).toEqual({ reps: '15' });
+    expect(suspectSuggestionText({ field: 'weight', value: 800, suggestion: 80 })).toBe('80 kg');
+    expect(suspectSuggestionText({ field: 'reps', value: 150, suggestion: 15 })).toBe('15 reps');
+  });
+
+  it('rettelsen fjerner markeringen, og "Det er rigtigt" gør også', () => {
+    let s = benchHistory();
+    const now = T0 + 7 * DAY;
+    s = reducer(s, { type: 'START_WORKOUT', now });
+    s = reducer(s, { type: 'ADD_EXERCISES', exerciseIds: ['bench'] });
+    const we = s.active!.exercises[0];
+    const id = we.sets[0].id;
+    s = reducer(s, { type: 'UPDATE_SET', weId: we.id, setId: id, patch: { weight: '800', reps: '5' } });
+    s = reducer(s, { type: 'TOGGLE_SET', weId: we.id, setId: id, now });
+    const flag = suspectSet(s, 'bench', s.active!.exercises[0].sets[0], now)!;
+    expect(flag.suggestion).toBe(80);
+    const fixed = reducer(s, { type: 'UPDATE_SET', weId: we.id, setId: id, patch: { weight: '80' } });
+    expect(suspectSet(fixed, 'bench', fixed.active!.exercises[0].sets[0], now)).toBeNull();
+    const ok = reducer(s, { type: 'CONFIRM_SET', weId: we.id, setId: id });
+    expect(suspectSet(ok, 'bench', ok.active!.exercises[0].sets[0], now)).toBeNull();
+  });
+});

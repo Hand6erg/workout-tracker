@@ -1,6 +1,7 @@
 // Typo check (#443): spot sets that look like a typo ("800 kg" instead of 80) compared to your own history.
 
-import type { AppState, SetEntry, Workout } from '../types';
+import type { AppState, SetEntry, WeightUnit, Workout } from '../types';
+import { formatWeight } from './format';
 import { exerciseKind, isWorkSet, num } from './core';
 
 /** Et sæt, der ligner en tastefejl: feltet, den indtastede værdi og forslaget */
@@ -124,4 +125,16 @@ export function suspectSetsInHistory(state: Pick<AppState, 'history' | 'exercise
     i = j;
   }
   return found.sort((a, b) => b.startedAt - a.startedAt);
+}
+
+/** Rettelsen til et mistænkeligt sæt (#444): forslaget som ny vægt (kg-tekst med komma) eller nye reps */
+export function suspectFixPatch(flag: SuspectFlag): Pick<SetEntry, 'weight'> | Pick<SetEntry, 'reps'> {
+  return flag.field === 'weight'
+    ? { weight: String(flag.suggestion).replace('.', ',') }
+    : { reps: String(flag.suggestion) };
+}
+
+/** Forslaget som tekst (#444): "80 kg", "176,4 lb" eller "15 reps" */
+export function suspectSuggestionText(flag: SuspectFlag, unit: WeightUnit = 'kg'): string {
+  return flag.field === 'weight' ? formatWeight(flag.suggestion, unit) : `${flag.suggestion} reps`;
 }
