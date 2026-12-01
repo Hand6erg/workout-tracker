@@ -277,6 +277,8 @@ export interface AppState {
   forgottenSnoozed: Record<string, number>;
   /** Kropsvægt (kg) fra Profil – bruges til kropsvægtsøvelser, når der ikke er et kropsmål (#206). null = ikke angivet. */
   bodyWeight: number | null;
+  /** Målvægt i kg (#458). null = intet mål. */
+  targetWeight: number | null;
   /** Ugentligt mål for arbejdssæt pr. muskelgruppe (#300). null = slået fra for den muskel. */
   setTargets: Record<Muscle, number | null>;
   /** Planlagte træningsdage (#322): 0 = mandag … 6 = søndag. Tom = ingen ugeplan. */

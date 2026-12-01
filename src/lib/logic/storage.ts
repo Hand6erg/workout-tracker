@@ -9,6 +9,7 @@ import { setTargetsOf } from './muscles';
 import { ENERGY_NAMES, isEnergy, isFeeling } from './feeling';
 import { INTERVAL_DEFAULTS, cleanIntervalConfig, finisherLabel } from './interval';
 import { cleanStallDismissed } from './repMax';
+import { cleanTargetWeight } from './bodyTrend';
 import { cleanDroppedExercises, cleanForgottenSnoozed } from './forgotten';
 
 /* ---------- Gem/indlæs ---------- */
@@ -104,6 +105,8 @@ function readState(raw: string | null): AppState | null {
       forgottenSnoozed: cleanForgottenSnoozed(parsed.forgottenSnoozed, ids),
       // Kropsvægt-indstillingen fra før #206 findes ikke
       bodyWeight: typeof parsed.bodyWeight === 'number' && parsed.bodyWeight > 0 ? parsed.bodyWeight : null,
+      // Målvægten fra før #458 findes ikke
+      targetWeight: cleanTargetWeight(parsed.targetWeight),
       // RPE-indstillingen fra før #237 findes ikke – feltet var altid vist
       showRpe: typeof parsed.showRpe === 'boolean' ? parsed.showRpe : true,
       // Vægtenheden fra før #344 findes ikke – alt var i kg
