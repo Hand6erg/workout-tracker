@@ -51,3 +51,54 @@ test('"Det er rigtigt" skjuler hintet, også efter genindlæsning (#444)', async
   await expect(bench(page).getByLabel('Vægt sæt 1')).toHaveValue('800');
   await expect(bench(page).getByText(/Mente du/)).toHaveCount(0);
 });
+
+async function finish(page: Page) {
+  await page.getByRole('button', { name: 'Afslut' }).click();
+  await page.getByRole('button', { name: 'Bekræft' }).click();
+  await page.getByRole('button', { name: 'Luk', exact: true }).click();
+}
+
+async function openTypoCheck(page: Page) {
+  await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click();
+  await page.getByRole('button', { name: 'Tjek for tastefejl' }).click();
+  return page.getByRole('dialog', { name: 'Tjek for tastefejl' });
+}
+
+test('"Tjek for tastefejl" i Profil: "Ret til 80 kg" retter et gammelt sæt i Historik (#445)', async ({ page }) => {
+  await twoBenchWorkouts(page);
+  await benchSet(page, 1, '800', '5');
+  await finish(page);
+
+  const sheet = await openTypoCheck(page);
+  const row = sheet.getByRole('listitem', { name: 'Bænkpres: 800 kg × 5' });
+  await expect(row).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'test-results/typo-check-list.png' });
+  await row.getByRole('button', { name: 'Ret til 80 kg' }).click();
+  await expect(sheet.getByText('Ingen mistænkelige sæt 👍')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Luk' }).click();
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Historik' }).click();
+  await expect(page.getByRole('main')).not.toContainText('800 kg');
+  await expect(page.getByRole('main')).toContainText('80 kg');
+});
+
+test('"Det er rigtigt" fjerner rækken, også efter genindlæsning (#445)', async ({ page }) => {
+  await twoBenchWorkouts(page);
+  await benchSet(page, 1, '800', '5');
+  await finish(page);
+
+  let sheet = await openTypoCheck(page);
+  await sheet.getByRole('button', { name: 'Det er rigtigt' }).click();
+  await expect(sheet.getByText('Ingen mistænkelige sæt 👍')).toBeVisible();
+
+  await page.reload();
+  sheet = await openTypoCheck(page);
+  await expect(sheet.getByText('Ingen mistænkelige sæt 👍')).toBeVisible();
+  await expect(sheet.getByRole('listitem')).toHaveCount(0);
+});
+
+test('uden mistænkelige sæt vises "Ingen mistænkelige sæt 👍" (#445)', async ({ page }) => {
+  const sheet = await openTypoCheck(page);
+  await expect(sheet.getByText('Ingen mistænkelige sæt 👍')).toBeVisible();
+});

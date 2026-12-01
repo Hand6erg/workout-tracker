@@ -817,3 +817,8 @@ button.year-cell { cursor: pointer; }
 .starter-workouts strong { color: var(--text); }
 .starter-program > button { width: 100%; }
 .starter-open { margin-top: 10px; }
+.typo-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.typo-item { display: grid; gap: 6px; }
+.typo-item .typo-actions { margin-top: 4px; }
+.typo-empty { text-align: center; padding: 24px 0; }
+.typo-meta { font-size: 0.8rem; }
