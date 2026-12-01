@@ -13,6 +13,8 @@ import {
   trackedReducer,
   weightStep,
   weightStepInfo,
+  bumpWeightValue,
+  weightStepLb,
 } from './logic';
 import type { AppState } from './types';
 
@@ -126,5 +128,82 @@ describe('vægtspring i opvarmning og procenttabel (#438)', () => {
     const s = initialState();
     expect(warmupSetsFor(30, s, 'kg', 'curl').map((w) => w.weight)).toEqual([12, 18, 24]);
     expect(warmupSetsFor(100, s, 'kg', 'bench')[0]).toEqual({ weight: 20, reps: 10 });
+  });
+});
+
+describe('"−"/"+" ved vægtfeltet (#439)', () => {
+  function active(exerciseId: string, base: AppState = initialState()) {
+    let s = reducer(base, { type: 'START_WORKOUT', now: T0 });
+    s = reducer(s, { type: 'ADD_EXERCISES', exerciseIds: [exerciseId] });
+    const we = s.active!.exercises[0];
+    return { s, weId: we.id, setId: we.sets[0].id };
+  }
+  const weightOf = (s: AppState, i = 0) => s.active!.exercises[0].sets[i].weight;
+
+  it('flytter præcis ét spring og runder til springet', () => {
+    expect(bumpWeightValue(61, 1, 2.5)).toBe(62.5);
+    expect(bumpWeightValue(61, -1, 2.5)).toBe(60);
+    expect(bumpWeightValue(60, 1, 2.5)).toBe(62.5);
+    expect(bumpWeightValue(62.5, -1, 2.5)).toBe(60);
+    expect(bumpWeightValue(20, 1, 2)).toBe(22);
+    expect(bumpWeightValue(0.1 + 0.2, 1, 0.1)).toBe(0.4);
+    expect(bumpWeightValue(2, -1, 2.5)).toBe(0);
+    expect(bumpWeightValue(0, -1, 2.5)).toBe(0);
+    expect(bumpWeightValue(0, -1, 2.5, true)).toBe(-2.5);
+    expect(bumpWeightValue(null, 1, 2)).toBe(2);
+    expect(weightStepLb(2.5)).toBe(5);
+    expect(weightStepLb(1.25)).toBe(2.5);
+  });
+
+  it('BUMP_WEIGHT: 61 kg på bænkpres → 62,5 og tilbage til 60', () => {
+    let { s, weId, setId } = active('bench');
+    s = reducer(s, { type: 'UPDATE_SET', weId, setId, patch: { weight: '61' } });
+    s = reducer(s, { type: 'BUMP_WEIGHT', weId, setId, dir: 1 });
+    expect(weightOf(s)).toBe('62,5');
+    s = reducer(s, { type: 'BUMP_WEIGHT', weId, setId, dir: -1 });
+    s = reducer(s, { type: 'BUMP_WEIGHT', weId, setId, dir: -1 });
+    expect(weightOf(s)).toBe('57,5');
+  });
+
+  it('bruger øvelsens eget spring og starter et tomt felt fra forrige sæt eller ét spring', () => {
+    let { s, weId, setId } = active('curl');
+    s = reducer(s, { type: 'BUMP_WEIGHT', weId, setId, dir: -1 });
+    expect(weightOf(s)).toBe(''); // intet at gå ned fra
+    s = reducer(s, { type: 'BUMP_WEIGHT', weId, setId, dir: 1 });
+    expect(weightOf(s)).toBe('2');
+    s = reducer(s, { type: 'UPDATE_SET', weId, setId, patch: { weight: '20' } });
+    s = reducer(s, { type: 'ADD_SET', weId });
+    const second = s.active!.exercises[0].sets[1];
+    s = reducer(s, { type: 'UPDATE_SET', weId, setId: second.id, patch: { weight: '' } });
+    s = reducer(s, { type: 'BUMP_WEIGHT', weId, setId: second.id, dir: 1 });
+    expect(weightOf(s, 1)).toBe('20');
+    s = reducer(s, { type: 'SET_WEIGHT_STEP', exerciseId: 'curl', step: 1 });
+    s = reducer(s, { type: 'BUMP_WEIGHT', weId, setId: second.id, dir: 1 });
+    expect(weightOf(s, 1)).toBe('21');
+  });
+
+  it('kropsvægt kan gå under 0 (assistance), andre øvelser stopper ved 0', () => {
+    let { s, weId, setId } = active('pullup');
+    s = reducer(s, { type: 'BUMP_WEIGHT', weId, setId, dir: -1 });
+    expect(weightOf(s)).toBe('-2,5');
+    s = reducer(s, { type: 'BUMP_WEIGHT', weId, setId, dir: 1 });
+    s = reducer(s, { type: 'BUMP_WEIGHT', weId, setId, dir: 1 });
+    expect(weightOf(s)).toBe('2,5');
+  });
+
+  it('i pund går knapperne 5 lb ad gangen og gemmer kg', () => {
+    let { s, weId, setId } = active('bench', { ...initialState(), unit: 'lb' });
+    s = reducer(s, { type: 'UPDATE_SET', weId, setId, patch: { weight: '102.0582' } }); // 225 lb
+    s = reducer(s, { type: 'BUMP_WEIGHT', weId, setId, dir: 1 });
+    expect(Math.round(Number(weightOf(s)) / 0.45359237)).toBe(230);
+  });
+
+  it('indstillingen "Vægtknapper" er slået til som standard, også for gamle data', () => {
+    expect(initialState().weightButtons).toBe(true);
+    const { weightButtons: _w, ...old } = initialState();
+    expect(loadState(JSON.stringify(old)).weightButtons).toBe(true);
+    const off = reducer(initialState(), { type: 'SET_WEIGHT_BUTTONS', on: false });
+    expect(off.weightButtons).toBe(false);
+    expect(loadState(JSON.stringify(off)).weightButtons).toBe(false);
   });
 });

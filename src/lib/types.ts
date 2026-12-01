@@ -259,6 +259,8 @@ export interface AppState {
   largeText: boolean;
   /** Hop til næste sæt (#389): rul til og fremhæv det næste ufærdige sæt efter et kryds. Gælder kun denne enhed. */
   autoJump: boolean;
+  /** "−"/"+" ved vægtfeltet i træningen (#439). Slået til som standard. */
+  weightButtons: boolean;
   /** Den seneste måned ("2026-10"), hvis opsummering brugeren har lukket i Historik (#168). null = ingen. */
   recapDismissed: string | null;
   /** År, hvis "Dit træningsår"-kort brugeren har skjult i Historik (#309) */

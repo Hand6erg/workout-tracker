@@ -47,6 +47,7 @@ export function initialState(): AppState {
     theme: 'dark',
     largeText: false,
     autoJump: true,
+    weightButtons: true,
     recapDismissed: null,
     yearReviewHidden: [],
     stallDismissed: {},
