@@ -336,6 +336,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .detail-ex .set-tag-note { color: var(--purple); font-size: 0.85rem; }
 .detail-ex ol { margin: 6px 0; padding-left: 22px; color: var(--text); }
 .list-row.static { cursor: default; }
+.forgotten-row { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.forgotten-row .list-row { border-bottom: 0; flex: 1; min-width: 0; }
+.forgotten-row > button:last-child { flex-shrink: 0; max-width: 46%; white-space: normal; }
+.dropped { margin-top: 16px; }
+.dropped summary { cursor: pointer; color: var(--muted); padding: 8px 0; }
+.dropped-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .fav-row { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
 .fav-row .list-row { border-bottom: 0; flex: 1; min-width: 0; }
 .fav-btn { min-width: 40px; min-height: 40px; font-size: 1.25rem; line-height: 1; color: var(--muted); }
