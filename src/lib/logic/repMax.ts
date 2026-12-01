@@ -4,6 +4,7 @@ import type { AppState, StallDismissal, WeightUnit, Workout } from '../types';
 import { estimate1RM, exerciseKind, isMainSet, isTimedSet, num } from './core';
 import { formatWeight, toDisplay, weightFromInput } from './format';
 import { withLoads } from './milestones';
+import { roundToStep, weightStep } from './weightStep';
 
 /* ---------- Rep-maks-tabel (#354) ---------- */
 
@@ -160,10 +161,6 @@ export function stallSessions(state: Pick<AppState, 'history' | 'exercises'>, ex
 }
 
 /** Vægt rundet til nærmeste skridt (2,5 kg, 1 kg for håndvægte) */
-function roundToStep(kg: number, step: number): number {
-  return Math.round(Math.round(kg / step) * step * 100) / 100;
-}
-
 export interface StalledExercise {
   exerciseId: string;
   name: string;
@@ -199,7 +196,7 @@ export function exerciseStall(state: Pick<AppState, 'history' | 'exercises'>, ex
   const bestIdx = list.findIndex((x) => x.e1rm === best);
   const ex = state.exercises.find((e) => e.id === exerciseId)!;
   const lastWeight = list[list.length - 1].topWeight;
-  const step = ex.equipment === 'Håndvægt' ? 1 : 2.5;
+  const step = weightStep(state, exerciseId);
   return {
     exerciseId,
     name: ex.name,

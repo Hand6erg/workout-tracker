@@ -13,6 +13,7 @@ export * from './logic/muscles';
 export * from './logic/plates';
 export * from './logic/rest';
 export * from './logic/progression';
+export * from './logic/weightStep';
 export * from './logic/stats';
 export * from './logic/exercises';
 export * from './logic/goals';

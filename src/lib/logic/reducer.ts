@@ -10,6 +10,7 @@ import { clampSetTarget, setTargetsOf } from './muscles';
 import { warmupBaseWeight, warmupSets, warmupSetsFor } from './plates';
 import { MAX_REST, normalizeSupersets, restAfterSet, roundComplete, withFreshSupersetIds, workIdxOf } from './rest';
 import { withNote } from './exercises';
+import { validWeightStep } from './weightStep';
 import { markGoalsReached, programPosition, programTemplates, starterPrefix } from './goals';
 import { withFeeling } from './feeling';
 import { WORKOUT_CHANGES, moveExerciseBlock } from './order';
@@ -42,6 +43,8 @@ export type Action =
   | { type: 'SAVE_FINISHER_AS_WORKOUT'; now: number; rounds?: number | null }
   | { type: 'SET_REST_SECONDS'; seconds: number }
   | { type: 'SET_EXERCISE_REST'; exerciseId: string; seconds?: number }
+  /** Eget vægtspring for en øvelse (#437). `step` mangler = tilbage til forslaget; ugyldige værdier ignoreres */
+  | { type: 'SET_WEIGHT_STEP'; exerciseId: string; step?: number }
   /** Gem/ryd en testet 1RM for en øvelse (#250). `weight` mangler eller ≤ 0 = ryd */
   | { type: 'SET_TESTED_1RM'; exerciseId: string; weight?: number }
   /** Egne teknik-tips på en egen øvelse (#337). Tom tekst = fjern */
@@ -607,6 +610,20 @@ export function reducer(state: AppState, action: Action): AppState {
       if (seconds === ex.restSeconds) return state;
       const { restSeconds: _old, ...base } = ex;
       const updated: Exercise = seconds === undefined ? base : { ...base, restSeconds: seconds };
+      return { ...state, exercises: state.exercises.map((e) => (e.id === ex.id ? updated : e)) };
+    }
+    case 'SET_WEIGHT_STEP': {
+      const ex = state.exercises.find((e) => e.id === action.exerciseId);
+      if (!ex) return state;
+      let step: number | undefined;
+      if (action.step !== undefined) {
+        const valid = validWeightStep(action.step);
+        if (valid === null) return state;
+        step = valid;
+      }
+      if (step === ex.weightStep) return state;
+      const { weightStep: _old, ...base } = ex;
+      const updated: Exercise = step === undefined ? base : { ...base, weightStep: step };
       return { ...state, exercises: state.exercises.map((e) => (e.id === ex.id ? updated : e)) };
     }
     case 'SET_TESTED_1RM': {

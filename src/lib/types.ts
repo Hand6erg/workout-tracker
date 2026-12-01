@@ -28,6 +28,8 @@ export interface Exercise {
   pattern?: MovementPattern;
   /** Én side ad gangen (#395): reps logges for venstre og højre side. Mangler = standard (indbyggede ensidede øvelser er slået til). */
   unilateral?: boolean;
+  /** Eget vægtspring i kg (#437), 0,25–20. Mangler = forslag ud fra udstyret */
+  weightStep?: number;
 }
 
 /** Bevægelsesmønster: pres, træk, ben eller mave (#367) */

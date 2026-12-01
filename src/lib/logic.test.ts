@@ -847,8 +847,8 @@ describe('forslag til næste vægt (#71)', () => {
     expect(h).toMatchObject({ next: { weight: 60, reps: 8 }, increase: false });
   });
 
-  it('+1 kg på håndvægt og +1 rep på kropsvægt', () => {
-    expect(progressionHint(logged('curl', [['12', '10']]), 'curl')!.next).toEqual({ weight: 13, reps: 10 });
+  it('+2 kg på håndvægt og +1 rep på kropsvægt', () => {
+    expect(progressionHint(logged('curl', [['12', '10']]), 'curl')!.next).toEqual({ weight: 14, reps: 10 });
     expect(progressionHint(logged('pullup', [['', '8'], ['', '8']]), 'pullup')!.next).toEqual({ weight: 0, reps: 9 });
   });
 
@@ -860,7 +860,7 @@ describe('forslag til næste vægt (#71)', () => {
     it('alle sæt nåede toppen → +2,5 kg og bunden af intervallet', () => {
       const h = progressionHint(logged('bench', [['60', '12'], ['60', '12'], ['60', '12']]), 'bench', range);
       expect(h).toMatchObject({ next: { weight: 62.5, reps: 8 }, increase: true, range: { min: 8, max: 12, topReached: true } });
-      expect(progressionHint(logged('curl', [['12', '12']]), 'curl', range)!.next).toEqual({ weight: 13, reps: 8 });
+      expect(progressionHint(logged('curl', [['12', '12']]), 'curl', range)!.next).toEqual({ weight: 14, reps: 8 });
     });
     it('toppen ikke nået → samme vægt og én rep mere end laveste sæt, aldrig over toppen', () => {
       const h = progressionHint(logged('bench', [['60', '12'], ['60', '10'], ['60', '9']]), 'bench', range);
@@ -3429,7 +3429,7 @@ describe('RPE (#237)', () => {
     });
     expect(progressionHint(logged([['100', '5', '9,5']]), 'bench')).toMatchObject({ next: { weight: 100 }, increase: false });
     expect(progressionHint(logged([['100', '5', '6,5']]), 'bench')).toMatchObject({ next: { weight: 105, reps: 5 }, increase: true, rpe: 6.5 });
-    expect(progressionHint(logged([['20', '10', '7']], 'curl'), 'curl')).toMatchObject({ next: { weight: 22 }, rpe: 7 });
+    expect(progressionHint(logged([['20', '10', '7']], 'curl'), 'curl')).toMatchObject({ next: { weight: 24 }, rpe: 7 });
     const plain = progressionHint(logged([['100', '5', '']]), 'bench');
     expect(plain).toEqual({ last: { sets: 1, reps: 5, weight: 100, repsList: [5] }, next: { weight: 102.5, reps: 5 }, increase: true });
     expect(progressionHint(logged([['100', '5', '8']]), 'bench')).not.toHaveProperty('rpe');
