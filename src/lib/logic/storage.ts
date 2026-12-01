@@ -116,6 +116,8 @@ function readState(raw: string | null): AppState | null {
       largeText: parsed.largeText === true,
       // "Hop til næste sæt" fra før #389 findes ikke – slået til som standard
       autoJump: typeof parsed.autoJump === 'boolean' ? parsed.autoJump : true,
+      // Vægtknapper fra før #439 findes ikke – slået til som standard
+      weightButtons: typeof parsed.weightButtons === 'boolean' ? parsed.weightButtons : true,
       // Skjulte årsoversigter fra før #309 findes ikke
       yearReviewHidden: Array.isArray(parsed.yearReviewHidden)
         ? parsed.yearReviewHidden.filter((y): y is number => Number.isInteger(y))

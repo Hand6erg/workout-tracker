@@ -49,6 +49,9 @@ import {
   toDisplay,
   weightFromInput,
   weightInputText,
+  weightStep,
+  weightStepLb,
+  displayNumber,
   bodyWeightOn,
   isBodyweightReps,
   formatRpe,
@@ -753,6 +756,10 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   const isBarbell = ex?.equipment === 'Stang';
   // Kropsvægtsøvelse (#208): vægtfeltet er ekstra vægt (+10) eller assistance (−20)
   const bw = isBodyweightReps(state, we.exerciseId);
+  // "−"/"+" ved vægtfeltet (#439): ét vægtspring ad gangen
+  const stepButtons = state.weightButtons !== false;
+  const stepKg = weightStep(state, we.exerciseId);
+  const stepText = state.unit === 'lb' ? `${displayNumber(weightStepLb(stepKg))} lb` : `${displayNumber(stepKg)} kg`;
   // Én side ad gangen (#396): V- og H-felter i stedet for ét reps-felt
   const oneSide = kind === 'reps' && isUnilateral(state, we.exerciseId);
   // Start med den svage side (#397)
@@ -1032,7 +1039,17 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                 )}
                 {kind === 'reps' && (
                 <>
-                <td>
+                <td className={stepButtons ? 'weight-cell' : undefined}>
+                  {stepButtons && (
+                    <button
+                      type="button"
+                      className="step-btn"
+                      aria-label={`${what[0].toUpperCase()}${what.slice(1)} ${i + 1}: \u2212${stepText}`}
+                      onClick={() => dispatch({ type: 'BUMP_WEIGHT', weId: we.id, setId: s.id, dir: -1 })}
+                    >
+                      −
+                    </button>
+                  )}
                   <WeightInput
                     inputMode={bw ? 'text' : 'decimal'}
                     label={`${bw ? 'Ekstra vægt' : 'Vægt'} ${what} ${i + 1}`}
@@ -1041,6 +1058,16 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                     weight={s.weight}
                     onChange={(weight) => dispatch({ type: 'UPDATE_SET', weId: we.id, setId: s.id, patch: { weight } })}
                   />
+                  {stepButtons && (
+                    <button
+                      type="button"
+                      className="step-btn"
+                      aria-label={`${what[0].toUpperCase()}${what.slice(1)} ${i + 1}: +${stepText}`}
+                      onClick={() => dispatch({ type: 'BUMP_WEIGHT', weId: we.id, setId: s.id, dir: 1 })}
+                    >
+                      +
+                    </button>
+                  )}
                 </td>
                 {oneSide ? (
                   <td className="side-reps">

@@ -55,3 +55,40 @@ test('procenttabellen for en maskine med spring 5 kg viser kun hele 5 kg (#438)'
   await table.getByRole('button', { name: '95 % – 125 kg' }).click();
   await expect(table).not.toContainText('pr. side');
 });
+
+test('"−"/"+" ved vægtfeltet går ét spring ad gangen og kan slås fra i Profil (#439)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('./');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+  await page.getByRole('button', { name: 'Start tom træning' }).click();
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
+  const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
+  await picker.getByPlaceholder('Søg efter øvelse').fill('curl');
+  await picker.getByRole('button', { name: /^Biceps curl/ }).click();
+  await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
+  const card = workout.getByRole('article', { name: 'Biceps curl', exact: true });
+
+  const weight = card.getByLabel('Vægt sæt 1');
+  await weight.fill('20');
+  await card.getByRole('button', { name: 'Sæt 1: +2 kg' }).click();
+  await expect(weight).toHaveValue('22');
+  await card.getByRole('button', { name: 'Sæt 1: −2 kg' }).click();
+  await expect(weight).toHaveValue('20');
+
+  // Ingen vandret scroll ved telefonbredde
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await page.getByRole('button', { name: 'Minimér' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  const toggle = page.getByLabel(/Vægtknapper/);
+  await expect(toggle).toBeChecked();
+  await toggle.uncheck();
+  await page.locator('.minibar').click();
+  await expect(card.getByLabel('Vægt sæt 1')).toHaveValue('20');
+  await expect(card.getByRole('button', { name: /Sæt 1: [+−]/ })).toHaveCount(0);
+});

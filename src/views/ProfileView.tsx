@@ -135,6 +135,14 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
         />
         Hop til næste sæt (rul til og fremhæv næste sæt efter et kryds)
       </label>
+      <label className="toggle">
+        <input
+          type="checkbox"
+          checked={state.weightButtons !== false}
+          onChange={(e) => dispatch({ type: 'SET_WEIGHT_BUTTONS', on: e.target.checked })}
+        />
+        Vægtknapper (− / +) ved vægtfeltet i træningen
+      </label>
       <label className="field">
         Pausetimer efter hvert sæt (sekunder, 0 = slået fra)
         <input

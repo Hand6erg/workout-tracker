@@ -3,14 +3,15 @@
 import { STARTER_PROGRAMS } from '../starterPrograms';
 import { MAX_TEMPLATE_REPS, MUSCLES } from '../types';
 import type { AppState, BodyMeasurement, BreakKind, Equipment, Exercise, ExerciseKind, IntervalConfig, LiftGoal, MovementPattern, Muscle, SetEntry, Template, TemplateExercise, Theme, WeightUnit, Workout, WorkoutExercise } from '../types';
-import { DEFAULT_PLATES, DEFAULT_PLATES_LB, dropSetWeight, exerciseKind, isDropSet, isSetFilled, uid, withSideReps } from './core';
-import { isWeightUnit, previousSetsFor, stopTimer } from './format';
+import { DEFAULT_PLATES, DEFAULT_PLATES_LB, dropSetWeight, exerciseKind, isDropSet, isSetFilled, num, uid, withSideReps } from './core';
+import { fromDisplay, isWeightUnit, previousSetsFor, stopTimer, toDisplay } from './format';
 import { DAY_MS, cleanTrainingDays } from './calendar';
 import { clampSetTarget, setTargetsOf } from './muscles';
 import { warmupBaseWeight, warmupSets, warmupSetsFor } from './plates';
 import { MAX_REST, normalizeSupersets, restAfterSet, roundComplete, withFreshSupersetIds, workIdxOf } from './rest';
 import { withNote } from './exercises';
-import { validWeightStep } from './weightStep';
+import { bumpWeightValue, validWeightStep, weightStep, weightStepLb } from './weightStep';
+import { isBodyweight } from './milestones';
 import { markGoalsReached, programPosition, programTemplates, starterPrefix } from './goals';
 import { withFeeling } from './feeling';
 import { WORKOUT_CHANGES, moveExerciseBlock } from './order';
@@ -62,6 +63,7 @@ export type Action =
   | { type: 'SET_THEME'; theme: Theme }
   | { type: 'SET_LARGE_TEXT'; on: boolean }
   | { type: 'SET_AUTO_JUMP'; on: boolean }
+  | { type: 'SET_WEIGHT_BUTTONS'; on: boolean }
   | { type: 'BACKUP_TAKEN'; now: number }
   | { type: 'SNOOZE_BACKUP'; now: number }
   | { type: 'DISMISS_STARTER_CARD' }
@@ -691,6 +693,35 @@ export function reducer(state: AppState, action: Action): AppState {
       return state.starterCardDismissed ? state : { ...state, starterCardDismissed: true };
     case 'SNOOZE_BACKUP':
       return { ...state, backupSnoozeUntil: action.now + BACKUP_SNOOZE_DAYS * DAY_MS };
+    case 'SET_WEIGHT_BUTTONS':
+      return !!action.on === (state.weightButtons !== false) ? state : { ...state, weightButtons: !!action.on };
+    case 'BUMP_WEIGHT': {
+      // "−"/"+" ved vægtfeltet (#439): ét vægtspring op/ned, afrundet til springet
+      const we = state.active?.exercises.find((e) => e.id === action.weId);
+      const idx = we?.sets.findIndex((s) => s.id === action.setId) ?? -1;
+      if (!state.active || !we || idx < 0) return state;
+      const set = we.sets[idx];
+      const lb = state.unit === 'lb';
+      const stepKg = weightStep(state, we.exerciseId);
+      const step = lb ? weightStepLb(stepKg) : stepKg;
+      const bw = isBodyweight(state, we.exerciseId);
+      const shown = (kg: string) => (kg.trim() ? (lb ? toDisplay(num(kg), 'lb') : num(kg)) : null);
+      let value: number;
+      const own = shown(set.weight);
+      if (own !== null) value = bumpWeightValue(own, action.dir, step, bw);
+      else {
+        // Tomt felt: start fra forrige sæt i øvelsen (eller sidste gangs sæt), ellers fra ét spring
+        const earlier = [...we.sets.slice(0, idx)].reverse().find((s) => s.weight.trim());
+        const prev = set.warmup || isDropSet(set) ? undefined : previousSetsFor(state.history, state.active, we.exerciseId)[workIdxOf(we, idx)];
+        const base = shown(earlier?.weight ?? prev?.weight ?? '');
+        if (base === null) {
+          if (action.dir < 0 && !bw) return state;
+          value = bumpWeightValue(null, action.dir, step, bw);
+        } else value = action.dir > 0 ? base : bumpWeightValue(base, -1, step, bw);
+      }
+      const weight = lb ? String(fromDisplay(value, 'lb')) : String(value).replace('.', ',');
+      return weight === set.weight ? state : reducer(state, { type: 'UPDATE_SET', weId: we.id, setId: set.id, patch: { weight } });
+    }
     case 'SET_AUTO_JUMP':
       return !!action.on === state.autoJump ? state : { ...state, autoJump: !!action.on };
     case 'SET_SET_TARGET': {
