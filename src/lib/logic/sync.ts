@@ -77,6 +77,7 @@ const SETTINGS = [
   'program',
   'programSkip',
   'bodyWeight',
+  'targetWeight',
   'setTargets',
   'trainingDays',
 ] as const;

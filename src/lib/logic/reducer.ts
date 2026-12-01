@@ -23,6 +23,7 @@ import { cleanIntervalConfig, finisherFromRun, finisherWorkout, withFinisher } f
 import { stallSessions } from './repMax';
 import { isPattern } from './balance';
 import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
+import { cleanTargetWeight } from './bodyTrend';
 
 export type Action =
   | (WorkoutChange & { edit?: boolean })
@@ -73,6 +74,7 @@ export type Action =
   | { type: 'DISMISS_STARTER_CARD' }
   /** Kropsvægt i kg (#206). 0, negativ eller ugyldig = ikke angivet. */
   | { type: 'SET_BODY_WEIGHT'; kg: number }
+  | { type: 'SET_TARGET_WEIGHT'; kg: number | null }
   | { type: 'SET_TRAINING_DAYS'; days: number[] }
   | { type: 'TOGGLE_FAVORITE'; exerciseId: string }
   | { type: 'DROP_EXERCISE'; exerciseId: string }
@@ -787,6 +789,10 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'SET_BODY_WEIGHT': {
       const kg = Number.isFinite(action.kg) && action.kg > 0 && action.kg <= 400 ? Math.round(action.kg * 10000) / 10000 : null;
       return kg === (state.bodyWeight ?? null) ? state : { ...state, bodyWeight: kg };
+    }
+    case 'SET_TARGET_WEIGHT': {
+      const kg = cleanTargetWeight(action.kg);
+      return kg === (state.targetWeight ?? null) ? state : { ...state, targetWeight: kg };
     }
     case 'TOGGLE_FAVORITE': {
       const favs = state.favorites ?? [];

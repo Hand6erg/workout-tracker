@@ -64,6 +64,7 @@ export function initialState(): AppState {
     backupSnoozeUntil: null,
     starterCardDismissed: false,
     forgottenSnoozed: {},
+    targetWeight: null,
     settingsAt: 0,
     deleted: {},
   };
