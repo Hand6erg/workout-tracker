@@ -4,6 +4,7 @@ import type { AppState, Equipment, SetEntry, WorkoutExercise } from '../types';
 import { exerciseKind, num } from './core';
 import { previousSets } from './format';
 import { validRepRange } from './reducer';
+import { weightStep } from './weightStep';
 
 /* ---------- Forslag til progression ---------- */
 
@@ -54,7 +55,7 @@ export const BODYWEIGHT_REPS_TARGET = 12;
 
 /**
  * Enkel progression: nåede alle sæt sidst mindst samme reps som første sæt, foreslås et skridt op
- * (+2,5 kg for stang/maskine/kabel, +1 kg for håndvægt). Kropsvægtsøvelser (#209): +1 rep, indtil alle
+ * (øvelsens vægtspring, #437: fx +2,5 kg for stang, +2 kg for håndvægt, +5 kg for maskine). Kropsvægtsøvelser (#209): +1 rep, indtil alle
  * sæt har 12+ reps – så +2,5 kg ekstra vægt (for assisterede sæt: 2,5 kg mindre assistance). Ellers samme igen.
  */
 export function progressionHint(
@@ -71,27 +72,29 @@ export function progressionHint(
   const last = { sets: sets.length, reps, weight, repsList: sets.map((s) => num(s.reps)) };
   const allHit = sets.every((s) => num(s.reps) >= reps);
   const equipment = state.exercises.find((e) => e.id === exerciseId)?.equipment;
+  // Øvelsens eget vægtspring (#437), ellers forslaget ud fra udstyret
+  const step = weightStep(state, exerciseId);
+  const up = (w: number, n = 1) => Math.round((w + n * step) * 100) / 100;
   if (range && validRepRange(range.repMin, range.repMax)) {
-    return doubleProgression(last, sets, { min: range.repMin!, max: range.repMax! }, equipment);
+    return doubleProgression(last, sets, { min: range.repMin!, max: range.repMax! }, equipment, step);
   }
   if (equipment !== 'Kropsvægt' && !allHit) return { last, next: { weight, reps }, increase: false };
   if (equipment === 'Kropsvægt') {
     const bw = { bodyweight: true as const };
     if (!allHit) return { last, next: { weight, reps }, increase: false, ...bw };
     if (sets.every((s) => num(s.reps) >= BODYWEIGHT_REPS_TARGET)) {
-      return { last, next: { weight: Math.round((weight + 2.5) * 10) / 10, reps }, increase: true, ...bw };
+      return { last, next: { weight: up(weight), reps }, increase: true, ...bw };
     }
     return { last, next: { weight, reps: reps + 1 }, increase: true, ...bw };
   }
   if (weight === 0) return { last, next: { weight, reps: reps + 1 }, increase: true };
-  const step = equipment === 'Håndvægt' ? 1 : 2.5;
   // RPE på det tungeste sæt (#237): meget hårdt (9,5–10) → samme igen; let (≤ 7) → dobbelt skridt.
   // Flere sæt på topvægten: den højeste RPE tæller (det forsigtige valg).
   const rpes = sets.filter((s) => num(s.weight) === weight).map((s) => parseRpe(s.rpe)).filter((r): r is number => r !== null);
   const rpe = rpes.length ? Math.max(...rpes) : null;
   if (rpe !== null && rpe >= 9.5) return { last, next: { weight, reps }, increase: false, rpe };
-  if (rpe !== null && rpe <= 7) return { last, next: { weight: weight + 2 * step, reps }, increase: true, rpe };
-  return { last, next: { weight: weight + step, reps }, increase: true };
+  if (rpe !== null && rpe <= 7) return { last, next: { weight: up(weight, 2), reps }, increase: true, rpe };
+  return { last, next: { weight: up(weight), reps }, increase: true };
 }
 
 /**
@@ -103,14 +106,14 @@ function doubleProgression(
   sets: SetEntry[],
   range: { min: number; max: number },
   equipment: Equipment | undefined,
+  step: number,
 ): ProgressionHint {
   const bw = equipment === 'Kropsvægt' ? { bodyweight: true as const } : {};
   const lowest = Math.min(...sets.map((s) => num(s.reps)));
   if (lowest >= range.max) {
-    const step = equipment === 'Håndvægt' ? 1 : 2.5;
     return {
       last,
-      next: { weight: Math.round((last.weight + step) * 10) / 10, reps: range.min },
+      next: { weight: Math.round((last.weight + step) * 100) / 100, reps: range.min },
       increase: true,
       range: { ...range, topReached: true },
       ...bw,

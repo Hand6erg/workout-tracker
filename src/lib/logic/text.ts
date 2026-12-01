@@ -9,6 +9,7 @@ import { nearestLoadableKg } from './plates';
 import { supersetGroups } from './rest';
 import { workoutDuration } from './reducer';
 import { finisherLabel } from './interval';
+import { weightStep } from './weightStep';
 
 /* ---------- Kopiér træning som tekst (#409) ---------- */
 
@@ -152,7 +153,7 @@ export function recordChances(state: AppState, exerciseId: string, unit: WeightU
   const usual = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? 0;
   if (usual > 0) {
     const equipment = state.exercises.find((e) => e.id === exerciseId)?.equipment;
-    const step = equipment === 'Håndvægt' ? 1 : 2.5;
+    const step = weightStep(state, exerciseId);
     const need = usual === 1 ? best : best / (1 + usual / 30);
     let found: number | null = null;
     if (equipment === 'Stang') {
