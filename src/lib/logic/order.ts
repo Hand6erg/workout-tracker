@@ -128,6 +128,7 @@ export function templateOrderFromWorkout(state: AppState, workout: Workout): str
 
 /** Handlinger på en træning, der også virker på kladden (`edit: true`) i stedet for den aktive træning */
 export type WorkoutChange =
+  | { type: 'CONFIRM_SET'; weId: string; setId: string; workoutId?: string }
   | { type: 'BUMP_WEIGHT'; weId: string; setId: string; dir: 1 | -1 }
   | { type: 'RENAME_WORKOUT'; name: string }
   | { type: 'SET_EXERCISE_NOTE'; weId: string; note: string }
@@ -179,6 +180,7 @@ export const WORKOUT_CHANGES = new Set<string>([
   'REMOVE_SET',
   'UPDATE_SET',
   'BUMP_WEIGHT',
+  'CONFIRM_SET',
   'TOGGLE_SET',
   'START_SET_TIMER',
   'STOP_SET_TIMER',

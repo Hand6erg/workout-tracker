@@ -59,6 +59,8 @@ export interface SetEntry {
   /** Reps for venstre og højre side (#395) ved øvelser, der tages én side ad gangen. `reps` er så den svageste side. */
   repsLeft?: string;
   repsRight?: string;
+  /** "Det er rigtigt" (#443): sættet er bekræftet og markeres aldrig som en mulig tastefejl. Mangler i gamle data. */
+  confirmed?: true;
 }
 
 /** Sæt-mærker (#243). Drop-sæt tæller i volumen, men aldrig som rekord eller "sidste gang". */

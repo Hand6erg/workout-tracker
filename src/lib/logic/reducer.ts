@@ -192,6 +192,13 @@ function structuredCloneWorkout(w: Workout): Workout {
   return { ...w, exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x })) })) };
 }
 
+/** Et bekræftet sæt (#443) skal bekræftes igen, hvis vægt eller reps ændres */
+function unconfirmIfChanged(before: SetEntry, after: SetEntry): SetEntry {
+  if (!after.confirmed || (after.weight === before.weight && after.reps === before.reps)) return after;
+  const { confirmed: _c, ...rest } = after;
+  return rest;
+}
+
 function mapExercise(w: Workout, weId: string, fn: (e: WorkoutExercise) => WorkoutExercise): Workout {
   return { ...w, exercises: w.exercises.map((e) => (e.id === weId ? fn(e) : e)) };
 }
@@ -512,9 +519,29 @@ export function reducer(state: AppState, action: Action): AppState {
         mapExercise(w, action.weId, (e) => ({
           ...e,
           // V/H-reps (#395) holder `reps` i takt med den svageste side
-          sets: e.sets.map((s) => (s.id === action.setId ? withSideReps({ ...s, ...action.patch }) : s)),
+          sets: e.sets.map((s) => (s.id === action.setId ? withSideReps(unconfirmIfChanged(s, { ...s, ...action.patch })) : s)),
         })),
       );
+    case 'CONFIRM_SET': {
+      // "Det er rigtigt" (#443): på den aktive træning (eller kladden) eller på en færdig træning i Historik
+      const confirm = (w: Workout) =>
+        mapExercise(w, action.weId, (e) => ({
+          ...e,
+          sets: e.sets.map((s) => (s.id === action.setId && !s.confirmed ? { ...s, confirmed: true as const } : s)),
+        }));
+      if (action.workoutId && state.history.some((w) => w.id === action.workoutId)) {
+        let changed = false;
+        const history = state.history.map((w) => {
+          if (w.id !== action.workoutId) return w;
+          const next = confirm(w);
+          changed = next.exercises.some((e, i) => e.sets.some((s, j) => s !== w.exercises[i].sets[j]));
+          return changed ? next : w;
+        });
+        return changed ? { ...state, history } : state;
+      }
+      if (!state.active?.exercises.some((e) => e.id === action.weId && e.sets.some((s) => s.id === action.setId && !s.confirmed))) return state;
+      return mapActive(state, confirm);
+    }
     case 'TOGGLE_SET': {
       if (!state.active) return state;
       const we = state.active.exercises.find((e) => e.id === action.weId);
