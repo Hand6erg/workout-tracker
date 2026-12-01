@@ -63,6 +63,7 @@ export function initialState(): AppState {
     lastBackupAt: null,
     backupSnoozeUntil: null,
     starterCardDismissed: false,
+    forgottenSnoozed: {},
     settingsAt: 0,
     deleted: {},
   };

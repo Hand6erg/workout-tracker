@@ -1,4 +1,5 @@
 import { BackupCard } from '../components/BackupCard';
+import { ForgottenCard } from '../components/ForgottenCard';
 import { IntervalButton } from '../components/IntervalTimer';
 import { RecoveryCard } from '../components/RecoveryCard';
 import { SetTargetRings } from '../components/SetTargets';
@@ -85,6 +86,7 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
       <SetTargetRings />
       {!state.active && <StallCard />}
       {!state.active && <BackupCard />}
+      {!state.active && <ForgottenCard onOpenWorkout={onOpenWorkout} />}
 
       <h2 className="section">Skabeloner</h2>
       {!state.templates.length && <Empty>Ingen skabeloner endnu. Gem en træning som skabelon fra Historik.</Empty>}

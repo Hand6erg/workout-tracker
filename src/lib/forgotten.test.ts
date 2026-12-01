@@ -108,3 +108,37 @@ describe('droppedExercises in saved data (#450)', () => {
     expect(mergeStates({ ...local, settingsAt: 50 }, remote).droppedExercises).toEqual([]);
   });
 });
+
+describe('start screen nudge "Skjul" and "Træn den nu" (#452)', () => {
+  it('"Skjul" hides the exercise from the nudge for 2 weeks, then it returns', () => {
+    const s0 = history();
+    expect(forgottenNudge(s0, NOW)?.exerciseId).toBe('bench');
+    const s = reducer(s0, { type: 'SNOOZE_FORGOTTEN', exerciseId: 'bench', now: NOW });
+    expect(s.forgottenSnoozed).toEqual({ bench: NOW + 14 * DAY });
+    // Den næste glemte øvelse vises i stedet
+    expect(forgottenNudge(s, NOW + DAY)?.exerciseId).toBe('squat');
+    expect(forgottenNudge(s, NOW + 14 * DAY)?.exerciseId).toBe('bench');
+    // Stadig synlig i listen i Øvelser
+    expect(forgottenExercises(s, NOW + DAY).map((x) => x.exerciseId)).toContain('bench');
+  });
+
+  it('nothing is shown when every forgotten exercise is hidden', () => {
+    let s = reducer(history(), { type: 'SNOOZE_FORGOTTEN', exerciseId: 'bench', now: NOW });
+    s = reducer(s, { type: 'SNOOZE_FORGOTTEN', exerciseId: 'squat', now: NOW });
+    expect(forgottenNudge(s, NOW)).toBeNull();
+  });
+
+  it('START_WORKOUT with exerciseIds starts an empty workout with that exercise', () => {
+    const s = reducer(history(), { type: 'START_WORKOUT', now: NOW, exerciseIds: ['bench', 'ghost'] });
+    expect(s.active!.exercises.map((e) => e.exerciseId)).toEqual(['bench']);
+    expect(s.active!.exercises[0].sets.length).toBeGreaterThan(0);
+  });
+
+  it('old data without forgottenSnoozed loads as empty, and junk is cleaned', () => {
+    const { forgottenSnoozed: _f, ...old } = history();
+    expect(loadState(JSON.stringify(old))!.forgottenSnoozed).toEqual({});
+    const loaded = loadState(JSON.stringify({ ...history(), forgottenSnoozed: { bench: NOW, ghost: NOW, squat: 'x' } }))!;
+    expect(loaded.forgottenSnoozed).toEqual({ bench: NOW });
+    expect(loadState(JSON.stringify({ ...history(), forgottenSnoozed: [1] }))!.forgottenSnoozed).toEqual({});
+  });
+});
