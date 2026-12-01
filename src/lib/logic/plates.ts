@@ -5,6 +5,13 @@ import { DEFAULT_BAR, DEFAULT_BAR_LB, DEFAULT_PLATES, DEFAULT_PLATES_LB, exercis
 import { KG_PER_LB, displayNumber, formatKg, fromDisplay, previousSets } from './format';
 import { isBodyweight } from './milestones';
 import { bestE1RM } from './goals';
+import { roundToStep, weightStep } from './weightStep';
+
+/** Bruger øvelsen stangen og skivelommeregneren? Andre øvelser runder til øvelsens vægtspring (#438). Ukendt øvelse = stang (som før). */
+export function usesPlates(state: Pick<AppState, 'exercises'>, exerciseId: string | undefined): boolean {
+  const ex = exerciseId ? state.exercises.find((e) => e.id === exerciseId) : undefined;
+  return !ex || ex.equipment === 'Stang';
+}
 
 /* ---------- Procenttabel (#250) ---------- */
 
@@ -62,7 +69,9 @@ export function percentTable(
   if (!base) return [];
   return PERCENT_STEPS.map((pct) => {
     const exact = Math.round(base.oneRM * pct) / 100;
-    return { pct, exact, weight: nearestLoadableKg(exact, state, unit) };
+    // Ikke-stangøvelser (#438): afrundet til øvelsens vægtspring (i kg) i stedet for skivekombinationer
+    const weight = unit === 'kg' && !usesPlates(state, exerciseId) ? roundToStep(exact, weightStep(state, exerciseId)) : nearestLoadableKg(exact, state, unit);
+    return { pct, exact, weight };
   });
 }
 
@@ -95,7 +104,15 @@ export function platesText(targetKg: number, state: PlateState, unit: WeightUnit
 }
 
 /** Opvarmningssæt (i kg) for en arbejdsvægt i kg: i lb bruges lb-stangen og spring på 5 lb (#347) */
-export function warmupSetsFor(workingKg: number, state: PlateState, unit: WeightUnit = 'kg'): WarmupSet[] {
+export function warmupSetsFor(
+  workingKg: number,
+  state: PlateState & Partial<Pick<AppState, 'exercises'>>,
+  unit: WeightUnit = 'kg',
+  exerciseId?: string,
+): WarmupSet[] {
+  if (unit === 'kg' && exerciseId && state.exercises && !usesPlates({ exercises: state.exercises }, exerciseId)) {
+    return warmupSetsByStep(workingKg, weightStep({ exercises: state.exercises }, exerciseId));
+  }
   if (unit === 'kg') return warmupSets(workingKg, state.barWeight);
   const { bar } = plateSetup(state, 'lb');
   return warmupSets(kgToLbExact(workingKg), bar, 5).map((w) => ({ ...w, weight: fromDisplay(w.weight, 'lb') }));
@@ -154,6 +171,23 @@ export function warmupSets(workingWeight: number, barWeight = DEFAULT_BAR, step 
   for (const [pct, reps] of steps) {
     const w = pct === 0 ? barWeight : Math.max(barWeight, Math.round((workingWeight * pct) / step) * step);
     if (w >= workingWeight) continue;
+    if (out.length && out[out.length - 1].weight === w) continue;
+    out.push({ weight: w, reps });
+  }
+  return out;
+}
+
+/** Opvarmning uden stang (#438): 40/60/80 % af arbejdsvægten afrundet til øvelsens vægtspring, aldrig 0 eller over arbejdsvægten */
+export function warmupSetsByStep(workingWeight: number, step: number): WarmupSet[] {
+  const steps: [number, number][] = [
+    [0.4, 8],
+    [0.6, 5],
+    [0.8, 3],
+  ];
+  const out: WarmupSet[] = [];
+  for (const [pct, reps] of steps) {
+    const w = roundToStep(workingWeight * pct, step);
+    if (w <= 0 || w >= workingWeight) continue;
     if (out.length && out[out.length - 1].weight === w) continue;
     out.push({ weight: w, reps });
   }
