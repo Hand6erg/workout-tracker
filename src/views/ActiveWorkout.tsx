@@ -70,6 +70,9 @@ import {
   suspectSet,
   suspectFixPatch,
   suspectSuggestionText,
+  backOffFill,
+  backOffPct,
+  BACK_OFF_PCTS,
 } from '../lib/logic';
 import type { SetTag, WeightUnit } from '../lib/types';
 import { useNow, useStore, useUnit } from '../lib/store';
@@ -790,6 +793,10 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
     // Genberegn kun når historikken eller øvelsen ændres, ikke ved hvert tastetryk
     [showChance, state.history, state.exercises, we.exerciseId, unit, w.startedAt],
   );
+  // Back-off (#466): når topsættet er krydset af og der er tomme sæt tilbage
+  const backOff = !edit && kind === 'reps' ? backOffFill(state, we.id) : null;
+  const backOffPctNow = backOffPct(state, we.exerciseId);
+  const store = useStore();
   const [noteOpen, setNoteOpen] = useState(!!we.note);
   const [noteDraft, setNoteDraft] = useState(we.note ?? '');
   const name = ex?.name ?? 'Ukendt øvelse';
@@ -1166,6 +1173,27 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
           })}
         </tbody>
       </table>
+      {backOff && (
+        <div className="back-off" data-testid="back-off">
+          <button className="btn-secondary small" onClick={() => dispatch({ type: 'FILL_BACK_OFF', weId: we.id })}>
+            Back-off −{backOffPctNow} %
+          </button>
+          <span className="back-off-preview">
+            {formatWeight(backOff.weight, unit)} × {backOff.reps}
+          </span>
+          <select
+            aria-label={`Back-off-procent for ${name}`}
+            value={backOffPctNow}
+            onChange={(e) => store.dispatch({ type: 'SET_BACK_OFF_PCT', exerciseId: we.exerciseId, pct: Number(e.target.value) })}
+          >
+            {BACK_OFF_PCTS.map((p) => (
+              <option key={p} value={p}>
+                −{p} %
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <button className="btn-secondary wide small" onClick={() => dispatch({ type: 'ADD_SET', weId: we.id })}>
         + Tilføj sæt
       </button>

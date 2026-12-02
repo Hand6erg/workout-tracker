@@ -439,6 +439,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .hint { display: block; width: 100%; text-align: left; font-size: 0.8rem; color: var(--muted); padding: 2px 0 8px; }
 .hint strong { color: var(--ok); }
 .last-note { font-size: 0.8rem; color: var(--muted); margin: 0 0 8px; overflow-wrap: anywhere; }
+.back-off { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0 0; }
+.back-off-preview { color: var(--muted); font-size: 0.85rem; flex: 1; min-width: 0; }
+.back-off select { width: auto; padding: 6px 8px; font-size: 0.9rem; }
 .record-chance { font-size: 0.8rem; color: var(--muted); margin: 0 0 8px; }
 .record-chance strong { color: var(--accent); }
 .side-hint { font-size: 0.85rem; color: var(--accent); margin: 0 0 8px; }
