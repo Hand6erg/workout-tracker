@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { bodyWeightTrend, fromDisplay, num, toDisplay, uid } from '../lib/logic';
+import { bodyWeightTrend, fastChangeText, fromDisplay, num, targetWeightEta, targetWeightText, toDisplay, uid } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import type { WeightUnit } from '../lib/types';
 import { LineChart } from './LineChart';
@@ -84,6 +84,51 @@ function BodyChart({ log, unit }: { log: BodyMeasurement[]; unit: WeightUnit }) 
   );
 }
 
+/** Målvægt med afstand, forventet tidspunkt og tempo-hint (#460) */
+function TargetWeight() {
+  const { state, dispatch } = useStore();
+  const unit = useUnit();
+  const stored = state.targetWeight ?? null;
+  const shown = (kg: number | null) => (kg === null ? '' : dec(toDisplay(kg, unit)));
+  const [text, setText] = useState(() => shown(stored));
+  // Følg med, hvis målet eller enheden ændres udefra (fx gendannet backup eller sync)
+  const [seen, setSeen] = useState({ stored, unit });
+  if (seen.stored !== stored || seen.unit !== unit) {
+    setSeen({ stored, unit });
+    const typed = num(text) > 0 ? fromDisplay(num(text), unit) : null;
+    // Et halvt indtastet tal (fx "8" på vej til "80") rydder målet, men må ikke tømme feltet
+    if (seen.unit !== unit || (stored !== null && (typed === null || Math.abs(typed - stored) >= 0.05))) setText(shown(stored));
+  }
+  const now = Date.now();
+  const trend = bodyWeightTrend(state.bodyLog, now);
+  const eta = targetWeightEta(state, now);
+  const fast = fastChangeText(trend);
+  return (
+    <div className="card target-weight">
+      <label className="field">
+        Målvægt ({unit})
+        <input
+          type="text"
+          inputMode="decimal"
+          placeholder="fx 80"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            const v = num(e.target.value);
+            dispatch({ type: 'SET_TARGET_WEIGHT', kg: v > 0 ? fromDisplay(v, unit) : null });
+          }}
+        />
+      </label>
+      {eta && (
+        <p className="target-line" aria-label="Målvægt status">
+          {targetWeightText(eta, trend.ratePerWeek, now, (kg) => `${dec(toDisplay(kg, unit))} ${unit}`)}
+        </p>
+      )}
+      {fast && <p className="muted pace-hint">ℹ️ {fast}</p>}
+    </div>
+  );
+}
+
 /** Kropsmål under Profil: registrér og se målinger */
 export function BodySection() {
   const { state, dispatch } = useStore();
@@ -137,6 +182,7 @@ export function BodySection() {
         </button>
       </div>
       {state.bodyLog.length > 0 && <BodyChart log={state.bodyLog} unit={unit} />}
+      <TargetWeight />
       {!state.bodyLog.length ? (
         <Empty>Ingen målinger endnu.</Empty>
       ) : (

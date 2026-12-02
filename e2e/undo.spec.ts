@@ -110,7 +110,7 @@ test('fortryder en slettet skabelon på samme plads og en slettet kropsmåling (
 
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   const body = page.getByRole('region', { name: 'Kropsmål' });
-  await body.getByLabel('Vægt (kg)').fill('82,5');
+  await body.getByLabel('Vægt (kg)', { exact: true }).fill('82,5');
   await body.getByRole('button', { name: 'Gem måling' }).click();
   const list = body.getByRole('list', { name: 'Målinger' });
   await list.getByRole('button', { name: 'Slet' }).click();

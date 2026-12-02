@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodyWeightTrend, fastChangeWarning, initialState, loadState, mergeStates, reducer, targetWeightEta } from './logic';
+import { bodyWeightTrend, fastChangeText, fastChangeWarning, initialState, loadState, mergeStates, reducer, roughMonthText, targetWeightEta, targetWeightText } from './logic';
 import type { BodyMeasurement } from './types';
 
 const DAY = 86_400_000;
@@ -109,5 +109,31 @@ describe('target weight (#458)', () => {
     const remote = { ...s, targetWeight: 70, settingsAt: 10 };
     expect(mergeStates({ ...s, settingsAt: 5 }, remote).targetWeight).toBe(70);
     expect(mergeStates({ ...s, settingsAt: 50 }, remote).targetWeight).toBe(75);
+  });
+});
+
+describe('målvægt-tekster (#460)', () => {
+  const now = new Date(2026, 0, 15, 12).getTime();
+  const kg = (n: number) => `${String(n).replace('.', ',')} kg`;
+
+  it('runder datoen af til start, midt eller slutning af måneden og tilføjer året næste år', () => {
+    expect(roughMonthText(new Date(2026, 2, 14).getTime(), now)).toBe('ca. midt i marts');
+    expect(roughMonthText(new Date(2026, 2, 3).getTime(), now)).toBe('ca. i starten af marts');
+    expect(roughMonthText(new Date(2026, 2, 28).getTime(), now)).toBe('ca. i slutningen af marts');
+    expect(roughMonthText(new Date(2027, 1, 12).getTime(), now)).toBe('ca. midt i februar 2027');
+  });
+
+  it('viser kg til målet med dato, væk fra målet eller nået', () => {
+    const eta = { target: 80, left: 3.6, direction: 'down' as const, eta: new Date(2026, 2, 14).getTime(), weeks: 8 };
+    expect(targetWeightText(eta, -0.45, now, kg)).toBe('3,6 kg til målet · ca. midt i marts i dette tempo');
+    expect(targetWeightText({ ...eta, eta: null, weeks: null }, 0.3, now, kg)).toBe('3,6 kg til målet · Du bevæger dig væk fra målet');
+    expect(targetWeightText({ ...eta, eta: null, weeks: null }, null, now, kg)).toBe('3,6 kg til målet');
+    expect(targetWeightText({ ...eta, direction: 'reached', left: 0, eta: null, weeks: null }, -0.5, now, kg)).toBe('Du har nået din målvægt 🎉');
+  });
+
+  it('tempo-hint ved over 1 % om ugen, i begge retninger', () => {
+    expect(fastChangeText({ ratePerWeek: -1.2, current: 85 })).toBe('Du taber dig hurtigt – over 1 % om ugen');
+    expect(fastChangeText({ ratePerWeek: 1.2, current: 85 })).toBe('Du tager hurtigt på – over 1 % om ugen');
+    expect(fastChangeText({ ratePerWeek: -0.5, current: 85 })).toBeNull();
   });
 });
