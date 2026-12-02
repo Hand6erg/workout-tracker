@@ -252,13 +252,13 @@ test('registrerer, viser og sletter kropsmål (#20)', async ({ page }) => {
   const body = page.getByRole('region', { name: 'Kropsmål' });
   const save = body.getByRole('button', { name: 'Gem måling' });
   await expect(save).toBeDisabled();
-  await body.getByLabel('Vægt (kg)').fill('82,5');
+  await body.getByLabel('Vægt (kg)', { exact: true }).fill('82,5');
   await body.getByLabel('Talje (cm)').fill('88');
   await save.click();
   const list = body.getByRole('list', { name: 'Målinger' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
   await expect(list).toContainText('82,5 kg · talje 88 cm');
-  await expect(body.getByLabel('Vægt (kg)')).toHaveValue('');
+  await expect(body.getByLabel('Vægt (kg)', { exact: true })).toHaveValue('');
 
   await list.getByRole('button', { name: 'Slet' }).click();
   await list.getByRole('button', { name: 'Slet?' }).click();
@@ -270,7 +270,7 @@ test('viser graf over kropsmål (#26)', async ({ page }) => {
   const body = page.getByRole('region', { name: 'Kropsmål' });
   async function measure(date: string, weight: string) {
     await body.getByLabel('Dato').fill(date);
-    await body.getByLabel('Vægt (kg)').fill(weight);
+    await body.getByLabel('Vægt (kg)', { exact: true }).fill(weight);
     await body.getByRole('button', { name: 'Gem måling' }).click();
   }
   await measure('2026-10-01', '84');
@@ -285,7 +285,7 @@ test('viser graf over kropsmål (#26)', async ({ page }) => {
 test('kropsmål kommer med i backup og gendannelse (#31)', async ({ page }) => {
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   const body = page.getByRole('region', { name: 'Kropsmål' });
-  await body.getByLabel('Vægt (kg)').fill('81');
+  await body.getByLabel('Vægt (kg)', { exact: true }).fill('81');
   await body.getByRole('button', { name: 'Gem måling' }).click();
 
   const csv = page.waitForEvent('download');
