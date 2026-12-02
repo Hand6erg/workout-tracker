@@ -8,7 +8,11 @@ import { Modal } from './ui';
 export function RepRangeSheet({ template, onClose }: { template: Template; onClose: () => void }) {
   const { dispatch, exerciseById } = useStore();
   const [rows, setRows] = useState(() =>
-    template.exercises.map((e) => ({ min: e.repMin ? String(e.repMin) : '', max: e.repMax ? String(e.repMax) : '' })),
+    template.exercises.map((e) => ({
+      min: e.repMin ? String(e.repMin) : '',
+      max: e.repMax ? String(e.repMax) : '',
+      backOff: e.backOff === true,
+    })),
   );
   const [error, setError] = useState('');
 
@@ -19,7 +23,7 @@ export function RepRangeSheet({ template, onClose }: { template: Template; onClo
     return same > 1 ? `${names[i]} (${names.slice(0, i + 1).filter((n) => n === names[i]).length})` : names[i];
   };
 
-  const set = (i: number, patch: Partial<{ min: string; max: string }>) => {
+  const set = (i: number, patch: Partial<{ min: string; max: string; backOff: boolean }>) => {
     setRows((r) => r.map((x, k) => (k === i ? { ...x, ...patch } : x)));
     setError('');
   };
@@ -40,6 +44,7 @@ export function RepRangeSheet({ template, onClose }: { template: Template; onClo
       return;
     }
     parsed.forEach((p, index) => dispatch({ type: 'SET_TEMPLATE_REPS', templateId: template.id, index, min: p.min, max: p.max }));
+    rows.forEach((r, index) => dispatch({ type: 'SET_TEMPLATE_BACK_OFF', templateId: template.id, index, on: r.backOff }));
     onClose();
   };
 
@@ -76,6 +81,15 @@ export function RepRangeSheet({ template, onClose }: { template: Template; onClo
               value={rows[i].max}
               onChange={(ev) => set(i, { max: ev.target.value })}
             />
+            <label className="rep-range-backoff">
+              <input
+                type="checkbox"
+                aria-label={`1 topsæt + back-off for ${label(i)}`}
+                checked={rows[i].backOff}
+                onChange={(ev) => set(i, { backOff: ev.target.checked })}
+              />
+              1 topsæt + back-off
+            </label>
           </li>
         ))}
       </ul>

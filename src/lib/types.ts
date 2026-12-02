@@ -79,6 +79,8 @@ export interface WorkoutExercise {
   /** Rep-interval fra skabelonen (#257), fx 8–12. Mangler = intet interval. */
   repMin?: number;
   repMax?: number;
+  /** "1 topsæt + back-off" fra skabelonen (#467): udfyld resten, når topsættet krydses af */
+  backOff?: boolean;
 }
 
 export interface Workout {
@@ -120,6 +122,8 @@ export interface TemplateExercise {
   /** Rep-interval (#257), fx 8–12. Begge mangler = intet interval. */
   repMin?: number;
   repMax?: number;
+  /** "1 topsæt + back-off" (#467): resten af sættene udfyldes automatisk fra topsættet */
+  backOff?: boolean;
 }
 
 /** Største tilladte rep-tal i et rep-interval (#257) */

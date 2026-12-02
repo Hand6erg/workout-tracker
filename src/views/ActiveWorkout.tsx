@@ -796,6 +796,13 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   // Back-off (#466): når topsættet er krydset af og der er tomme sæt tilbage
   const backOff = !edit && kind === 'reps' ? backOffFill(state, we.id) : null;
   const backOffPctNow = backOffPct(state, we.exerciseId);
+  // "1 topsæt + back-off" fra skabelonen (#467): vis hvad der blev udfyldt automatisk
+  const autoBackOff = (() => {
+    if (!we.backOff || backOff || kind !== 'reps') return null;
+    const top = we.sets.findIndex((s) => s.done && !s.warmup && num(s.weight) > 0 && num(s.reps) > 0);
+    const after = top < 0 ? undefined : we.sets.slice(top + 1).find((s) => !s.warmup && num(s.weight) > 0);
+    return after ? { weight: num(after.weight), reps: after.reps } : null;
+  })();
   const store = useStore();
   const [noteOpen, setNoteOpen] = useState(!!we.note);
   const [noteDraft, setNoteDraft] = useState(we.note ?? '');
@@ -1173,6 +1180,11 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
           })}
         </tbody>
       </table>
+      {autoBackOff && (
+        <p className="back-off-auto muted" role="status">
+          Back-off udfyldt: {formatWeight(autoBackOff.weight, unit)} × {autoBackOff.reps}
+        </p>
+      )}
       {backOff && (
         <div className="back-off" data-testid="back-off">
           <button className="btn-secondary small" onClick={() => dispatch({ type: 'FILL_BACK_OFF', weId: we.id })}>
