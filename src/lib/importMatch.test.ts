@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, loadState, matchImportExercise, mergeStates, parseImportCsv, personalRecords, previousSetsFor, reducer } from './logic';
+import { importPreview, importPreviewText, initialState, loadState, matchImportExercise, mergeStates, parseImportCsv, personalRecords, previousSetsFor, reducer } from './logic';
 
 const SAMPLE = [
   'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds',
@@ -97,5 +97,24 @@ describe('import fra anden app – navne og import (#473)', () => {
     const local = { ...initialState(), importMatches: { A: 'bench', B: 'squat' } };
     const remote = { ...initialState(), importMatches: { B: 'deadlift', C: 'row' }, settingsAt: 99 };
     expect(mergeStates(local, remote).importMatches).toEqual({ A: 'bench', B: 'squat', C: 'row' });
+  });
+});
+
+describe('forhåndsvisning af import (#474)', () => {
+  it('tæller nye træninger, sæt, matchede og nye øvelsesnavne', () => {
+    const parsed = parseImportCsv(SAMPLE);
+    const p = importPreview(initialState(), parsed.workouts);
+    expect(p).toMatchObject({ workouts: 2, sets: 6, already: 0, matched: 2, created: 2 });
+    expect(importPreviewText(p)).toMatch(/^2 træninger · 6 sæt · fra 3\. jan\.? 2025 til 5\. jan\.? 2025$/);
+  });
+
+  it('efter import er intet nyt, og oprettede øvelser tæller som matchede', () => {
+    const parsed = parseImportCsv(SAMPLE);
+    const s1 = reducer(initialState(), { type: 'IMPORT_WORKOUTS', workouts: [parsed.workouts[0]] });
+    const p = importPreview(s1, parsed.workouts);
+    expect(p).toMatchObject({ workouts: 1, sets: 3, already: 1, matched: 2, created: 1 });
+    const done = reducer(s1, { type: 'IMPORT_WORKOUTS', workouts: parsed.workouts });
+    expect(importPreview(done, parsed.workouts)).toMatchObject({ workouts: 0, sets: 0, already: 2 });
+    expect(importPreviewText({ workouts: 1, sets: 1, already: 0, from: null, to: null, matched: 0, created: 0 })).toBe('1 træning · 1 sæt');
   });
 });
