@@ -29,3 +29,4 @@ export * from './logic/text';
 export * from './logic/typos';
 export * from './logic/forgotten';
 export * from './logic/bodyTrend';
+export * from './logic/backOff';

@@ -24,6 +24,7 @@ import { stallSessions } from './repMax';
 import { isPattern } from './balance';
 import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
 import { cleanTargetWeight } from './bodyTrend';
+import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 
 export type Action =
   | (WorkoutChange & { edit?: boolean })
@@ -51,6 +52,10 @@ export type Action =
   | { type: 'SET_EXERCISE_REST'; exerciseId: string; seconds?: number }
   /** Eget vægtspring for en øvelse (#437). `step` mangler = tilbage til forslaget; ugyldige værdier ignoreres */
   | { type: 'SET_WEIGHT_STEP'; exerciseId: string; step?: number }
+  /** Back-off (#465): udfyld de tomme sæt efter topsættet med topvægten − øvelsens procent */
+  | { type: 'FILL_BACK_OFF'; weId: string }
+  /** Back-off-procent pr. øvelse (#465), 5–30 i spring af 5. Uden pct = tilbage til 10 % */
+  | { type: 'SET_BACK_OFF_PCT'; exerciseId: string; pct?: number }
   /** Gem/ryd en testet 1RM for en øvelse (#250). `weight` mangler eller ≤ 0 = ryd */
   | { type: 'SET_TESTED_1RM'; exerciseId: string; weight?: number }
   /** Egne teknik-tips på en egen øvelse (#337). Tom tekst = fjern */
@@ -678,6 +683,32 @@ export function reducer(state: AppState, action: Action): AppState {
       const { weightStep: _old, ...base } = ex;
       const updated: Exercise = step === undefined ? base : { ...base, weightStep: step };
       return { ...state, exercises: state.exercises.map((e) => (e.id === ex.id ? updated : e)) };
+    }
+    case 'SET_BACK_OFF_PCT': {
+      const ex = state.exercises.find((e) => e.id === action.exerciseId);
+      if (!ex) return state;
+      let pct: number | undefined;
+      if (action.pct !== undefined) {
+        const valid = validBackOffPct(action.pct);
+        if (valid === null) return state;
+        pct = valid;
+      }
+      if (pct === ex.backOffPct) return state;
+      const { backOffPct: _old, ...base } = ex;
+      const updated: Exercise = pct === undefined ? base : { ...base, backOffPct: pct };
+      return { ...state, exercises: state.exercises.map((e) => (e.id === ex.id ? updated : e)) };
+    }
+    case 'FILL_BACK_OFF': {
+      const fill = backOffFill(state, action.weId);
+      if (!fill) return state;
+      const weight = backOffWeightText(fill.weight, state.unit);
+      const ids = new Set(fill.setIds);
+      return mapActive(state, (w) =>
+        mapExercise(w, action.weId, (e) => ({
+          ...e,
+          sets: e.sets.map((s) => (ids.has(s.id) ? { ...s, weight, reps: fill.reps } : s)),
+        })),
+      );
     }
     case 'SET_TESTED_1RM': {
       const ex = state.exercises.find((e) => e.id === action.exerciseId);

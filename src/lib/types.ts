@@ -30,6 +30,8 @@ export interface Exercise {
   unilateral?: boolean;
   /** Eget vægtspring i kg (#437), 0,25–20. Mangler = forslag ud fra udstyret */
   weightStep?: number;
+  /** Back-off-procent (#465), 5–30 i spring af 5. Mangler = 10 % */
+  backOffPct?: number;
 }
 
 /** Bevægelsesmønster: pres, træk, ben eller mave (#367) */
