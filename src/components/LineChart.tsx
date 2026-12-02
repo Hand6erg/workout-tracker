@@ -12,6 +12,10 @@ interface Taps {
   hollow?: boolean[];
   selected?: number;
   onSelect?: (index: number) => void;
+  /** Glidende gennemsnit tegnet som linje oven på punkterne; punkternes egen linje tones da ned (#459) */
+  trend?: Point[];
+  /** Tilgængelig tekst for trendlinjen */
+  trendLabel?: string;
 }
 
 /** Simpel linjegraf i ren SVG (punkter sorteret efter tid) */
@@ -24,12 +28,14 @@ export function LineChart({
   hollow,
   selected,
   onSelect,
+  trend,
+  trendLabel,
 }: { points: Point[]; label: string; format: (n: number) => string } & Taps) {
   const W = 320;
   const H = 150;
   const pad = { l: 34, r: 10, t: marks?.some(Boolean) ? 22 : 12, b: 20 };
   const ts = points.map((p) => p.t);
-  const vs = points.map((p) => p.value);
+  const vs = [...points, ...(trend ?? [])].map((p) => p.value);
   const t0 = Math.min(...ts);
   const t1 = Math.max(...ts);
   let lo = Math.min(...vs);
@@ -44,6 +50,10 @@ export function LineChart({
   const solid = points.filter((_, i) => !hollow?.[i]);
   const linePoints = solid.length >= 2 ? solid : points;
   const path = linePoints.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+  const trendPath =
+    trend && trend.length >= 2
+      ? trend.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ')
+      : null;
   const dateFmt = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short' });
 
   const svg = (
@@ -56,7 +66,12 @@ export function LineChart({
           </text>
         </g>
       ))}
-      <path d={path} className="line" />
+      <path d={path} className={trendPath ? 'line faint' : 'line'} />
+      {trendPath && (
+        <path d={trendPath} className="line trend" data-testid="trend-line">
+          {trendLabel && <title>{trendLabel}</title>}
+        </path>
+      )}
       {points.map((p, i) => (
         <circle
           key={p.t}
