@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fromDisplay, num, toDisplay, uid } from '../lib/logic';
+import { bodyWeightTrend, fromDisplay, num, toDisplay, uid } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import type { WeightUnit } from '../lib/types';
 import { LineChart } from './LineChart';
@@ -34,6 +34,12 @@ function BodyChart({ log, unit }: { log: BodyMeasurement[]; unit: WeightUnit }) 
   const first = points[0];
   const last = points[points.length - 1];
   const change = last && first ? Math.round((last.value - first.value) * 10) / 10 : 0;
+  // Glidende 7-dages gennemsnit og ugentlig ændring for vægten (#459)
+  const trend = metric === 'weight' ? bodyWeightTrend(log, Date.now()) : null;
+  const trendPoints = trend?.points.map((p) => ({ t: p.date, value: toDisplay(p.avg, unit) }));
+  const rate = trend?.ratePerWeek ?? null;
+  const rateText =
+    rate === null ? null : `${rate > 0 ? '+' : rate < 0 ? '−' : ''}${dec(Math.abs(Math.round(toDisplay(rate, unit) * 10) / 10))} ${unit}/uge`;
 
   return (
     <div className="card chart-card body-chart">
@@ -52,6 +58,8 @@ function BodyChart({ log, unit }: { log: BodyMeasurement[]; unit: WeightUnit }) 
             points={points}
             format={fmt}
             label={`${meta.label} over tid: fra ${fmt(first.value)} til ${fmt(last.value)} ${meta.unit}`}
+            trend={trendPoints && trendPoints.length >= 2 ? trendPoints : undefined}
+            trendLabel="Glidende 7-dages gennemsnit"
           />
           <p className="muted">
             Seneste: <strong>{fmt(last.value)} {meta.unit}</strong> · Ændring:{' '}
@@ -60,6 +68,16 @@ function BodyChart({ log, unit }: { log: BodyMeasurement[]; unit: WeightUnit }) 
               {fmt(change)} {meta.unit}
             </strong>
           </p>
+          {trendPoints && trendPoints.length >= 2 && (
+            <p className="muted trend-legend">
+              <span className="trend-swatch" aria-hidden="true" /> Gult = gennemsnit af 7 dage
+            </p>
+          )}
+          {rateText && (
+            <p className="body-trend">
+              Trend: <strong>{rateText}</strong> (sidste 4 uger)
+            </p>
+          )}
         </>
       )}
     </div>
