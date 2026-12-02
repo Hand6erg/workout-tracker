@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { importPreview, importPreviewText, initialState, loadState, matchImportExercise, mergeStates, parseImportCsv, personalRecords, previousSetsFor, reducer } from './logic';
+import { IMPORT_CREATE, importNameRows, importPreview, importPreviewText, initialState, loadState, matchImportExercise, mergeStates, parseImportCsv, personalRecords, previousSetsFor, reducer } from './logic';
 
 const SAMPLE = [
   'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds',
@@ -116,5 +116,36 @@ describe('forhåndsvisning af import (#474)', () => {
     const done = reducer(s1, { type: 'IMPORT_WORKOUTS', workouts: parsed.workouts });
     expect(importPreview(done, parsed.workouts)).toMatchObject({ workouts: 0, sets: 0, already: 2 });
     expect(importPreviewText({ workouts: 1, sets: 1, already: 0, from: null, to: null, matched: 0, created: 0 })).toBe('1 træning · 1 sæt');
+  });
+});
+
+describe('vælg øvelse til importerede navne (#475)', () => {
+  it('lister navne med deres match og antal sæt; valg ændrer listen og tællingen', () => {
+    const parsed = parseImportCsv(SAMPLE);
+    const s = initialState();
+    expect(importNameRows(s, parsed.workouts)).toEqual([
+      { name: 'Bench Press (Barbell)', exerciseId: 'bench', sets: 2 },
+      { name: 'Zercher Carry', exerciseId: null, sets: 2 },
+      { name: 'Squat (Barbell)', exerciseId: 'squat', sets: 1 },
+      { name: 'Hollow Hold', exerciseId: null, sets: 1 },
+    ]);
+    const choices = { 'Zercher Carry': 'deadlift', 'Squat (Barbell)': IMPORT_CREATE };
+    const rows = importNameRows(s, parsed.workouts, choices);
+    expect(rows.find((r) => r.name === 'Zercher Carry')?.exerciseId).toBe('deadlift');
+    expect(rows.find((r) => r.name === 'Squat (Barbell)')?.exerciseId).toBeNull();
+    expect(importPreview(s, parsed.workouts, { 'Zercher Carry': 'deadlift' })).toMatchObject({ matched: 3, created: 1 });
+  });
+
+  it('import med valg bruger den valgte øvelse, opretter ingen egen øvelse og husker valget', () => {
+    const csv = ['Date,Workout Name,Exercise Name,Set Order,Weight,Reps', '2025-02-01 10:00:00,A,Flat Bench BB,1,80,8'].join('\n');
+    const csv2 = ['Date,Workout Name,Exercise Name,Set Order,Weight,Reps', '2025-02-08 10:00:00,A,Flat Bench BB,1,82.5,8'].join('\n');
+    const s0 = initialState();
+    const before = s0.exercises.length;
+    const s1 = reducer(s0, { type: 'IMPORT_WORKOUTS', workouts: parseImportCsv(csv).workouts, choices: { 'Flat Bench BB': 'bench' } });
+    expect(s1.exercises.length).toBe(before);
+    expect(s1.history[0].exercises[0].exerciseId).toBe('bench');
+    expect(s1.importMatches['Flat Bench BB']).toBe('bench');
+    // Næste import matcher automatisk
+    expect(importNameRows(s1, parseImportCsv(csv2).workouts)).toEqual([{ name: 'Flat Bench BB', exerciseId: 'bench', sets: 1 }]);
   });
 });

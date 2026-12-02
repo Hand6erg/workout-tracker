@@ -53,3 +53,44 @@ test('importerer træninger fra en anden apps CSV med forhåndsvisning (#474)', 
   const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(width).toBeLessThanOrEqual(0);
 });
+
+test('vælg selv øvelsen til et ukendt navn, og næste import husker det (#475)', async ({ page }) => {
+  const one = ['Date,Workout Name,Exercise Name,Set Order,Weight,Reps', '2025-02-01 10:00:00,Bryst,Flat Bench BB,1,80,8', '2025-02-01 10:00:00,Bryst,Flat Bench BB,2,80,7'].join('\n');
+  const two = ['Date,Workout Name,Exercise Name,Set Order,Weight,Reps', '2025-02-08 10:00:00,Bryst igen,Flat Bench BB,1,82.5,8'].join('\n');
+  await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
+  const before = await page.getByRole('button', { name: /^Flat Bench BB/ }).count();
+  expect(before).toBe(0);
+
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  await page.getByLabel('CSV-fil fra anden app').setInputFiles(file(one));
+  const sheet = page.getByRole('dialog', { name: 'Importér træninger' });
+  await expect(sheet).toContainText('1 ny øvelse oprettes som egne øvelser');
+  const names = sheet.getByRole('list', { name: 'Øvelser i filen' });
+  await expect(names.getByRole('button', { name: 'Flat Bench BB → Ny egen øvelse' })).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'test-results/import-names.png' });
+  await names.getByRole('button', { name: /^Flat Bench BB/ }).click();
+
+  const picker = sheet.getByRole('region', { name: 'Vælg øvelse til Flat Bench BB' });
+  await picker.getByLabel('Søg efter øvelse').fill('bænk');
+  await page.screenshot({ path: 'test-results/import-pick.png' });
+  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await expect(names.getByRole('button', { name: 'Flat Bench BB → Bænkpres' })).toBeVisible();
+  await expect(sheet).toContainText('1 øvelse genkendt');
+  await expect(sheet).not.toContainText('oprettes som egne øvelser');
+  await sheet.getByRole('button', { name: 'Importér', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('1 træning importeret');
+
+  await page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();
+  await expect(page.getByRole('button', { name: /^Træning Bryst/ })).toContainText('Bænkpres');
+  await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
+  await expect(page.getByRole('button', { name: /^Flat Bench BB/ })).toHaveCount(0);
+
+  // Anden fil med samme navn matches automatisk
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  await page.getByLabel('CSV-fil fra anden app').setInputFiles(file(two));
+  await expect(names.getByRole('button', { name: 'Flat Bench BB → Bænkpres' })).toBeVisible();
+  await expect(sheet).toContainText('1 øvelse genkendt');
+  const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(width).toBeLessThanOrEqual(0);
+});

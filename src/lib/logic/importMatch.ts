@@ -258,12 +258,47 @@ export interface ImportPreview {
   created: number;
 }
 
-/** Forhåndsvisning af en import (#474): hvad der er nyt, og hvordan øvelsesnavnene bliver matchet */
-export function importPreview(state: AppState, workouts: ImportedWorkout[]): ImportPreview {
+export interface ImportNameRow {
+  /** Navnet i den importerede fil */
+  name: string;
+  /** Løft-øvelsen, navnet bliver til – null = oprettes som ny egen øvelse */
+  exerciseId: string | null;
+  /** Antal sæt med navnet i de nye træninger */
+  sets: number;
+}
+
+/**
+ * Øvelsesnavnene i de nye træninger og hvad hvert navn bliver til (#475), med brugerens valg først.
+ * Et navn, der før er oprettet som egen øvelse, tæller som matchet.
+ */
+export function importNameRows(state: AppState, workouts: ImportedWorkout[], choices: Record<string, ImportChoice> = {}): ImportNameRow[] {
+  const historyIds = new Set(state.history.map((w) => w.id));
+  const ids = new Set(state.exercises.map((e) => e.id));
+  const sets = new Map<string, number>();
+  for (const w of workouts) {
+    if (historyIds.has(w.id)) continue;
+    for (const e of w.exercises) sets.set(e.name, (sets.get(e.name) ?? 0) + e.sets.length);
+  }
+  return [...sets].map(([name, n]) => {
+    const choice = choices[name];
+    let exerciseId: string | null;
+    if (choice === IMPORT_CREATE) exerciseId = null;
+    else if (choice && ids.has(choice)) exerciseId = choice;
+    else {
+      exerciseId = matchImportExercise(state, name);
+      if (!exerciseId && ids.has(importExerciseId(name))) exerciseId = importExerciseId(name);
+    }
+    return { name, exerciseId, sets: n };
+  });
+}
+
+/** Forhåndsvisning af en import (#474): hvad der er nyt, og hvordan øvelsesnavnene bliver matchet (med valg, #475) */
+export function importPreview(state: AppState, workouts: ImportedWorkout[], choices: Record<string, ImportChoice> = {}): ImportPreview {
   const historyIds = new Set(state.history.map((w) => w.id));
   const fresh = workouts.filter((w) => !historyIds.has(w.id));
-  const names = [...new Set(fresh.flatMap((w) => w.exercises.map((e) => e.name)))];
-  const matched = names.filter((n) => matchImportExercise(state, n) !== null || state.exercises.some((e) => e.id === importExerciseId(n))).length;
+  const rows = importNameRows(state, workouts, choices);
+  const names = rows.map((r) => r.name);
+  const matched = rows.filter((r) => r.exerciseId !== null).length;
   const times = workouts.map((w) => w.startedAt);
   return {
     workouts: fresh.length,
