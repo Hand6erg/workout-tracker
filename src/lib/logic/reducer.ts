@@ -26,6 +26,7 @@ import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
 import { cleanTargetWeight } from './bodyTrend';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
+import { withVariation } from './variations';
 import type { ImportChoice } from './importMatch';
 import type { ImportedWorkout } from './importCsv';
 
@@ -360,6 +361,8 @@ export function reducer(state: AppState, action: Action): AppState {
       return mapActive(state, (w) => ({ ...w, name: action.name }));
     case 'SET_EXERCISE_NOTE':
       return mapActive(state, (w) => mapExercise(w, action.weId, (e) => withNote(e, action.note)));
+    case 'SET_EXERCISE_VARIATION':
+      return mapActive(state, (w) => mapExercise(w, action.weId, (e) => withVariation(e, action.variation)));
     case 'SET_WORKOUT_NOTE':
       return mapActive(state, (w) => withNote(w, action.note));
     case 'SET_WORKOUT_FEELING': {

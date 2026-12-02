@@ -81,6 +81,8 @@ export interface WorkoutExercise {
   repMax?: number;
   /** "1 topsæt + back-off" fra skabelonen (#467): udfyld resten, når topsættet krydses af */
   backOff?: boolean;
+  /** Variant af øvelsen i denne træning (#479), fx "Pause" eller "Smalt greb". Mangler = standardudgaven. */
+  variation?: string;
 }
 
 export interface Workout {

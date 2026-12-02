@@ -12,6 +12,7 @@ import { cleanStallDismissed } from './repMax';
 import { cleanTargetWeight } from './bodyTrend';
 import { cleanDroppedExercises, cleanForgottenSnoozed } from './forgotten';
 import { cleanImportMatches } from './importMatch';
+import { cleanWorkoutVariations } from './variations';
 
 /* ---------- Gem/indlæs ---------- */
 
@@ -102,6 +103,9 @@ function readState(raw: string | null): AppState | null {
       favorites: Array.isArray(parsed.favorites) ? [...new Set(parsed.favorites)].filter((id) => ids.has(id)) : [],
       // Droppede øvelser fra før #450 findes ikke; ukendte øvelser fjernes
       droppedExercises: cleanDroppedExercises(parsed.droppedExercises, ids),
+      // Varianter fra før #479 findes ikke; ugyldige varianter fjernes
+      history: Array.isArray(parsed.history) ? parsed.history.map(cleanWorkoutVariations) : base.history,
+      active: parsed.active ? cleanWorkoutVariations(parsed.active) : (parsed.active ?? base.active),
       // Huskede importnavne fra før #473 findes ikke
       importMatches: cleanImportMatches(parsed.importMatches, ids),
       // Skjulte "ikke lavet længe"-påmindelser fra før #452 findes ikke
