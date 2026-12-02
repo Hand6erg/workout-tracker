@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
-import { heatmapYears, withLoads, yearHeatmap } from '../lib/logic';
+import { BREAK_INFO, breakOnDay, heatmapYears, withLoads, yearHeatmap } from '../lib/logic';
 import { useStore } from '../lib/store';
 import { WorkoutDetail } from '../views/HistoryView';
 import { Modal } from './ui';
@@ -83,10 +83,12 @@ export function YearHeatmap({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
             {map.days.map((d) => {
               if (!d.inYear) return <span key={d.date} className="year-cell out" aria-hidden />;
               const isToday = d.date === today;
+              const brk = breakOnDay(state, d.date);
+              const brkName = brk ? BREAK_INFO[brk.kind].name : '';
               const label = `${dayFmt.format(new Date(d.date))}: ${
-                d.workoutIds.length ? plural(d.workSets, 'sæt', 'sæt') : 'ingen træning'
+                d.workoutIds.length ? plural(d.workSets, 'sæt', 'sæt') + (brk ? ` (${brkName})` : '') : brk ? brkName : 'ingen træning'
               }${isToday ? ' (i dag)' : ''}`;
-              const cls = `year-cell l${d.level}${isToday ? ' today' : ''}`;
+              const cls = `year-cell l${d.level}${isToday ? ' today' : ''}${brk ? ' brk' : ''}`;
               const ref = isToday ? todayRef : undefined;
               if (!d.workoutIds.length)
                 return <span key={d.date} ref={ref} role="img" aria-label={label} title={label} data-level={0} className={cls} />;

@@ -151,7 +151,7 @@ test('med lb bruger procenttabellen lb-skiver, og kropsvægt 180 lb vises som 81
   // Kropsmål i lb
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   const body = page.getByRole('region', { name: 'Kropsmål' });
-  await body.getByLabel('Vægt (lb)').fill('200');
+  await body.getByLabel('Vægt (lb)', { exact: true }).fill('200');
   await body.getByRole('button', { name: 'Gem måling' }).click();
   await expect(body.getByRole('list', { name: 'Målinger' })).toContainText('200 lb');
 

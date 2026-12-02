@@ -1,5 +1,5 @@
 import { SetTargetRings } from '../components/SetTargets';
-import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ExercisePicker } from '../components/ExercisePicker';
 import { RestPicker, formatRest } from '../components/RestPicker';
 import { FinisherList, IntervalBar, IntervalButton } from '../components/IntervalTimer';
@@ -49,6 +49,9 @@ import {
   toDisplay,
   weightFromInput,
   weightInputText,
+  weightStep,
+  weightStepLb,
+  displayNumber,
   bodyWeightOn,
   isBodyweightReps,
   formatRpe,
@@ -61,6 +64,15 @@ import {
   sideRepsPatch,
   sideBalance,
   weakSideFirstHint,
+  recordChances,
+  recordChanceText,
+  recordChanceBeaten,
+  suspectSet,
+  suspectFixPatch,
+  suspectSuggestionText,
+  backOffFill,
+  backOffPct,
+  BACK_OFF_PCTS,
 } from '../lib/logic';
 import type { SetTag, WeightUnit } from '../lib/types';
 import { useNow, useStore, useUnit } from '../lib/store';
@@ -750,6 +762,10 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   const isBarbell = ex?.equipment === 'Stang';
   // Kropsvægtsøvelse (#208): vægtfeltet er ekstra vægt (+10) eller assistance (−20)
   const bw = isBodyweightReps(state, we.exerciseId);
+  // "−"/"+" ved vægtfeltet (#439): ét vægtspring ad gangen
+  const stepButtons = state.weightButtons !== false;
+  const stepKg = weightStep(state, we.exerciseId);
+  const stepText = state.unit === 'lb' ? `${displayNumber(weightStepLb(stepKg))} lb` : `${displayNumber(stepKg)} kg`;
   // Én side ad gangen (#396): V- og H-felter i stedet for ét reps-felt
   const oneSide = kind === 'reps' && isUnilateral(state, we.exerciseId);
   // Start med den svage side (#397)
@@ -770,6 +786,24 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
     setTimeout(() => document.getElementById(`ex-${we.id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
   };
   const lastNote = lastExerciseNote(state.history, we.exerciseId);
+  // Rekordchance (#417): dagens mest realistiske rekord – vises kun når forslag er slået til
+  const showChance = !!state.showHints && !edit;
+  const chance = useMemo(
+    () => (showChance ? (recordChances(state, we.exerciseId, unit, w.startedAt)[0] ?? null) : null),
+    // Genberegn kun når historikken eller øvelsen ændres, ikke ved hvert tastetryk
+    [showChance, state.history, state.exercises, we.exerciseId, unit, w.startedAt],
+  );
+  // Back-off (#466): når topsættet er krydset af og der er tomme sæt tilbage
+  const backOff = !edit && kind === 'reps' ? backOffFill(state, we.id) : null;
+  const backOffPctNow = backOffPct(state, we.exerciseId);
+  // "1 topsæt + back-off" fra skabelonen (#467): vis hvad der blev udfyldt automatisk
+  const autoBackOff = (() => {
+    if (!we.backOff || backOff || kind !== 'reps') return null;
+    const top = we.sets.findIndex((s) => s.done && !s.warmup && num(s.weight) > 0 && num(s.reps) > 0);
+    const after = top < 0 ? undefined : we.sets.slice(top + 1).find((s) => !s.warmup && num(s.weight) > 0);
+    return after ? { weight: num(after.weight), reps: after.reps } : null;
+  })();
+  const store = useStore();
   const [noteOpen, setNoteOpen] = useState(!!we.note);
   const [noteDraft, setNoteDraft] = useState(we.note ?? '');
   const name = ex?.name ?? 'Ukendt øvelse';
@@ -870,6 +904,15 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
         </p>
       )}
       {hint && <HintButton weId={we.id} hint={hint} />}
+      {chance && (
+        <p className="record-chance" data-testid="record-chance">
+          {recordChanceBeaten(we, chance) ? (
+            <>🏆 Rekordchance: <strong>✓ Slået!</strong></>
+          ) : (
+            <>🏆 Rekordchance: {recordChanceText(chance, bw, unit)}</>
+          )}
+        </p>
+      )}
       {!edit && <StallHint we={we} />}
       {sideHint && <p className="side-hint">↔ {sideHint}</p>}
       {lastNote && <p className="last-note">📝 Sidst: {lastNote.note}</p>}
@@ -918,6 +961,8 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
             const what = label.kind === 'warmup' ? 'opvarmning' : label.kind === 'drop' ? 'drop-sæt' : 'sæt';
             const p = label.kind === 'work' ? prev[i] : undefined;
             const records = s.done ? recordsBrokenBy(state, we.exerciseId, s) : [];
+            // Tastefejl-tjek (#444): "Mente du 80 kg?" under et afkrydset sæt, der ligner en tastefejl
+            const typo = s.done && kind === 'reps' ? suspectSet(state, we.exerciseId, s, w.startedAt) : null;
             const isNext = !s.done && jump?.weId === we.id && jump.setId === s.id;
             return (
               <Fragment key={s.id}>
@@ -1013,7 +1058,17 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                 )}
                 {kind === 'reps' && (
                 <>
-                <td>
+                <td className={stepButtons ? 'weight-cell' : undefined}>
+                  {stepButtons && (
+                    <button
+                      type="button"
+                      className="step-btn"
+                      aria-label={`${what[0].toUpperCase()}${what.slice(1)} ${i + 1}: \u2212${stepText}`}
+                      onClick={() => dispatch({ type: 'BUMP_WEIGHT', weId: we.id, setId: s.id, dir: -1 })}
+                    >
+                      −
+                    </button>
+                  )}
                   <WeightInput
                     inputMode={bw ? 'text' : 'decimal'}
                     label={`${bw ? 'Ekstra vægt' : 'Vægt'} ${what} ${i + 1}`}
@@ -1022,6 +1077,16 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                     weight={s.weight}
                     onChange={(weight) => dispatch({ type: 'UPDATE_SET', weId: we.id, setId: s.id, patch: { weight } })}
                   />
+                  {stepButtons && (
+                    <button
+                      type="button"
+                      className="step-btn"
+                      aria-label={`${what[0].toUpperCase()}${what.slice(1)} ${i + 1}: +${stepText}`}
+                      onClick={() => dispatch({ type: 'BUMP_WEIGHT', weId: we.id, setId: s.id, dir: 1 })}
+                    >
+                      +
+                    </button>
+                  )}
                 </td>
                 {oneSide ? (
                   <td className="side-reps">
@@ -1082,7 +1147,25 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                   <td colSpan={showRpe && kind === 'reps' ? 6 : 5}>hvilede {formatClock(restBefore.get(s.id)!)}</td>
                 </tr>
               )}
-              {records.length > 0 && (
+              {typo && (
+                <tr className="typo-row">
+                  <td colSpan={showRpe && kind === 'reps' ? 6 : 5}>
+                    <span className="typo-q">Mente du {suspectSuggestionText(typo, unit)}?</span>
+                    <span className="typo-actions">
+                      <button
+                        className="btn-secondary small"
+                        onClick={() => dispatch({ type: 'UPDATE_SET', weId: we.id, setId: s.id, patch: suspectFixPatch(typo) })}
+                      >
+                        Ret til {suspectSuggestionText(typo, unit)}
+                      </button>
+                      <button className="btn-ghost small" onClick={() => dispatch({ type: 'CONFIRM_SET', weId: we.id, setId: s.id })}>
+                        Det er rigtigt
+                      </button>
+                    </span>
+                  </td>
+                </tr>
+              )}
+              {records.length > 0 && !typo && (
                 <tr className="pr-row">
                   <td colSpan={showRpe && kind === 'reps' ? 6 : 5}>
                     <span role="img" aria-label={recordText(records, s.weight, bw, unit)}>
@@ -1097,6 +1180,32 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
           })}
         </tbody>
       </table>
+      {autoBackOff && (
+        <p className="back-off-auto muted" role="status">
+          Back-off udfyldt: {formatWeight(autoBackOff.weight, unit)} × {autoBackOff.reps}
+        </p>
+      )}
+      {backOff && (
+        <div className="back-off" data-testid="back-off">
+          <button className="btn-secondary small" onClick={() => dispatch({ type: 'FILL_BACK_OFF', weId: we.id })}>
+            Back-off −{backOffPctNow} %
+          </button>
+          <span className="back-off-preview">
+            {formatWeight(backOff.weight, unit)} × {backOff.reps}
+          </span>
+          <select
+            aria-label={`Back-off-procent for ${name}`}
+            value={backOffPctNow}
+            onChange={(e) => store.dispatch({ type: 'SET_BACK_OFF_PCT', exerciseId: we.exerciseId, pct: Number(e.target.value) })}
+          >
+            {BACK_OFF_PCTS.map((p) => (
+              <option key={p} value={p}>
+                −{p} %
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <button className="btn-secondary wide small" onClick={() => dispatch({ type: 'ADD_SET', weId: we.id })}>
         + Tilføj sæt
       </button>

@@ -28,6 +28,10 @@ export interface Exercise {
   pattern?: MovementPattern;
   /** Én side ad gangen (#395): reps logges for venstre og højre side. Mangler = standard (indbyggede ensidede øvelser er slået til). */
   unilateral?: boolean;
+  /** Eget vægtspring i kg (#437), 0,25–20. Mangler = forslag ud fra udstyret */
+  weightStep?: number;
+  /** Back-off-procent (#465), 5–30 i spring af 5. Mangler = 10 % */
+  backOffPct?: number;
 }
 
 /** Bevægelsesmønster: pres, træk, ben eller mave (#367) */
@@ -57,6 +61,8 @@ export interface SetEntry {
   /** Reps for venstre og højre side (#395) ved øvelser, der tages én side ad gangen. `reps` er så den svageste side. */
   repsLeft?: string;
   repsRight?: string;
+  /** "Det er rigtigt" (#443): sættet er bekræftet og markeres aldrig som en mulig tastefejl. Mangler i gamle data. */
+  confirmed?: true;
 }
 
 /** Sæt-mærker (#243). Drop-sæt tæller i volumen, men aldrig som rekord eller "sidste gang". */
@@ -73,6 +79,8 @@ export interface WorkoutExercise {
   /** Rep-interval fra skabelonen (#257), fx 8–12. Mangler = intet interval. */
   repMin?: number;
   repMax?: number;
+  /** "1 topsæt + back-off" fra skabelonen (#467): udfyld resten, når topsættet krydses af */
+  backOff?: boolean;
 }
 
 export interface Workout {
@@ -114,6 +122,8 @@ export interface TemplateExercise {
   /** Rep-interval (#257), fx 8–12. Begge mangler = intet interval. */
   repMin?: number;
   repMax?: number;
+  /** "1 topsæt + back-off" (#467): resten af sættene udfyldes automatisk fra topsættet */
+  backOff?: boolean;
 }
 
 /** Største tilladte rep-tal i et rep-interval (#257) */
@@ -257,6 +267,8 @@ export interface AppState {
   largeText: boolean;
   /** Hop til næste sæt (#389): rul til og fremhæv det næste ufærdige sæt efter et kryds. Gælder kun denne enhed. */
   autoJump: boolean;
+  /** "−"/"+" ved vægtfeltet i træningen (#439). Slået til som standard. */
+  weightButtons: boolean;
   /** Den seneste måned ("2026-10"), hvis opsummering brugeren har lukket i Historik (#168). null = ingen. */
   recapDismissed: string | null;
   /** År, hvis "Dit træningsår"-kort brugeren har skjult i Historik (#309) */
@@ -265,14 +277,22 @@ export interface AppState {
   stallDismissed: Record<string, StallDismissal>;
   /** Favoritøvelser (øvelses-id'er) – vises øverst i øvelsesvælgeren (#190) */
   favorites: string[];
+  /** Øvelser, brugeren bevidst har droppet (#450) – vises ikke som "Ikke trænet længe". Tom i gamle data. */
+  droppedExercises: string[];
+  /** "Skjul" på "Du har ikke lavet …"-kortet (#452): øvelses-id → skjult indtil dette tidspunkt. Kun på denne enhed. */
+  forgottenSnoozed: Record<string, number>;
   /** Kropsvægt (kg) fra Profil – bruges til kropsvægtsøvelser, når der ikke er et kropsmål (#206). null = ikke angivet. */
   bodyWeight: number | null;
+  /** Målvægt i kg (#458). null = intet mål. */
+  targetWeight: number | null;
   /** Ugentligt mål for arbejdssæt pr. muskelgruppe (#300). null = slået fra for den muskel. */
   setTargets: Record<Muscle, number | null>;
   /** Planlagte træningsdage (#322): 0 = mandag … 6 = søndag. Tom = ingen ugeplan. */
   trainingDays: number[];
   /** Løftemål (#197) */
   goals: LiftGoal[];
+  /** Pauser – ferie, sygdom – der ikke bryder stimen (#430) */
+  breaks: TrainingBreak[];
   /** Program: skabelon-id'er i rækkefølge (tom = intet program, #106) */
   program: string[];
   /** Antal "Spring over" siden den seneste træning i programmet (`after` = den træning, null = ingen endnu) */
@@ -281,8 +301,38 @@ export interface AppState {
   lastBackupAt: number | null;
   /** "Ikke nu" på backup-påmindelsen (#403): skjult indtil dette tidspunkt. null = ikke udsat. */
   backupSnoozeUntil: number | null;
+  /** "Nej tak" til kortet "Kom i gang med et færdigt program" (#425). Kun på denne enhed. */
+  starterCardDismissed: boolean;
   /** Hvornår indstillingerne sidst blev ændret (0 = aldrig). Den nyeste ændring vinder ved fletning. */
   settingsAt: number;
   /** Slettede træninger, skabeloner, øvelser og kropsmål: id → tidspunkt. Så de forbliver slettede på alle enheder. */
   deleted: Record<string, number>;
+}
+
+/** Slags pause i træningen (#430) */
+export type BreakKind = 'ferie' | 'syg' | 'pause';
+
+/** En pause (ferie, sygdom …), der ikke bryder stimen (#430). `from`/`to` = midnat (lokal tid) for første og sidste dag. */
+export interface TrainingBreak {
+  id: string;
+  from: number;
+  to: number;
+  kind: BreakKind;
+  /** Hvornår pausen sidst blev ændret (til fletning mellem enheder) */
+  updatedAt?: number;
+}
+
+/** En træning i et færdigt program (#423) */
+export interface StarterWorkout {
+  name: string;
+  exercises: TemplateExercise[];
+}
+
+/** Et indbygget, færdigt program (#423) */
+export interface StarterProgram {
+  id: string;
+  name: string;
+  description: string;
+  daysPerWeek: number;
+  workouts: StarterWorkout[];
 }

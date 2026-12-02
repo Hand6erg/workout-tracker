@@ -6,7 +6,8 @@ import { LifetimeCard } from '../components/LifetimeCard';
 import { PercentTable } from '../components/PercentTable';
 import { RepMaxTable } from '../components/RepMaxTable';
 import { RestControls } from '../components/RestPicker';
-import { Chips, Empty, Modal } from '../components/ui';
+import { WeightStepSection } from '../components/WeightStepSection';
+import { Chips, ConfirmButton, Empty, Modal } from '../components/ui';
 import {
   exerciseHistory,
   formatRpe,
@@ -23,6 +24,7 @@ import {
   uid,
   defaultPattern,
   exercisePattern,
+  forgottenExercises,
   MOVEMENT_PATTERNS,
   PATTERN_NAMES,
   type PersonalRecords,
@@ -33,7 +35,8 @@ import { EQUIPMENT, MUSCLES, type Equipment, type Exercise, type ExerciseKind, t
 const KIND_LABEL: Record<ExerciseKind, string> = { reps: 'Vægt × reps', time: 'Tid', distance: 'Distance' };
 
 const FAVORITES = 'Favoritter';
-type Filter = Muscle | typeof FAVORITES;
+const FORGOTTEN = 'Ikke trænet længe';
+type Filter = Muscle | typeof FAVORITES | typeof FORGOTTEN;
 
 const shortDate = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short' });
 
@@ -64,31 +67,100 @@ export function ExercisesView() {
         </button>
       </div>
       <input className="search" type="search" placeholder="Søg" value={query} onChange={(e) => setQuery(e.target.value)} />
-      <Chips<Filter> options={[FAVORITES, ...MUSCLES]} value={filter} onChange={setFilter} label="Filtrer øvelser" />
-      <ul className="list">
-        {list.map((e) => (
-          <li key={e.id} className="fav-row">
-            <FavoriteButton exerciseId={e.id} name={e.name} />
-            <button className="list-row" onClick={() => setOpenId(e.id)}>
-              <span>
-                <strong>{e.name}</strong>
-                <small>
-                  {e.muscle} · {e.equipment}
-                  {e.custom ? ' · egen' : ''}
-                  {e.kind === 'time' || e.kind === 'distance' ? <b className="kind-tag">{KIND_LABEL[e.kind]}</b> : null}
-                </small>
-              </span>
-              <span className="muted">›</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {!list.length && (
-        <Empty>{filter === FAVORITES && !query.trim() ? 'Ingen favoritter endnu – tryk ☆ ved en øvelse.' : 'Ingen øvelser matcher.'}</Empty>
+      <Chips<Filter> options={[FAVORITES, FORGOTTEN, ...MUSCLES]} value={filter} onChange={setFilter} label="Filtrer øvelser" />
+      {filter === FORGOTTEN ? (
+        <ForgottenList query={query} onOpen={setOpenId} />
+      ) : (
+        <>
+          <ul className="list">
+            {list.map((e) => (
+              <li key={e.id} className="fav-row">
+                <FavoriteButton exerciseId={e.id} name={e.name} />
+                <button className="list-row" onClick={() => setOpenId(e.id)}>
+                  <span>
+                    <strong>{e.name}</strong>
+                    <small>
+                      {e.muscle} · {e.equipment}
+                      {e.custom ? ' · egen' : ''}
+                      {e.kind === 'time' || e.kind === 'distance' ? <b className="kind-tag">{KIND_LABEL[e.kind]}</b> : null}
+                    </small>
+                  </span>
+                  <span className="muted">›</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {!list.length && (
+            <Empty>{filter === FAVORITES && !query.trim() ? 'Ingen favoritter endnu – tryk ☆ ved en øvelse.' : 'Ingen øvelser matcher.'}</Empty>
+          )}
+        </>
       )}
       {creating && <NewExercise onClose={() => setCreating(false)} />}
       {open && <ExerciseDetail ex={open} onClose={() => setOpenId(null)} />}
     </div>
+  );
+}
+
+/** "Ikke trænet længe" (#451): tidligere faste øvelser, der ikke er lavet i 4+ uger, og de droppede øvelser */
+function ForgottenList({ query, onOpen }: { query: string; onOpen: (id: string) => void }) {
+  const { state, dispatch } = useStore();
+  const now = Date.now();
+  const q = query.trim().toLowerCase();
+  const byId = new Map(state.exercises.map((e) => [e.id, e]));
+  const matches = (id: string) => !q || (byId.get(id)?.name.toLowerCase().includes(q) ?? false);
+  const list = forgottenExercises(state, now).filter((x) => matches(x.exerciseId));
+  const dropped = (state.droppedExercises ?? []).filter((id) => byId.has(id));
+  return (
+    <>
+      {list.length ? (
+        <ul className="list" aria-label="Ikke trænet længe">
+          {list.map((x) => {
+            const e = byId.get(x.exerciseId)!;
+            return (
+              <li key={x.exerciseId} className="forgotten-row">
+                <button className="list-row" onClick={() => onOpen(x.exerciseId)}>
+                  <span>
+                    <strong>{e.name}</strong>
+                    <small>
+                      {x.weeksAgo} uger siden · {x.times} gange
+                    </small>
+                  </span>
+                  <span className="muted">›</span>
+                </button>
+                <ConfirmButton
+                  className="btn-secondary small"
+                  confirmText="Tryk igen for at droppe"
+                  onConfirm={() => dispatch({ type: 'DROP_EXERCISE', exerciseId: x.exerciseId })}
+                >
+                  Jeg har droppet den
+                </ConfirmButton>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <Empty>{q ? 'Ingen øvelser matcher.' : 'Ingen glemte øvelser – flot!'}</Empty>
+      )}
+      {dropped.length > 0 && (
+        <details className="dropped">
+          <summary>Droppede øvelser ({dropped.length})</summary>
+          <ul className="list" aria-label="Droppede øvelser">
+            {dropped.map((id) => (
+              <li key={id} className="dropped-row">
+                <span>{byId.get(id)!.name}</span>
+                <button
+                  className="btn-secondary small"
+                  aria-label={`Fortryd ${byId.get(id)!.name}`}
+                  onClick={() => dispatch({ type: 'UNDROP_EXERCISE', exerciseId: id })}
+                >
+                  Fortryd
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
   );
 }
 
@@ -245,6 +317,7 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
         <h3 className="section">⏱ Pause mellem sæt</h3>
         <RestControls exerciseId={ex.id} />
       </section>
+      {kind === 'reps' && <WeightStepSection exerciseId={ex.id} />}
       {kind === 'reps' && <GoalsSection exerciseId={ex.id} />}
       <PercentTable exerciseId={ex.id} />
       {!hist.length ? (

@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { programTemplates } from '../lib/logic';
 import { useStore } from '../lib/store';
+import { StarterProgramsSheet } from './StarterProgramsSheet';
 
 /** Program i Profil: skabeloner i rækkefølge, så Træning kan vise hvilken der er næste (#107) */
 export function ProgramSection() {
   const { state, dispatch } = useStore();
+  const [startersOpen, setStartersOpen] = useState(false);
   const list = programTemplates(state);
   const ids = list.map((t) => t.id);
   const rest = state.templates.filter((t) => !ids.includes(t.id));
@@ -63,6 +66,10 @@ export function ProgramSection() {
         </div>
       )}
       {!state.templates.length && <p className="muted">Gem en træning som skabelon fra Historik først.</p>}
+      <button className="btn-secondary wide starter-open" onClick={() => setStartersOpen(true)}>
+        📋 Færdige programmer
+      </button>
+      {startersOpen && <StarterProgramsSheet onClose={() => setStartersOpen(false)} />}
     </section>
   );
 }

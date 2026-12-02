@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { monthRecap, trainingDays } from '../lib/logic';
+import { BREAK_INFO, breakDayLine, breakOnDay, monthRecap, trainingDays } from '../lib/logic';
+import type { TrainingBreak } from '../lib/types';
 import { useStore } from '../lib/store';
 import { MonthRecapStats } from './MonthRecap';
 import { Empty, Modal } from './ui';
@@ -14,6 +15,7 @@ export function MonthCalendar({ onOpen }: { onOpen: (workoutId: string) => void 
   const now = new Date();
   const [offset, setOffset] = useState(0);
   const [recapOpen, setRecapOpen] = useState(false);
+  const [shownBreak, setShownBreak] = useState<{ day: number; brk: TrainingBreak } | null>(null);
   const first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   const year = first.getFullYear();
   const month = first.getMonth();
@@ -28,11 +30,17 @@ export function MonthCalendar({ onOpen }: { onOpen: (workoutId: string) => void 
   return (
     <section className="card calendar" aria-label={`Kalender ${title}`}>
       <header>
-        <button className="btn-ghost small" aria-label="Forrige måned" onClick={() => setOffset(offset - 1)}>
+        <button className="btn-ghost small" aria-label="Forrige måned" onClick={() => {
+            setOffset(offset - 1);
+            setShownBreak(null);
+          }}>
           ‹
         </button>
         <h3 className="cap">{title}</h3>
-        <button className="btn-ghost small" aria-label="Næste måned" disabled={offset >= 0} onClick={() => setOffset(offset + 1)}>
+        <button className="btn-ghost small" aria-label="Næste måned" disabled={offset >= 0} onClick={() => {
+            setOffset(offset + 1);
+            setShownBreak(null);
+          }}>
           ›
         </button>
       </header>
@@ -48,23 +56,52 @@ export function MonthCalendar({ onOpen }: { onOpen: (workoutId: string) => void 
         {Array.from({ length: count }, (_, i) => {
           const d = i + 1;
           const ids = days[d];
-          const cls = `cal-day ${isToday(d) ? 'today' : ''}`;
-          return ids ? (
-            <button
-              key={d}
-              className={`${cls} on`}
-              aria-label={`${dayFmt.format(new Date(year, month, d))}: ${ids.map(name).join(', ')}`}
-              onClick={() => onOpen(ids[0])}
-            >
-              {d}
-            </button>
-          ) : (
+          const date = new Date(year, month, d);
+          const brk = breakOnDay(state, date.getTime());
+          const brkName = brk ? BREAK_INFO[brk.kind].name : '';
+          const cls = `cal-day ${isToday(d) ? 'today' : ''}${brk ? ` brk brk-${brk.kind}` : ''}`;
+          const icon = brk && (
+            <span className="cal-brk-icon" aria-hidden>
+              {BREAK_INFO[brk.kind].icon}
+            </span>
+          );
+          if (ids)
+            return (
+              <button
+                key={d}
+                className={`${cls} on`}
+                aria-label={`${dayFmt.format(date)}: ${ids.map(name).join(', ')}${brk ? ` (${brkName})` : ''}`}
+                onClick={() => onOpen(ids[0])}
+              >
+                {d}
+                {icon}
+              </button>
+            );
+          if (brk)
+            return (
+              <button
+                key={d}
+                className={cls}
+                aria-label={`${dayFmt.format(date)}: ${brkName}`}
+                aria-pressed={shownBreak?.day === d}
+                onClick={() => setShownBreak(shownBreak?.day === d ? null : { day: d, brk })}
+              >
+                {d}
+                {icon}
+              </button>
+            );
+          return (
             <span key={d} className={cls}>
               {d}
             </span>
           );
         })}
       </div>
+      {shownBreak && (
+        <p className="cal-brk-line" role="status">
+          {breakDayLine(shownBreak.brk)}
+        </p>
+      )}
       <p className="muted cal-count">
         {total === 1 ? '1 træning' : `${total} træninger`} i {title.split(' ')[0]}
       </p>

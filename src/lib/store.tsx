@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type Dispatch, type ReactNode } from 'react';
 import { ACCOUNT_KEY, API_URL_OVERRIDE_KEY, parseAccount, resolveApiUrl, type Account } from './account';
-import { hasOwnData, lastDeletion, loadState, reducer, STORAGE_KEY, trackedReducer, type Action, type Deletion } from './logic';
+import { hasOwnData, isUnreadableState, lastDeletion, loadState, reducer, STORAGE_KEY, trackedReducer, unreadableKey, unreadableKeys, type Action, type Deletion } from './logic';
 import { parseMeta, shouldAutoSync, SYNC_KEY, SyncEngine, type Choice, type SyncStatus } from './sync';
 import type { AppState, Exercise, WeightUnit } from './types';
 
@@ -22,6 +22,16 @@ interface Store {
   undoDelete: () => void;
   /** Glem den seneste sletning (bjælken lukkes) */
   clearUndo: () => void;
+  /** Gemte data, der ikke kunne læses, og som er gemt som kopi (#616) */
+  unreadable: Unreadable[];
+  /** Slet en ulæselig kopi (efter den evt. er hentet som fil) */
+  forgetUnreadable: (u: Unreadable) => void;
+}
+
+/** En ulæselig kopi (#616). key = null: kopien kunne ikke gemmes, så appen gemmer ikke oven i originalen. */
+export interface Unreadable {
+  key: string | null;
+  raw: string;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -34,8 +44,44 @@ function readStorage(key = STORAGE_KEY): string | null {
   }
 }
 
+/**
+ * Kan de gemte data ikke læses, gemmes en kopi under sin egen nøgle, før appen gemmer noget nyt (#616).
+ * Returnerer alle ulæselige kopier (også fra tidligere åbninger).
+ */
+function rescueUnreadable(raw: string | null): Unreadable[] {
+  const found: Unreadable[] = [];
+  try {
+    for (const key of unreadableKeys(Object.keys(localStorage))) {
+      const v = localStorage.getItem(key);
+      if (v !== null) found.push({ key, raw: v });
+    }
+  } catch {
+    /* ingen adgang til localStorage */
+  }
+  if (raw === null || !isUnreadableState(raw) || found.some((u) => u.raw === raw)) return found;
+  const key = unreadableKey(Date.now());
+  try {
+    localStorage.setItem(key, raw);
+    return [...found, { key, raw }];
+  } catch {
+    // Ingen plads til kopien: originalen må ikke overskrives
+    return [...found, { key: null, raw }];
+  }
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, rawDispatch] = useReducer(trackedReducer, null, () => loadState(readStorage()));
+  const [initialRaw] = useState(readStorage);
+  const [unreadable, setUnreadable] = useState(() => rescueUnreadable(initialRaw));
+  const [state, rawDispatch] = useReducer(trackedReducer, initialRaw, loadState);
+  const blockSave = unreadable.some((u) => u.key === null);
+  const forgetUnreadable = useCallback((u: Unreadable) => {
+    try {
+      if (u.key) localStorage.removeItem(u.key);
+    } catch {
+      /* ignorer */
+    }
+    setUnreadable((list) => list.filter((x) => x !== u));
+  }, []);
   // Hver handling får et tidspunkt, så ændringer kan flettes korrekt mellem enheder (#38)
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -63,6 +109,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const engineRef = useRef<SyncEngine | null>(null);
 
   useEffect(() => {
+    if (blockSave) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
@@ -73,7 +120,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       prevState.current = state;
       engineRef.current?.notifyChange();
     }
-  }, [state]);
+  }, [state, blockSave]);
 
   const [apiUrl] = useState(() => resolveApiUrl(import.meta.env.VITE_API_URL, readStorage(API_URL_OVERRIDE_KEY)));
   const [account, setAccountState] = useState(() => parseAccount(readStorage(ACCOUNT_KEY)));
@@ -138,7 +185,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const syncNow = () => void engineRef.current?.syncNow();
 
   const map = new Map(state.exercises.map((e) => [e.id, e]));
-  return <Ctx.Provider value={{ state, dispatch, exerciseById: (id) => map.get(id), apiUrl, account, setAccount, sync, resolveSync, syncNow, undo, undoDelete, clearUndo }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ state, dispatch, exerciseById: (id) => map.get(id), apiUrl, account, setAccount, sync, resolveSync, syncNow, undo, undoDelete, clearUndo, unreadable, forgetUnreadable }}>{children}</Ctx.Provider>;
 }
 
 export function useStore(): Store {

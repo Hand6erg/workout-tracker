@@ -14,9 +14,14 @@ import { MilestonesSection } from '../components/MilestonesSection';
 import { YearHeatmap } from '../components/YearHeatmap';
 import { SetTargetsSection } from '../components/SetTargets';
 import { TrainingDaysSection } from '../components/TrainingDays';
+import { BreaksSection } from '../components/BreaksSection';
+import { TypoCheckSheet } from '../components/TypoCheckSheet';
 import { ConfirmButton, Empty } from '../components/ui';
 import {
   BAR_OPTIONS_KG,
+  BREAK_INFO,
+  breakWeeksNote,
+  currentBreakWeek,
   BAR_OPTIONS_LB,
   bodyToCsv,
   fromDisplay,
@@ -25,7 +30,9 @@ import {
   formatWeight,
   num,
   initialState,
-  loadState,
+  checkBackup,
+  restoreConfirmText,
+  restoreNeedsConfirm,
   restoredState,
   lastBackupText,
   muscleDistribution,
@@ -36,22 +43,24 @@ import {
   withLoads,
   workoutVolume,
 } from '../lib/logic';
+import type { AppState } from '../lib/types';
 import { useStore, useUnit } from '../lib/store';
-
-function download(name: string, content: string, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+import { download, downloadBackup } from '../lib/download';
 
 export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = {}) {
   const unit = useUnit();
   const { state, dispatch, account } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState('');
+  const [pendingRestore, setPendingRestore] = useState<AppState | null>(null);
+  const [typoCheck, setTypoCheck] = useState(false);
+  const restore = (next: AppState) => {
+    setPendingRestore(null);
+    dispatch({ type: 'IMPORT_STATE', state: restoredState(next, Date.now()) });
+    setMsg(
+      `Gendannet ${next.history.length} træninger` + (next.bodyLog.length ? ` og ${next.bodyLog.length} kropsmål.` : '.'),
+    );
+  };
   const total = state.history.reduce((a, w) => a + workoutVolume(withLoads(state, w)), 0);
   const stamp = new Date().toISOString().slice(0, 10);
 
@@ -76,6 +85,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
       <BalanceCard />
       <FeelingCard />
       <TrainingDaysSection />
+      <BreaksSection />
       <SetTargetsSection />
       <ProfileGoals />
       <RecordsWall />
@@ -126,6 +136,14 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
           onChange={(e) => dispatch({ type: 'SET_AUTO_JUMP', on: e.target.checked })}
         />
         Hop til næste sæt (rul til og fremhæv næste sæt efter et kryds)
+      </label>
+      <label className="toggle">
+        <input
+          type="checkbox"
+          checked={state.weightButtons !== false}
+          onChange={(e) => dispatch({ type: 'SET_WEIGHT_BUTTONS', on: e.target.checked })}
+        />
+        Vægtknapper (− / +) ved vægtfeltet i træningen
       </label>
       <label className="field">
         Pausetimer efter hvert sæt (sekunder, 0 = slået fra)
@@ -236,7 +254,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
         <button
           className="btn-secondary"
           onClick={() => {
-            download(`loeft-backup-${stamp}.json`, JSON.stringify(state), 'application/json');
+            downloadBackup(state);
             dispatch({ type: 'BACKUP_TAKEN', now: Date.now() });
           }}
         >
@@ -247,6 +265,10 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
             Eksportér kropsmål (CSV)
           </button>
         )}
+        <button className="btn-secondary" onClick={() => setTypoCheck(true)}>
+          Tjek for tastefejl
+        </button>
+        {typoCheck && <TypoCheckSheet onClose={() => setTypoCheck(false)} />}
         <button className="btn-secondary" onClick={() => fileRef.current?.click()}>
           Gendan backup
         </button>
@@ -259,18 +281,32 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
             const f = e.target.files?.[0];
             if (!f) return;
             const text = await f.text();
-            const next = loadState(text);
-            if (text && next.history.length === 0 && !text.includes('"version":1')) {
-              setMsg('Filen kunne ikke læses.');
+            e.target.value = '';
+            const check = checkBackup(text);
+            if (!check.ok) {
+              setPendingRestore(null);
+              setMsg(check.message);
               return;
             }
-            dispatch({ type: 'IMPORT_STATE', state: restoredState(next, Date.now()) });
-            setMsg(
-              `Gendannet ${next.history.length} træninger` +
-                (next.bodyLog.length ? ` og ${next.bodyLog.length} kropsmål.` : '.'),
-            );
+            setMsg('');
+            if (restoreNeedsConfirm(state)) setPendingRestore(check.state);
+            else restore(check.state);
           }}
         />
+        {pendingRestore && (
+          <section className="card unreadable-card" aria-label="Gendan backup?">
+            <h2>Gendan backup?</h2>
+            <p className="muted">{restoreConfirmText(state, pendingRestore)}</p>
+            <div className="backup-actions">
+              <button className="btn-primary" onClick={() => restore(pendingRestore)}>
+                Gendan
+              </button>
+              <button className="btn-secondary" onClick={() => setPendingRestore(null)}>
+                Annullér
+              </button>
+            </div>
+          </section>
+        )}
         <ConfirmButton onConfirm={() => dispatch({ type: 'IMPORT_STATE', state: initialState() })}>
           Slet alle data
         </ConfirmButton>
@@ -411,17 +447,25 @@ function BarSetting() {
 
 function StreakCard() {
   const { state } = useStore();
-  const { weeks, thisWeek } = weekStreak(state, state.weeklyGoal, Date.now());
+  const now = Date.now();
+  const { weeks, thisWeek, breakWeeks } = weekStreak(state, state.weeklyGoal, now);
   const goal = state.weeklyGoal;
+  const pause = thisWeek < goal ? currentBreakWeek(state, now) : null;
+  const note = breakWeeksNote(breakWeeks);
   return (
     <section className="card streak" aria-label="Stime">
       <strong className="streak-weeks">
         🔥 {weeks === 1 ? '1 uge' : `${weeks} uger`} i træk
       </strong>
-      <span className="muted">
-        {Math.min(thisWeek, goal)} af {goal} {goal === 1 ? 'træning' : 'træninger'} denne uge
-        {thisWeek >= goal ? ' ✓' : ''}
-      </span>
+      {note && <span className="muted streak-breaks">{note}</span>}
+      {pause ? (
+        <span className="muted">Pauseuge {BREAK_INFO[pause.kind].icon}</span>
+      ) : (
+        <span className="muted">
+          {Math.min(thisWeek, goal)} af {goal} {goal === 1 ? 'træning' : 'træninger'} denne uge
+          {thisWeek >= goal ? ' ✓' : ''}
+        </span>
+      )}
       <span className="streak-dots" aria-hidden>
         {Array.from({ length: goal }, (_, i) => (
           <span key={i} className={i < thisWeek ? 'on' : ''} />

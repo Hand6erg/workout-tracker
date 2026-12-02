@@ -5,6 +5,7 @@ import { useStore, useUnit } from '../lib/store';
 import { formatRest } from '../components/RestPicker';
 import { FinisherList } from '../components/IntervalTimer';
 import { FeelingPicker } from '../components/FeelingPicker';
+import { CopyWorkoutTextButton } from '../components/CopyTextButton';
 
 /** Opsummering lige efter "Afslut" (#143) */
 export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void; onOpenMilestones: () => void }) {
@@ -162,6 +163,7 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
       >
         <span aria-hidden>📤</span> Del
       </button>
+      <CopyWorkoutTextButton workoutId={s.workoutId} />
       <button className="btn-primary wide" onClick={onClose}>
         Luk
       </button>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { exerciseKind, formatWeight, fromDisplay, weightInputText, platesText, isBodyweight, num, percentTable, tableOneRM } from '../lib/logic';
+import { exerciseKind, formatWeight, fromDisplay, weightInputText, platesText, isBodyweight, num, percentTable, tableOneRM, usesPlates, weightStep } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 
 /**
@@ -16,6 +16,8 @@ export function PercentTable({ exerciseId }: { exerciseId: string }) {
   if (!ex || exerciseKind(state, exerciseId) !== 'reps' || isBodyweight(state, exerciseId)) return null;
   const rows = percentTable(state, exerciseId, unit);
   const base = tableOneRM(state, exerciseId);
+  // Ikke-stangøvelser (#438) rundes til vægtspringet, så skiver pr. side giver ingen mening
+  const plates = unit !== 'kg' || usesPlates(state, exerciseId);
 
   const onTested = (v: string) => {
     setTested(v);
@@ -53,6 +55,7 @@ export function PercentTable({ exerciseId }: { exerciseId: string }) {
             <>
               <p className="muted pct-base">
                 Bygger på: {base.source === 'tested' ? 'testet 1RM' : 'estimeret 1RM'} ({formatWeight(base.oneRM, unit)})
+                {!plates && <> · afrundet til {String(weightStep(state, exerciseId)).replace('.', ',')} kg</>}
               </p>
               <ul className="pct-list">
                 {rows.map((r) => {
@@ -68,7 +71,7 @@ export function PercentTable({ exerciseId }: { exerciseId: string }) {
                         <span className="pct-pct">{r.pct} %</span>
                         <strong>{formatWeight(r.weight, unit)}</strong>
                       </button>
-                      {on && <p className="pct-plates">{platesText(r.weight, state, unit)}</p>}
+                      {on && plates && <p className="pct-plates">{platesText(r.weight, state, unit)}</p>}
                     </li>
                   );
                 })}
