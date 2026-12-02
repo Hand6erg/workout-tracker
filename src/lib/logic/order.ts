@@ -134,6 +134,8 @@ export type WorkoutChange =
   | { type: 'FILL_BACK_OFF'; weId: string }
   | { type: 'RENAME_WORKOUT'; name: string }
   | { type: 'SET_EXERCISE_NOTE'; weId: string; note: string }
+  /** Variant af en øvelse i træningen (#479); tom tekst = ingen variant */
+  | { type: 'SET_EXERCISE_VARIATION'; weId: string; variation: string }
   | { type: 'SET_WORKOUT_NOTE'; note: string }
   | { type: 'ADD_EXERCISES'; exerciseIds: string[] }
   | { type: 'REMOVE_EXERCISE'; weId: string }
@@ -169,6 +171,7 @@ export type WorkoutChange =
 export const WORKOUT_CHANGES = new Set<string>([
   'RENAME_WORKOUT',
   'SET_EXERCISE_NOTE',
+  'SET_EXERCISE_VARIATION',
   'SET_WORKOUT_NOTE',
   'ADD_EXERCISES',
   'REMOVE_EXERCISE',
