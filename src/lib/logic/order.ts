@@ -130,6 +130,8 @@ export function templateOrderFromWorkout(state: AppState, workout: Workout): str
 export type WorkoutChange =
   | { type: 'CONFIRM_SET'; weId: string; setId: string; workoutId?: string }
   | { type: 'BUMP_WEIGHT'; weId: string; setId: string; dir: 1 | -1 }
+  /** Back-off (#466): udfyld de tomme sæt efter topsættet med topvægten − øvelsens procent */
+  | { type: 'FILL_BACK_OFF'; weId: string }
   | { type: 'RENAME_WORKOUT'; name: string }
   | { type: 'SET_EXERCISE_NOTE'; weId: string; note: string }
   | { type: 'SET_WORKOUT_NOTE'; note: string }
@@ -180,6 +182,7 @@ export const WORKOUT_CHANGES = new Set<string>([
   'REMOVE_SET',
   'UPDATE_SET',
   'BUMP_WEIGHT',
+  'FILL_BACK_OFF',
   'CONFIRM_SET',
   'TOGGLE_SET',
   'START_SET_TIMER',

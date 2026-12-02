@@ -52,8 +52,6 @@ export type Action =
   | { type: 'SET_EXERCISE_REST'; exerciseId: string; seconds?: number }
   /** Eget vægtspring for en øvelse (#437). `step` mangler = tilbage til forslaget; ugyldige værdier ignoreres */
   | { type: 'SET_WEIGHT_STEP'; exerciseId: string; step?: number }
-  /** Back-off (#465): udfyld de tomme sæt efter topsættet med topvægten − øvelsens procent */
-  | { type: 'FILL_BACK_OFF'; weId: string }
   /** Back-off-procent pr. øvelse (#465), 5–30 i spring af 5. Uden pct = tilbage til 10 % */
   | { type: 'SET_BACK_OFF_PCT'; exerciseId: string; pct?: number }
   /** Gem/ryd en testet 1RM for en øvelse (#250). `weight` mangler eller ≤ 0 = ryd */
