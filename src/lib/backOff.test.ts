@@ -102,3 +102,61 @@ describe('back-off-sæt (#465)', () => {
     expect(backOffPct(loadState(JSON.stringify(good))!, 'squat')).toBe(20);
   });
 });
+
+describe('"1 topsæt + back-off" i skabeloner (#467)', () => {
+  const tplIdx = (s: AppState) => s.templates.findIndex((t) => t.id === 'tpl-legs');
+
+  it('flaget gemmes på skabelonøvelsen, kopieres ind i nye træninger og fylder resten automatisk', () => {
+    let s = reducer(initialState(), { type: 'SET_TEMPLATE_BACK_OFF', templateId: 'tpl-legs', index: 0, on: true });
+    expect(s.templates[tplIdx(s)].exercises[0].backOff).toBe(true);
+    expect(s.templates[tplIdx(s)].exercises[1].backOff).toBeUndefined();
+    s = reducer(s, { type: 'START_WORKOUT', templateId: 'tpl-legs', now: T0 });
+    const [squat, rdl] = s.active!.exercises;
+    expect(squat.backOff).toBe(true);
+    expect(rdl.backOff).toBeUndefined();
+    s = fillSet(s, squat.id, 0, '100', '5', true);
+    expect(sets(s)).toEqual([
+      ['100', '5', true],
+      ['90', '5', false],
+      ['90', '5', false],
+    ]);
+  });
+
+  it('uden flag fyldes intet automatisk, og at slå det fra fjerner feltet', () => {
+    let s = reducer(initialState(), { type: 'SET_TEMPLATE_BACK_OFF', templateId: 'tpl-legs', index: 0, on: true });
+    s = reducer(s, { type: 'SET_TEMPLATE_BACK_OFF', templateId: 'tpl-legs', index: 0, on: false });
+    expect('backOff' in s.templates[tplIdx(s)].exercises[0]).toBe(false);
+    s = reducer(s, { type: 'START_WORKOUT', templateId: 'tpl-legs', now: T0 });
+    s = fillSet(s, s.active!.exercises[0].id, 0, '100', '5', true);
+    expect(sets(s)[1]).toEqual(['', '', false]);
+  });
+
+  it('kun topsættet udløser udfyldningen – senere sæt og indtastede vægte røres ikke', () => {
+    let s = reducer(initialState(), { type: 'SET_TEMPLATE_BACK_OFF', templateId: 'tpl-legs', index: 0, on: true });
+    s = reducer(s, { type: 'START_WORKOUT', templateId: 'tpl-legs', now: T0 });
+    const weId = s.active!.exercises[0].id;
+    s = fillSet(s, weId, 1, '95', '5', false);
+    s = fillSet(s, weId, 0, '100', '5', true);
+    expect(sets(s)).toEqual([
+      ['100', '5', true],
+      ['95', '5', false],
+      ['90', '5', false],
+    ]);
+  });
+
+  it('gamle skabeloner uden flaget indlæses uændret', () => {
+    const base = initialState();
+    const loaded = loadState(JSON.stringify({ ...base, templates: base.templates }));
+    expect(loaded.templates).toEqual(base.templates);
+    expect(loaded.templates.every((t) => t.exercises.every((e) => !('backOff' in e)))).toBe(true);
+  });
+
+  it('flaget følger med, når en træning gemmes som skabelon', () => {
+    let s = reducer(initialState(), { type: 'SET_TEMPLATE_BACK_OFF', templateId: 'tpl-legs', index: 0, on: true });
+    s = reducer(s, { type: 'START_WORKOUT', templateId: 'tpl-legs', now: T0 });
+    s = fillSet(s, s.active!.exercises[0].id, 0, '100', '5', true);
+    s = reducer(s, { type: 'FINISH_WORKOUT', now: T0 + 3600_000 });
+    s = reducer(s, { type: 'SAVE_TEMPLATE_FROM_WORKOUT', workoutId: s.history[0].id, name: 'Kopi' });
+    expect(s.templates.at(-1)!.exercises[0].backOff).toBe(true);
+  });
+});

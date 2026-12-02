@@ -50,3 +50,30 @@ test('"Back-off −10 %" fylder de tomme sæt fra topsættet, og procenten huske
   await expect(card(page, 'Militærpres').getByRole('button', { name: 'Back-off −15 %' })).toBeVisible();
   await expect(card(page, 'Militærpres').getByLabel('Back-off-procent for Militærpres')).toHaveValue('15');
 });
+
+test('"1 topsæt + back-off" i en skabelon fylder sættene automatisk, når topsættet krydses af (#467)', async ({ page }) => {
+  const legs = page.getByRole('article', { name: 'Skabelon Ben' });
+  await legs.getByRole('button', { name: 'Rediger reps i Ben' }).click();
+  await page.getByLabel('1 topsæt + back-off for Squat').check();
+  await page.screenshot({ path: 'test-results/back-off-template-sheet.png' });
+  await page.getByRole('button', { name: 'Gem' }).click();
+  await expect(legs).toContainText('Squat 3 sæt (topsæt + back-off)');
+
+  await legs.getByRole('button', { name: 'Start Ben' }).click();
+  await setRow(page, 'Squat', 1, '100', '5');
+  const squat = card(page, 'Squat');
+  await expect(squat.getByLabel('Vægt sæt 2')).toHaveValue('90');
+  await expect(squat.getByLabel('Reps sæt 2')).toHaveValue('5');
+  await expect(squat.getByLabel('Vægt sæt 3')).toHaveValue('90');
+  await expect(squat.getByLabel('Reps sæt 3')).toHaveValue('5');
+  await expect(squat.getByRole('status').filter({ hasText: 'Back-off udfyldt' })).toHaveText('Back-off udfyldt: 90 kg × 5');
+  await expect(squat.getByRole('button', { name: /Back-off/ })).toHaveCount(0);
+  await squat.getByLabel('Vægt sæt 3').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/back-off-template.png' });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  // Øvelser uden flaget fyldes ikke automatisk
+  await setRow(page, 'Rumænsk dødløft', 1, '80', '8');
+  await expect(card(page, 'Rumænsk dødløft').getByLabel('Vægt sæt 2')).toHaveValue('');
+});

@@ -98,6 +98,8 @@ export type Action =
   | { type: 'SAVE_TEMPLATE_FROM_WORKOUT'; workoutId: string; name: string }
   | { type: 'DELETE_TEMPLATE'; templateId: string }
   | { type: 'SET_TEMPLATE_REPS'; templateId: string; index: number; min: number | null; max: number | null }
+  /** "1 topsæt + back-off" på en øvelse i en skabelon (#467) */
+  | { type: 'SET_TEMPLATE_BACK_OFF'; templateId: string; index: number; on: boolean }
   | { type: 'SWAP_IN_TEMPLATE'; templateId: string; fromExerciseId: string; toExerciseId: string }
   /** Ny rækkefølge for skabelonens øvelser (#375): alle øvelsernes exerciseId i den nye rækkefølge */
   | { type: 'REORDER_TEMPLATE'; templateId: string; exerciseIds: string[] }
@@ -130,6 +132,11 @@ export function repRangeOf(e: { repMin?: number; repMax?: number }): { repMin?: 
   return validRepRange(e.repMin, e.repMax) ? { repMin: e.repMin, repMax: e.repMax } : {};
 }
 
+/** Back-off-flaget (#467) som felt til at sprede ind i en øvelse – tomt objekt uden flag */
+export function backOffFlagOf(e: { backOff?: boolean }): { backOff?: true } {
+  return e.backOff === true ? { backOff: true } : {};
+}
+
 /** "8–12" (eller "10", hvis min = max). null uden interval. */
 export function formatRepRange(e: { repMin?: number; repMax?: number }): string | null {
   if (!validRepRange(e.repMin, e.repMax)) return null;
@@ -140,7 +147,8 @@ export function formatRepRange(e: { repMin?: number; repMax?: number }): string 
 export function formatTemplateLine(exercise: Pick<Exercise, 'name'> | undefined, te: TemplateExercise): string {
   const name = exercise?.name ?? '?';
   const range = formatRepRange(te);
-  return range ? `${name} ${te.sets} × ${range}` : `${name} ${te.sets} sæt`;
+  const line = range ? `${name} ${te.sets} × ${range}` : `${name} ${te.sets} sæt`;
+  return te.backOff === true ? `${line} (topsæt + back-off)` : line;
 }
 
 function emptySet(): SetEntry {
@@ -280,7 +288,7 @@ export function reducer(state: AppState, action: Action): AppState {
         startedAt: action.now,
         ...(tpl ? { templateId: tpl.id } : {}),
         exercises: tpl
-          ? withFreshSupersetIds(tpl.exercises, (e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e) }))
+          ? withFreshSupersetIds(tpl.exercises, (e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e), ...backOffFlagOf(e) }))
           : (action.exerciseIds ?? []).filter((id) => state.exercises.some((e) => e.id === id)).map((id) => newWorkoutExercise(id)),
       };
       return { ...state, active, rest: null, lastFinishedId: null };
@@ -298,6 +306,7 @@ export function reducer(state: AppState, action: Action): AppState {
         exercises: withFreshSupersetIds(src.exercises, (e) => ({
           ...newWorkoutExercise(e.exerciseId, e.sets.filter((x) => !x.warmup).length),
           ...repRangeOf(e),
+          ...backOffFlagOf(e),
         })),
       };
       return { ...state, active, rest: null, lastFinishedId: null };
@@ -607,6 +616,10 @@ export function reducer(state: AppState, action: Action): AppState {
           }),
         })),
       );
+      // "1 topsæt + back-off" fra skabelonen (#467): når topsættet krydses af, udfyldes resten automatisk
+      if (nowDone && we.backOff && !set.warmup && backOffFill(next, we.id)?.topIdx === idx) {
+        next = reducer(next, { type: 'FILL_BACK_OFF', weId: we.id });
+      }
       const seconds = nowDone ? restAfterSet(state, next.active!, we, !!set.warmup) : 0;
       const startRest = seconds > 0 && (set.warmup || roundComplete(next.active!, we, workIdxOf(we, idx)));
       return {
@@ -957,6 +970,7 @@ export function reducer(state: AppState, action: Action): AppState {
             sets: e.sets.filter((x) => !x.warmup).length,
             ...(e.supersetId ? { supersetId: e.supersetId } : {}),
             ...repRangeOf(e),
+            ...backOffFlagOf(e),
           })),
         ),
       };
@@ -1004,6 +1018,15 @@ export function reducer(state: AppState, action: Action): AppState {
         if (cur.repMin === action.min && cur.repMax === action.max) return state;
         next = { ...cur, repMin: action.min!, repMax: action.max! };
       }
+      const exercises = tpl.exercises.map((e, k) => (k === action.index ? next : e));
+      return { ...state, templates: state.templates.map((t) => (t === tpl ? { ...t, exercises } : t)) };
+    }
+    case 'SET_TEMPLATE_BACK_OFF': {
+      const tpl = state.templates.find((t) => t.id === action.templateId);
+      const cur = tpl?.exercises[action.index];
+      if (!tpl || !cur || (cur.backOff === true) === action.on) return state;
+      const { backOff: _old, ...rest } = cur;
+      const next: TemplateExercise = action.on ? { ...rest, backOff: true } : rest;
       const exercises = tpl.exercises.map((e, k) => (k === action.index ? next : e));
       return { ...state, templates: state.templates.map((t) => (t === tpl ? { ...t, exercises } : t)) };
     }
