@@ -303,6 +303,8 @@ export interface AppState {
   backupSnoozeUntil: number | null;
   /** "Nej tak" til kortet "Kom i gang med et færdigt program" (#425). Kun på denne enhed. */
   starterCardDismissed: boolean;
+  /** Import fra anden app (#473): navn i den importerede fil → Løfts øvelses-id. Huskes til næste import. Tom i gamle data. */
+  importMatches: Record<string, string>;
   /** Hvornår indstillingerne sidst blev ændret (0 = aldrig). Den nyeste ændring vinder ved fletning. */
   settingsAt: number;
   /** Slettede træninger, skabeloner, øvelser og kropsmål: id → tidspunkt. Så de forbliver slettede på alle enheder. */

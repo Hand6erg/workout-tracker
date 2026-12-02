@@ -161,6 +161,10 @@ export function mergeStates(local: AppState, remote: AppState): AppState {
     ...settings,
     favorites,
     droppedExercises: ((settings as Partial<AppState>).droppedExercises ?? local.droppedExercises ?? []).filter((id) => !(id in deleted)),
+    // Huskede importnavne (#473) samles fra begge enheder; den lokale vinder ved samme navn
+    importMatches: Object.fromEntries(
+      Object.entries({ ...(remote.importMatches ?? {}), ...(local.importMatches ?? {}) }).filter(([, id]) => !(id in deleted)),
+    ),
     deleted,
     exercises: mergeById(local.exercises, remote.exercises ?? [], deleted),
     templates: mergeById(local.templates, remote.templates ?? [], deleted),

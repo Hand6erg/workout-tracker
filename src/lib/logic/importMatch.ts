@@ -1,0 +1,243 @@
+// Import from another app 2/4 (#473): match imported exercise names to Løft's exercises
+// and add imported workouts to History without duplicates.
+
+import type { AppState, Equipment, Exercise, ExerciseKind, Muscle, Workout } from '../types';
+import type { ImportedWorkout } from './importCsv';
+import { importHash } from './importCsv';
+
+/** Navn → sammenligningsnøgle: små bogstaver, kun bogstaver/tal, ét mellemrum */
+export function importNameKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9æøå]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Almindelige engelske navne fra andre apps → indbyggede øvelser (nøgler som `importNameKey`).
+ * Navne med udstyr i parentes står med deres udstyr, så "Bench Press (Dumbbell)" ikke bliver til stang-bænkpres.
+ */
+const ENGLISH_NAMES: Record<string, string> = {
+  'bench press': 'bench',
+  'bench press barbell': 'bench',
+  'barbell bench press': 'bench',
+  'flat bench press': 'bench',
+  'incline bench press dumbbell': 'incline-db',
+  'incline dumbbell press': 'incline-db',
+  'incline dumbbell bench press': 'incline-db',
+  dips: 'dips',
+  dip: 'dips',
+  'chest dip': 'dips',
+  'triceps dip': 'dips',
+  'cable fly': 'cable-fly',
+  'cable flyes': 'cable-fly',
+  'cable crossover': 'cable-fly',
+  'chest fly cable': 'cable-fly',
+  deadlift: 'deadlift',
+  'deadlift barbell': 'deadlift',
+  'barbell deadlift': 'deadlift',
+  'conventional deadlift': 'deadlift',
+  'pull up': 'pullup',
+  'pull ups': 'pullup',
+  pullup: 'pullup',
+  pullups: 'pullup',
+  'chin up': 'pullup',
+  'bent over row barbell': 'row',
+  'bent over row': 'row',
+  'barbell row': 'row',
+  'row barbell': 'row',
+  'lat pulldown': 'lat-pulldown',
+  'lat pulldown cable': 'lat-pulldown',
+  'lat pull down': 'lat-pulldown',
+  'face pull': 'face-pull',
+  'face pull cable': 'face-pull',
+  squat: 'squat',
+  'squat barbell': 'squat',
+  'back squat': 'squat',
+  'barbell squat': 'squat',
+  'back squat barbell': 'squat',
+  'romanian deadlift': 'rdl',
+  'romanian deadlift barbell': 'rdl',
+  rdl: 'rdl',
+  'leg press': 'leg-press',
+  'leg press machine': 'leg-press',
+  lunge: 'lunge',
+  lunges: 'lunge',
+  'lunge dumbbell': 'lunge',
+  'walking lunge': 'lunge',
+  'leg curl': 'leg-curl',
+  'lying leg curl machine': 'leg-curl',
+  'seated leg curl machine': 'leg-curl',
+  'leg curl machine': 'leg-curl',
+  'leg extension': 'leg-ext',
+  'leg extension machine': 'leg-ext',
+  'calf raise': 'calf',
+  'standing calf raise': 'calf',
+  'standing calf raise machine': 'calf',
+  'calf raise machine': 'calf',
+  'overhead press': 'ohp',
+  'overhead press barbell': 'ohp',
+  'military press': 'ohp',
+  'shoulder press barbell': 'ohp',
+  'strict press': 'ohp',
+  'lateral raise': 'lateral',
+  'lateral raise dumbbell': 'lateral',
+  'side lateral raise': 'lateral',
+  'bicep curl': 'curl',
+  'biceps curl': 'curl',
+  'bicep curl barbell': 'curl',
+  'bicep curl dumbbell': 'curl',
+  'curl barbell': 'curl',
+  'hammer curl': 'hammer',
+  'hammer curl dumbbell': 'hammer',
+  'triceps pushdown': 'pushdown',
+  'tricep pushdown': 'pushdown',
+  'triceps pushdown cable': 'pushdown',
+  'tricep pushdown cable': 'pushdown',
+  'skullcrusher': 'skullcrusher',
+  'skullcrusher barbell': 'skullcrusher',
+  'skull crusher': 'skullcrusher',
+  'lying triceps extension barbell': 'skullcrusher',
+  plank: 'plank',
+  'dead hang': 'dead-hang',
+  rowing: 'rower',
+  'rowing machine': 'rower',
+  rower: 'rower',
+  'cable crunch': 'crunch',
+};
+
+/**
+ * Løfts øvelse til et importeret navn (#473): huskede valg først, så samme navn (fx "Bænkpres"),
+ * så kendte engelske navne. null = ukendt.
+ */
+export function matchImportExercise(state: Pick<AppState, 'exercises'> & Partial<Pick<AppState, 'importMatches'>>, name: string): string | null {
+  const ids = new Set(state.exercises.map((e) => e.id));
+  const remembered = state.importMatches?.[name];
+  if (remembered && ids.has(remembered)) return remembered;
+  const key = importNameKey(name);
+  if (!key) return null;
+  const same = state.exercises.find((e) => importNameKey(e.name) === key);
+  if (same) return same.id;
+  const known = ENGLISH_NAMES[key];
+  return known && ids.has(known) ? known : null;
+}
+
+/** Id til en øvelse, der oprettes fra et importeret navn – det samme hver gang */
+export function importExerciseId(name: string): string {
+  return `import-ex-${importHash(importNameKey(name) || name)}`;
+}
+
+/** Gæt øvelsens type ud fra de importerede sæt: vægt/reps → reps, ellers distance eller tid */
+export function guessImportKind(workouts: ImportedWorkout[], name: string): ExerciseKind {
+  const sets = workouts.flatMap((w) => w.exercises.filter((e) => e.name === name).flatMap((e) => e.sets));
+  if (sets.some((s) => s.weight || s.reps)) return 'reps';
+  if (sets.some((s) => s.meters)) return 'distance';
+  if (sets.some((s) => s.seconds)) return 'time';
+  return 'reps';
+}
+
+const EQUIPMENT_WORDS: [RegExp, Equipment][] = [
+  [/\b(barbell|ez bar|trap bar|smith)\b/, 'Stang'],
+  [/\b(dumbbells?|kettlebell)\b/, 'Håndvægt'],
+  [/\b(cable|band)\b/, 'Kabel'],
+  [/\b(machine|plate loaded)\b/, 'Maskine'],
+  [/\b(bodyweight|assisted|weighted)\b/, 'Kropsvægt'],
+];
+
+const MUSCLE_WORDS: [RegExp, Muscle][] = [
+  [/\b(leg|legs|squat|lunges?|calf|calves|hip|glute|glutes|step up|run|running|bike|cycling|walk|walking|hamstring|quad)/, 'Ben'],
+  [/\b(crunch|plank|ab|abs|sit up|core|leg raise|russian twist)/, 'Mave'],
+  [/\b(curl|bicep|biceps|tricep|triceps|skull|pushdown|kickback)/, 'Arme'],
+  [/\b(shoulder|overhead|military|lateral|delt|arnold|shrug|upright)/, 'Skuldre'],
+  [/\b(bench|chest|fly|flye|flyes|push up|pec|dip)/, 'Bryst'],
+  [/\b(row|pull|pulldown|chin|lat|deadlift|back|hyperextension)/, 'Ryg'],
+];
+
+/** Gæt muskelgruppe og udstyr for en ny øvelse ud fra det engelske navn. Kan rettes bagefter på øvelsessiden. */
+export function guessImportExercise(name: string): { muscle: Muscle; equipment: Equipment } {
+  const key = importNameKey(name);
+  const equipment = EQUIPMENT_WORDS.find(([re]) => re.test(key))?.[1] ?? 'Maskine';
+  const muscle = MUSCLE_WORDS.find(([re]) => re.test(key))?.[1] ?? 'Ben';
+  return { muscle, equipment };
+}
+
+/** Rens huskede navnevalg fra gemte data (#473): kun tekst → kendt øvelses-id. Mangler i gamle data. */
+export function cleanImportMatches(v: unknown, ids: Set<string>): Record<string, string> {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const out: Record<string, string> = {};
+  for (const [name, id] of Object.entries(v as Record<string, unknown>)) {
+    if (name && typeof id === 'string' && ids.has(id)) out[name] = id;
+  }
+  return out;
+}
+
+/** Valg for et importeret navn: en eksisterende øvelses id eller "create" (opret som egen øvelse) */
+export type ImportChoice = string;
+export const IMPORT_CREATE = 'create';
+
+/**
+ * Tilføj importerede træninger (#473). Navne uden valg matches automatisk; ukendte navne (eller "create")
+ * bliver egne øvelser én gang. Træninger, der allerede ligger i Historik, springes over.
+ */
+export function importWorkouts(state: AppState, workouts: ImportedWorkout[], choices: Record<string, ImportChoice> = {}): AppState {
+  const historyIds = new Set(state.history.map((w) => w.id));
+  const fresh = workouts.filter((w) => !historyIds.has(w.id));
+  if (!fresh.length) return state;
+
+  const exercises: Exercise[] = [...state.exercises];
+  const ids = new Set(exercises.map((e) => e.id));
+  const matches: Record<string, string> = { ...(state.importMatches ?? {}) };
+  const resolved = new Map<string, string>();
+  const created: string[] = [];
+  const resolve = (name: string): string => {
+    const hit = resolved.get(name);
+    if (hit) return hit;
+    const choice = choices[name];
+    let id = choice && choice !== IMPORT_CREATE && ids.has(choice) ? choice : choice === IMPORT_CREATE ? null : matchImportExercise({ exercises, importMatches: matches }, name);
+    if (!id) {
+      id = importExerciseId(name);
+      if (!ids.has(id)) {
+        const kind = guessImportKind(workouts, name);
+        exercises.push({
+          id,
+          name: name.trim(),
+          ...guessImportExercise(name),
+          custom: true,
+          ...(kind !== 'reps' ? { kind } : {}),
+        });
+        ids.add(id);
+        created.push(id);
+      }
+    }
+    resolved.set(name, id);
+    matches[name] = id;
+    return id;
+  };
+
+  const added: Workout[] = fresh.map((w) => ({
+    id: w.id,
+    name: w.name,
+    startedAt: w.startedAt,
+    finishedAt: w.finishedAt ?? w.startedAt,
+    exercises: w.exercises.map((e, i) => ({ id: `${w.id}-e${i}`, exerciseId: resolve(e.name), sets: e.sets.map((s) => ({ ...s })) })),
+    ...(w.note ? { note: w.note } : {}),
+  }));
+
+  // En træning eller øvelse, der før blev slettet og nu importeres igen, skal ikke slettes igen ved synkronisering
+  const deleted = { ...state.deleted };
+  let undeleted = false;
+  for (const id of [...added.map((w) => w.id), ...created]) {
+    if (id in deleted) {
+      delete deleted[id];
+      undeleted = true;
+    }
+  }
+
+  return {
+    ...state,
+    exercises,
+    importMatches: matches,
+    history: [...state.history, ...added].sort((a, b) => b.startedAt - a.startedAt),
+    ...(undeleted ? { deleted } : {}),
+  };
+}

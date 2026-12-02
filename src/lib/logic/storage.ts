@@ -11,6 +11,7 @@ import { INTERVAL_DEFAULTS, cleanIntervalConfig, finisherLabel } from './interva
 import { cleanStallDismissed } from './repMax';
 import { cleanTargetWeight } from './bodyTrend';
 import { cleanDroppedExercises, cleanForgottenSnoozed } from './forgotten';
+import { cleanImportMatches } from './importMatch';
 
 /* ---------- Gem/indlæs ---------- */
 
@@ -101,6 +102,8 @@ function readState(raw: string | null): AppState | null {
       favorites: Array.isArray(parsed.favorites) ? [...new Set(parsed.favorites)].filter((id) => ids.has(id)) : [],
       // Droppede øvelser fra før #450 findes ikke; ukendte øvelser fjernes
       droppedExercises: cleanDroppedExercises(parsed.droppedExercises, ids),
+      // Huskede importnavne fra før #473 findes ikke
+      importMatches: cleanImportMatches(parsed.importMatches, ids),
       // Skjulte "ikke lavet længe"-påmindelser fra før #452 findes ikke
       forgottenSnoozed: cleanForgottenSnoozed(parsed.forgottenSnoozed, ids),
       // Kropsvægt-indstillingen fra før #206 findes ikke
