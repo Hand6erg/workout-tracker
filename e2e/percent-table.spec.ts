@@ -104,7 +104,7 @@ test('en backup med testet 1RM kan gendannes (#252)', async ({ page }) => {
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
-  await page.locator('input[type="file"]').setInputFiles(file!);
+  await page.locator('input[type="file"][accept="application/json"]').setInputFiles(file!);
   await expect(page.getByRole('status')).toContainText('Gendannet 1 træninger');
 
   detail = await openBench(page);

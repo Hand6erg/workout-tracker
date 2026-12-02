@@ -241,3 +241,47 @@ export function importWorkouts(state: AppState, workouts: ImportedWorkout[], cho
     ...(undeleted ? { deleted } : {}),
   };
 }
+
+export interface ImportPreview {
+  /** Nye træninger, der vil blive tilføjet */
+  workouts: number;
+  /** Sæt i de nye træninger */
+  sets: number;
+  /** Træninger i filen, der allerede ligger i Historik */
+  already: number;
+  /** Første og sidste dato i hele filen (null = ingen træninger) */
+  from: number | null;
+  to: number | null;
+  /** Øvelsesnavne i de nye træninger, der matcher en Løft-øvelse */
+  matched: number;
+  /** Øvelsesnavne, der bliver oprettet som egne øvelser */
+  created: number;
+}
+
+/** Forhåndsvisning af en import (#474): hvad der er nyt, og hvordan øvelsesnavnene bliver matchet */
+export function importPreview(state: AppState, workouts: ImportedWorkout[]): ImportPreview {
+  const historyIds = new Set(state.history.map((w) => w.id));
+  const fresh = workouts.filter((w) => !historyIds.has(w.id));
+  const names = [...new Set(fresh.flatMap((w) => w.exercises.map((e) => e.name)))];
+  const matched = names.filter((n) => matchImportExercise(state, n) !== null || state.exercises.some((e) => e.id === importExerciseId(n))).length;
+  const times = workouts.map((w) => w.startedAt);
+  return {
+    workouts: fresh.length,
+    sets: fresh.reduce((a, w) => a + w.exercises.reduce((b, e) => b + e.sets.length, 0), 0),
+    already: workouts.length - fresh.length,
+    from: times.length ? Math.min(...times) : null,
+    to: times.length ? Math.max(...times) : null,
+    matched,
+    created: names.length - matched,
+  };
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const shortDate = (ms: number) => new Date(ms).toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** "12 træninger · 340 sæt · fra 3. jan. 2025 til 20. nov. 2026" (#474) */
+export function importPreviewText(p: ImportPreview): string {
+  const parts = [plural(p.workouts, 'træning', 'træninger'), plural(p.sets, 'sæt', 'sæt')];
+  if (p.from !== null && p.to !== null) parts.push(p.from === p.to || shortDate(p.from) === shortDate(p.to) ? shortDate(p.from) : `fra ${shortDate(p.from)} til ${shortDate(p.to)}`);
+  return parts.join(' · ');
+}

@@ -300,7 +300,7 @@ test('kropsmål kommer med i backup og gendannelse (#31)', async ({ page }) => {
   await page.getByRole('button', { name: 'Tryk igen for at bekræfte' }).click();
   await expect(body).toContainText('Ingen målinger endnu.');
 
-  await page.locator('input[type="file"]').setInputFiles(backup!);
+  await page.locator('input[type="file"][accept="application/json"]').setInputFiles(backup!);
   await expect(page.getByRole('status').filter({ hasText: 'Gendannet' })).toHaveText('Gendannet 0 træninger og 1 kropsmål.');
   await expect(body.getByRole('list', { name: 'Målinger' })).toContainText('81 kg');
 });
