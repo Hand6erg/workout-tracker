@@ -104,3 +104,29 @@ export function targetWeightEta(state: Pick<AppState, 'bodyLog' | 'targetWeight'
 export function fastChangeWarning(trend: Pick<BodyWeightTrend, 'ratePerWeek' | 'current'>): boolean {
   return trend.ratePerWeek !== null && trend.current !== null && Math.abs(trend.ratePerWeek) > 0.01 * trend.current;
 }
+
+const MONTHS = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
+
+/** Et dansk "ca. midt i marts" for en dato; året tilføjes, hvis det ikke er i år (#460) */
+export function roughMonthText(date: number, now: number): string {
+  const d = new Date(date);
+  const day = d.getDate();
+  const part = day <= 10 ? 'i starten af' : day <= 20 ? 'midt i' : 'i slutningen af';
+  const year = d.getFullYear() !== new Date(now).getFullYear() ? ` ${d.getFullYear()}` : '';
+  return `ca. ${part} ${MONTHS[d.getMonth()]}${year}`;
+}
+
+/** Linjen om målvægten i Kropsmål (#460). `left` vises med `formatLeft` (fx "3,6 kg"). */
+export function targetWeightText(eta: TargetEta, ratePerWeek: number | null, now: number, formatLeft: (kg: number) => string): string {
+  if (eta.direction === 'reached') return 'Du har nået din målvægt 🎉';
+  const left = `${formatLeft(eta.left)} til målet`;
+  if (eta.eta !== null) return `${left} · ${roughMonthText(eta.eta, now)} i dette tempo`;
+  const away = ratePerWeek !== null && ratePerWeek !== 0 && (eta.direction === 'down') === ratePerWeek > 0;
+  return away ? `${left} · Du bevæger dig væk fra målet` : left;
+}
+
+/** Rolig tekst, når vægten ændrer sig mere end 1 % om ugen (#460). null = intet at vise. */
+export function fastChangeText(trend: Pick<BodyWeightTrend, 'ratePerWeek' | 'current'>): string | null {
+  if (!fastChangeWarning(trend)) return null;
+  return trend.ratePerWeek! < 0 ? 'Du taber dig hurtigt – over 1 % om ugen' : 'Du tager hurtigt på – over 1 % om ugen';
+}

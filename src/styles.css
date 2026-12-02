@@ -385,6 +385,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .trend-legend { font-size: 0.85rem; display: flex; align-items: center; gap: 6px; margin: 0; }
 .trend-swatch { display: inline-block; width: 16px; height: 3px; border-radius: 2px; background: var(--gold); }
 .body-trend { margin: 6px 0 0; }
+.target-weight .target-line { margin: 8px 0 0; font-weight: 600; }
+.target-weight .pace-hint { margin: 6px 0 0; font-size: 0.9rem; }
 .line-chart .dot { fill: var(--bg); stroke: var(--accent); stroke-width: 2; }
 .line-chart .dot.record, .line-chart .dot.selected { fill: var(--accent); }
 .line-chart .dot.selected { stroke: var(--text); }

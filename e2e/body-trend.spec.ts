@@ -63,3 +63,49 @@ test('i mørkt tema er trendlinjen også synlig (#459)', async ({ page }) => {
   await page.locator('.body-chart').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/body-trend-dark.png' });
 });
+
+test('målvægt 80 kg med vejninger ned fra 84 kg viser "kg til målet" og en måned; tømt felt skjuler den (#460)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const weights: [number, number][] = [];
+  for (let d = 27; d >= 0; d -= 3) weights.push([d, Math.round((84 - (27 - d) * 0.07) * 10) / 10]);
+  await seedWeighIns(page, weights);
+  const section = page.getByRole('region', { name: 'Kropsmål' });
+  const field = section.getByLabel('Målvægt (kg)');
+  await field.fill('80');
+  const status = section.getByLabel('Målvægt status');
+  await expect(status).toContainText('kg til målet');
+  await expect(status).toContainText(/ca\. (i starten af|midt i|i slutningen af) [a-z]+/);
+  await expect(status).toContainText('i dette tempo');
+  await expect(section.getByText(/over 1 % om ugen/)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await section.locator('.target-weight').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: 'test-results/target-weight.png' });
+
+  // Huskes efter genindlæsning og kommer med i backup (gemt state)
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  await expect(section.getByLabel('Målvægt (kg)')).toHaveValue('80');
+  const saved = await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('loeft-state'))!;
+    return JSON.parse(localStorage.getItem(key)!).targetWeight;
+  });
+  expect(saved).toBe(80);
+
+  // Mål over nuværende vægt mens vægten falder → væk fra målet
+  await section.getByLabel('Målvægt (kg)').fill('90');
+  await expect(status).toContainText('Du bevæger dig væk fra målet');
+
+  await section.getByLabel('Målvægt (kg)').fill('');
+  await expect(section.getByLabel('Målvægt status')).toHaveCount(0);
+});
+
+test('et hurtigt fald i vægten viser et roligt tempo-hint (#460)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const weights: [number, number][] = [];
+  for (let d = 27; d >= 0; d -= 3) weights.push([d, Math.round((90 - (27 - d) * 0.2) * 10) / 10]);
+  await seedWeighIns(page, weights);
+  const section = page.getByRole('region', { name: 'Kropsmål' });
+  await expect(section.getByText('Du taber dig hurtigt – over 1 % om ugen')).toBeVisible();
+  await section.locator('.target-weight').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: 'test-results/target-weight-fast.png' });
+});
