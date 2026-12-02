@@ -25,10 +25,15 @@ import { isPattern } from './balance';
 import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
 import { cleanTargetWeight } from './bodyTrend';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
+import { importWorkouts } from './importMatch';
+import type { ImportChoice } from './importMatch';
+import type { ImportedWorkout } from './importCsv';
 
 export type Action =
   | (WorkoutChange & { edit?: boolean })
   /** "Ret til 80 kg" i "Tjek for tastefejl" (#445): retter et mistænkeligt sæt i en færdig træning til forslaget */
+  /** "Importér" fra en anden app (#473): træninger fra CSV-filen og valgte øvelser pr. navn (id eller "create") */
+  | { type: 'IMPORT_WORKOUTS'; workouts: ImportedWorkout[]; choices?: Record<string, ImportChoice> }
   | { type: 'FIX_SUSPECT_SET'; workoutId: string; weId: string; setId: string }
   | { type: 'START_WORKOUT'; templateId?: string; now: number; /** Øvelser i en tom træning (#452) */ exerciseIds?: string[] }
   | { type: 'REPEAT_WORKOUT'; workoutId: string; now: number; replace?: boolean }
@@ -842,6 +847,8 @@ export function reducer(state: AppState, action: Action): AppState {
       if (!state.exercises.some((e) => e.id === action.exerciseId)) return state;
       return { ...state, favorites: [...favs, action.exerciseId] };
     }
+    case 'IMPORT_WORKOUTS':
+      return importWorkouts(state, action.workouts, action.choices);
     case 'DROP_EXERCISE': {
       const dropped = state.droppedExercises ?? [];
       if (dropped.includes(action.exerciseId) || !state.exercises.some((e) => e.id === action.exerciseId)) return state;

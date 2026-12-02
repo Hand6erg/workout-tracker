@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { initialState, loadState, matchImportExercise, mergeStates, parseImportCsv, personalRecords, previousSetsFor, reducer } from './logic';
+
+const SAMPLE = [
+  'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds',
+  '2025-01-03 17:30:00,Push,1h,Bench Press (Barbell),1,100,5,0,0',
+  '2025-01-03 17:30:00,Push,1h,Bench Press (Barbell),2,105,3,0,0',
+  '2025-01-03 17:30:00,Push,1h,Zercher Carry,1,0,0,40,0',
+  '2025-01-05 09:00:00,Legs,45m,Squat (Barbell),1,120,3,0,0',
+  '2025-01-05 09:00:00,Legs,45m,Hollow Hold,1,0,0,0,45',
+  '2025-01-05 09:00:00,Legs,45m,Zercher Carry,1,0,0,60,0',
+].join('\n');
+
+describe('import fra anden app – navne og import (#473)', () => {
+  it('kendte engelske navne matcher indbyggede øvelser; ukendte giver null', () => {
+    const s = initialState();
+    expect(matchImportExercise(s, 'Bench Press (Barbell)')).toBe('bench');
+    expect(matchImportExercise(s, 'Squat (Barbell)')).toBe('squat');
+    expect(matchImportExercise(s, 'Pull Up')).toBe('pullup');
+    expect(matchImportExercise(s, 'Deadlift (Barbell)')).toBe('deadlift');
+    expect(matchImportExercise(s, 'bænkpres')).toBe('bench');
+    expect(matchImportExercise(s, 'Bench Press (Dumbbell)')).toBeNull();
+    expect(matchImportExercise(s, 'Zercher Carry')).toBeNull();
+    expect(matchImportExercise(s, '')).toBeNull();
+  });
+
+  it('huskede valg vinder over automatisk match', () => {
+    const s = { ...initialState(), importMatches: { 'Bench Press (Barbell)': 'incline-db', Ghost: 'findes-ikke' } };
+    expect(matchImportExercise(s, 'Bench Press (Barbell)')).toBe('incline-db');
+    expect(matchImportExercise(s, 'Ghost')).toBeNull();
+  });
+
+  it('importerer træninger, opretter ukendte øvelser én gang og husker valgene', () => {
+    const parsed = parseImportCsv(SAMPLE);
+    const s0 = initialState();
+    const s1 = reducer(s0, { type: 'IMPORT_WORKOUTS', workouts: parsed.workouts });
+    expect(s1.history).toHaveLength(2);
+    // Nyeste først
+    expect(s1.history.map((w) => w.name)).toEqual(['Legs', 'Push']);
+    const own = s1.exercises.filter((e) => !s0.exercises.some((x) => x.id === e.id));
+    expect(own.map((e) => [e.name, e.kind, e.custom])).toEqual([
+      ['Zercher Carry', 'distance', true],
+      ['Hollow Hold', 'time', true],
+    ]);
+    const push = s1.history[1];
+    expect(push.exercises.map((e) => e.exerciseId)).toEqual(['bench', own[0].id]);
+    expect(push.finishedAt).toBe(push.startedAt + 3600_000);
+    expect(s1.importMatches['Bench Press (Barbell)']).toBe('bench');
+    expect(s1.importMatches['Zercher Carry']).toBe(own[0].id);
+    // Begge træninger bruger den samme oprettede øvelse
+    expect(s1.history[0].exercises[2].exerciseId).toBe(own[0].id);
+    // Rekorder og "Forrige" ser de importerede sæt
+    expect(personalRecords(s1, 'bench').heaviest?.weight).toBe(105);
+    expect(previousSetsFor(s1.history, null, 'squat').map((x) => x.weight)).toEqual(['120']);
+  });
+
+  it('samme træninger igen tilføjer intet', () => {
+    const parsed = parseImportCsv(SAMPLE);
+    const s1 = reducer(initialState(), { type: 'IMPORT_WORKOUTS', workouts: parsed.workouts });
+    const s2 = reducer(s1, { type: 'IMPORT_WORKOUTS', workouts: parseImportCsv(SAMPLE).workouts });
+    expect(s2).toBe(s1);
+    expect(s2.history).toHaveLength(2);
+  });
+
+  it('valgte øvelser og "create" bruges', () => {
+    const parsed = parseImportCsv(SAMPLE);
+    const s1 = reducer(initialState(), {
+      type: 'IMPORT_WORKOUTS',
+      workouts: parsed.workouts,
+      choices: { 'Bench Press (Barbell)': 'create', 'Zercher Carry': 'deadlift' },
+    });
+    const bench = s1.history[1].exercises[0].exerciseId;
+    expect(bench).not.toBe('bench');
+    expect(s1.exercises.find((e) => e.id === bench)).toMatchObject({ name: 'Bench Press (Barbell)', custom: true, muscle: 'Bryst', equipment: 'Stang' });
+    expect(s1.history[1].exercises[1].exerciseId).toBe('deadlift');
+    expect(s1.importMatches['Zercher Carry']).toBe('deadlift');
+  });
+
+  it('en tidligere slettet importeret træning kan importeres igen', () => {
+    const parsed = parseImportCsv(SAMPLE);
+    const id = parsed.workouts[0].id;
+    const s = { ...initialState(), deleted: { [id]: 5 } };
+    const s1 = reducer(s, { type: 'IMPORT_WORKOUTS', workouts: parsed.workouts });
+    expect(id in s1.deleted).toBe(false);
+    expect(s1.history.some((w) => w.id === id)).toBe(true);
+  });
+
+  it('gamle data uden importMatches kan læses; ukendte øvelser fjernes', () => {
+    const old = { ...initialState() } as Record<string, unknown>;
+    delete old.importMatches;
+    expect(loadState(JSON.stringify(old)).importMatches).toEqual({});
+    const withBad = { ...initialState(), importMatches: { Bench: 'bench', Ghost: 'nope', Bad: 5 } };
+    expect(loadState(JSON.stringify(withBad)).importMatches).toEqual({ Bench: 'bench' });
+  });
+
+  it('huskede navne overlever fletning mellem enheder', () => {
+    const local = { ...initialState(), importMatches: { A: 'bench', B: 'squat' } };
+    const remote = { ...initialState(), importMatches: { B: 'deadlift', C: 'row' }, settingsAt: 99 };
+    expect(mergeStates(local, remote).importMatches).toEqual({ A: 'bench', B: 'squat', C: 'row' });
+  });
+});
