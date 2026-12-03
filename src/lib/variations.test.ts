@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VARIATION_MAX, VARIATION_PRESETS, cleanVariation, exerciseLabel, formatTemplateLine, initialState, loadState, mergeStates, personalRecords, recordChances, previousSetsFor, progressionHint, reducer, variationChoices, variationOf, variationsUsed, vsLastTime, workoutRecords, workoutSummary, workoutVariation } from './logic';
+import { VARIATION_MAX, VARIATION_PRESETS, cleanVariation, exerciseLabel, formatTemplateLine, initialState, loadState, mergeStates, exerciseHistory, historyForVariation, personalRecords, toCsv, recordChances, previousSetsFor, progressionHint, reducer, variationChoices, variationOf, variationsUsed, vsLastTime, workoutRecords, workoutSummary, workoutVariation } from './logic';
 import type { AppState, Workout } from './types';
 
 const T0 = new Date('2026-11-15T10:00:00').getTime();
@@ -220,5 +220,36 @@ describe('rekordchance pr. variant (#481)', () => {
     expect(Math.max(...pause.map((c) => c.weight))).toBeLessThan(80);
     const std = recordChances(s, 'bench', 'kg', T0 + 3 * 86_400_000);
     expect(Math.max(...std.map((c) => c.weight))).toBeGreaterThanOrEqual(100);
+  });
+});
+
+describe('variant-filter på øvelsessiden og i eksport (#482)', () => {
+  const heavy = (w: Workout, kg: string): Workout => ({ ...w, exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, weight: kg })) })) });
+  const history = [heavy(done('c', T0 + 2_000_000, 'Pause'), '70'), heavy(done('b', T0 + 1_000_000), '90'), done('a', T0, 'pause')];
+  const s: AppState = { ...initialState(), history };
+
+  it('historyForVariation: Alle, Standard og en variant (store/små bogstaver ens)', () => {
+    const ids = (f: string | null) => exerciseHistory(historyForVariation(history, 'bench', f), 'bench').map((h) => h.workoutId);
+    expect(ids(null)).toEqual(['c', 'b', 'a']);
+    expect(ids('')).toEqual(['b']);
+    expect(ids('Pause')).toEqual(['c', 'a']);
+    expect(ids('Smalt greb')).toEqual([]);
+    expect(historyForVariation(history, 'bench', null)).toBe(history);
+  });
+
+  it('historikken på øvelsessiden kender varianten', () => {
+    expect(exerciseHistory(history, 'bench').map((h) => h.variation)).toEqual(['Pause', undefined, 'pause']);
+  });
+
+  it('rekorder følger filteret: null = alle varianter', () => {
+    expect(personalRecords(s, 'bench', null).heaviest?.weight).toBe(90);
+    expect(personalRecords(s, 'bench', '').heaviest?.weight).toBe(90);
+    expect(personalRecords(s, 'bench', 'Pause').heaviest?.weight).toBe(80);
+  });
+
+  it('CSV har en "Variation"-kolonne – tom for standardudgaven', () => {
+    const lines = toCsv(s).split('\n');
+    expect(lines[0].split(',').at(-1)).toBe('Variation');
+    expect(lines.slice(1).map((l) => l.split(',').at(-1))).toEqual(['pause', '', 'Pause']);
   });
 });
