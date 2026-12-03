@@ -54,6 +54,8 @@ export function initialState(): AppState {
     favorites: [],
     droppedExercises: [],
     importMatches: {},
+    gyms: [{ id: 'gym-default', name: 'Mit gym', barWeight: DEFAULT_BAR, plates: [...DEFAULT_PLATES], missingEquipment: [] }],
+    activeGymId: 'gym-default',
     bodyWeight: null,
     setTargets: { ...DEFAULT_SET_TARGETS },
     trainingDays: [],

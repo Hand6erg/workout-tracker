@@ -29,9 +29,12 @@ import { importWorkouts } from './importMatch';
 import { exerciseLabel, variationOf, withVariation } from './variations';
 import type { ImportChoice } from './importMatch';
 import type { ImportedWorkout } from './importCsv';
+import { GYM_ACTIONS, reduceGym, withGymSync, type GymAction } from './gyms';
 
 export type Action =
   | (WorkoutChange & { edit?: boolean })
+  /** Træningssteder (#502) */
+  | GymAction
   /** "Ret til 80 kg" i "Tjek for tastefejl" (#445): retter et mistænkeligt sæt i en færdig træning til forslaget */
   /** "Importér" fra en anden app (#473): træninger fra CSV-filen og valgte øvelser pr. navn (id eller "create") */
   | { type: 'IMPORT_WORKOUTS'; workouts: ImportedWorkout[]; choices?: Record<string, ImportChoice> }
@@ -248,6 +251,11 @@ function reduceDraft(state: AppState, action: WorkoutChange): AppState {
 }
 
 export function reducer(state: AppState, action: Action): AppState {
+  const next = GYM_ACTIONS.has(action.type) ? reduceGym(state, action as GymAction) : reduceApp(state, action as Exclude<Action, GymAction>);
+  return withGymSync(state, next, action.type);
+}
+
+function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppState {
   if ('edit' in action && action.edit && WORKOUT_CHANGES.has(action.type)) {
     const { edit: _edit, ...change } = action;
     return reduceDraft(state, change as WorkoutChange);
