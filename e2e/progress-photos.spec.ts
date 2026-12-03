@@ -140,3 +140,46 @@ test('"Sammenlign" viser to "Forfra"-fotos side om side med tiden imellem (#497)
   await dialog.getByLabel('Dato før').selectOption({ label: '3. dec. 2026' });
   await expect(dialog.getByLabel('Forskel')).toHaveText('±0 kg på samme dag');
 });
+
+test('"Eksportér fotos" henter fotoet med dato og stilling i filnavnet (#498)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  // Ingen delemenu i testbrowseren: så hentes filerne
+  await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }));
+  const section = page.getByRole('region', { name: 'Fremskridtsfotos' });
+  await expect(section.getByRole('button', { name: 'Eksportér fotos' })).toHaveCount(0);
+  await addPhoto(page, { color: '#3a7bd5', pose: 'Forfra', date: '2026-11-27' });
+
+  const downloadPromise = page.waitForEvent('download');
+  await section.getByRole('button', { name: 'Eksportér fotos' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('loeft-2026-11-27-forfra.jpg');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await section.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/progress-photos-export.png' });
+});
+
+test('backup-noten står i Profil, backuppen har ingen fotos, og "Slet alle data" sletter fotoene (#498)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await addPhoto(page, { color: '#3a7bd5', pose: 'Forfra' });
+  const note = page.getByText('Fremskridtsfotos er ikke med i backup – brug Eksportér fotos');
+  await expect(note).toBeVisible();
+  await note.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/progress-photos-backup-note.png' });
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Tag backup (JSON)' }).click();
+  const download = await downloadPromise;
+  const fs = await import('node:fs/promises');
+  const json = await fs.readFile((await download.path())!, 'utf8');
+  expect(json).not.toMatch(/photo|data:image/i);
+
+  await page.getByRole('button', { name: 'Slet alle data' }).click();
+  await page.getByRole('button', { name: 'Tryk igen for at bekræfte' }).click();
+  const section = page.getByRole('region', { name: 'Fremskridtsfotos' });
+  await expect(section.getByText('Ingen fotos endnu.')).toBeVisible();
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  await expect(section.getByText('Ingen fotos endnu.')).toBeVisible();
+});

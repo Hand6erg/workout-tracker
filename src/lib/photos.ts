@@ -1,7 +1,7 @@
 // Progress photos 1/4 (#495): an on-device photo store in IndexedDB.
 // Photos are never put in localStorage, the backup or sync – they stay on this phone.
 
-import { isPhotoPose, photoSize, type PhotoMeta, type PhotoPose } from './logic';
+import { isPhotoPose, photoFileNames, photoSize, type PhotoMeta, type PhotoPose } from './logic';
 
 export interface ProgressPhoto extends PhotoMeta {
   blob: Blob;
@@ -89,6 +89,41 @@ export async function deletePhoto(id: string): Promise<void> {
 /** Slet alle fotos (bruges af "Slet alle data", #498) */
 export async function clearPhotos(): Promise<void> {
   await run('readwrite', (s) => s.clear());
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(PHOTOS_CHANGED));
+}
+
+/** Sendes på `window`, når fotoene ændres udefra (fx "Slet alle data"), så galleriet genindlæses */
+export const PHOTOS_CHANGED = 'loeft-photos-changed';
+
+/**
+ * "Eksportér fotos" (#498): gem alle fotos som billedfiler, fx `loeft-2026-11-27-forfra.jpg`.
+ * Kan telefonen dele filer, åbnes delemenuen med dem alle; ellers hentes ét foto ad gangen.
+ * Giver 'shared', 'downloaded' eller 'cancelled' (brugeren lukkede delemenuen).
+ */
+export async function exportPhotos(photos: ProgressPhoto[]): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const names = photoFileNames(photos);
+  const files = photos.map((p, i) => new File([p.blob], names[i], { type: p.blob.type || 'image/jpeg' }));
+  const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+  if (nav?.share && nav.canShare?.({ files })) {
+    try {
+      await nav.share({ files, title: 'Fremskridtsfotos' });
+      return 'shared';
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
+      // Andre fejl (fx for mange filer): hent dem i stedet
+    }
+  }
+  for (const [i, file] of files.entries()) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = names[i];
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    // Lille pause, så browseren ikke slår flere hentninger sammen til én
+    if (i < files.length - 1) await new Promise((r) => setTimeout(r, 250));
+  }
+  return 'downloaded';
 }
 
 /**
