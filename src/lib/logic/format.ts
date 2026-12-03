@@ -2,6 +2,7 @@
 
 import type { SetEntry, WeightUnit, Workout } from '../types';
 import { isMainSet, num, setTagInfo, sideReps } from './core';
+import { cleanVariation } from './variations';
 
 export function formatDuration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -151,12 +152,50 @@ export function previousSets(history: Workout[], exerciseId: string, skipDeload 
   return [];
 }
 
-/** "Forrige" sæt for en øvelse i en træning: fra den gentagne træning (#149), ellers seneste gang */
-export function previousSetsFor(history: Workout[], w: Pick<Workout, 'id' | 'repeatOf'> | null | undefined, exerciseId: string): SetEntry[] {
+/** Samme variant (#481)? Store/små bogstaver og mellemrum tæller ikke. Ingen variant = standardudgaven. */
+export function sameVariation(e: { variation?: string }, variation: string): boolean {
+  return cleanVariation(e.variation).toLowerCase() === cleanVariation(variation).toLowerCase();
+}
+
+/** Historikken med kun de forekomster af øvelsen, der har varianten (#481). Andre øvelser er uændrede. */
+export function onlyVariation(history: Workout[], exerciseId: string, variation: string): Workout[] {
+  return history.map((w) =>
+    w.exercises.some((e) => e.exerciseId === exerciseId && !sameVariation(e, variation))
+      ? { ...w, exercises: w.exercises.filter((e) => e.exerciseId !== exerciseId || sameVariation(e, variation)) }
+      : w,
+  );
+}
+
+/**
+ * De seneste sæt for en øvelse i en bestemt variant (#481). Uden historik i varianten bruges standardudgaven,
+ * når `fallback` er slået til. Uden variationer i historikken er resultatet det samme som previousSets.
+ */
+export function previousSetsOfVariation(
+  history: Workout[],
+  exerciseId: string,
+  variation: string | undefined,
+  { skipDeload = false, fallback = true }: { skipDeload?: boolean; fallback?: boolean } = {},
+): SetEntry[] {
+  const v = cleanVariation(variation);
+  const same = previousSets(onlyVariation(history, exerciseId, v), exerciseId, skipDeload);
+  if (same.length || !v || !fallback) return same;
+  return previousSets(onlyVariation(history, exerciseId, ''), exerciseId, skipDeload);
+}
+
+/**
+ * "Forrige" sæt for en øvelse i en træning: fra den gentagne træning (#149), ellers seneste gang.
+ * Med en variant (#481): seneste gang i samme variant, ellers standardudgaven.
+ */
+export function previousSetsFor(
+  history: Workout[],
+  w: Pick<Workout, 'id' | 'repeatOf'> | null | undefined,
+  exerciseId: string,
+  variation?: string,
+): SetEntry[] {
   if (w?.repeatOf) {
     const src = history.find((h) => h.id === w.repeatOf && h.id !== w.id);
-    const sets = src?.exercises.find((e) => e.exerciseId === exerciseId)?.sets.filter(isMainSet) ?? [];
+    const sets = src?.exercises.find((e) => e.exerciseId === exerciseId && sameVariation(e, variation ?? ''))?.sets.filter(isMainSet) ?? [];
     if (sets.length) return sets;
   }
-  return previousSets(history, exerciseId);
+  return previousSetsOfVariation(history, exerciseId, variation);
 }

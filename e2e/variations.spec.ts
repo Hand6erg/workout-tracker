@@ -68,3 +68,40 @@ test('egen variant skrevet i feltet bruges og foreslås næste gang (#480)', asy
   await sheet.getByRole('button', { name: 'Brug' }).click();
   await expect(bench.getByRole('button', { name: 'Variant for Bænkpres: Fødder oppe' })).toBeVisible();
 });
+
+test('en lettere "Pause"-bænk efter en tung almindelig bænk giver ikke "Under sidst", og en tungere "Pause"-bænk giver 🏆 (#481)', async ({ page }) => {
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  const bench = workout.getByRole('article', { name: 'Bænkpres', exact: true });
+  async function push(weight: string, variation?: string) {
+    await page.getByRole('button', { name: 'Start Push' }).click();
+    if (variation) {
+      await bench.getByRole('button', { name: 'Variant for Bænkpres' }).click();
+      await page.getByRole('dialog', { name: 'Variant: Bænkpres' }).getByRole('button', { name: variation, exact: true }).click();
+    }
+    for (const n of [1, 2, 3]) {
+      await bench.getByLabel(`Vægt sæt ${n}`).fill(weight);
+      await bench.getByLabel(`Reps sæt ${n}`).fill('5');
+      await bench.getByRole('button', { name: `Udført sæt ${n}` }).click();
+    }
+  }
+  async function finish() {
+    await workout.getByRole('button', { name: 'Afslut' }).click();
+    await workout.getByRole('button', { name: 'Bekræft' }).click();
+    await page.getByRole('button', { name: 'Luk', exact: true }).click();
+  }
+
+  await push('100');
+  await finish();
+
+  // Første gang med pause: 60 kg – ingen "Under sidst" og ingen rekord
+  await push('60', 'Pause');
+  await expect(bench.getByRole('img', { name: 'Under sidst' })).toHaveCount(0);
+  await expect(bench.getByRole('img', { name: /^Ny rekord/ })).toHaveCount(0);
+  await finish();
+
+  // Anden gang med pause: 70 kg slår pause-rekorden, selvom almindelig bænk var 100 kg
+  await push('70', 'Pause');
+  await expect(bench.getByRole('img', { name: /^Ny rekord/ }).first()).toBeVisible();
+  await expect(bench.getByRole('img', { name: 'Slog sidst' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/variation-record.png' });
+});

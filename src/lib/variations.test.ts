@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VARIATION_MAX, VARIATION_PRESETS, cleanVariation, exerciseLabel, formatTemplateLine, initialState, loadState, mergeStates, reducer, variationChoices, variationOf, variationsUsed, workoutSummary, workoutVariation } from './logic';
+import { VARIATION_MAX, VARIATION_PRESETS, cleanVariation, exerciseLabel, formatTemplateLine, initialState, loadState, mergeStates, personalRecords, recordChances, previousSetsFor, progressionHint, reducer, variationChoices, variationOf, variationsUsed, vsLastTime, workoutRecords, workoutSummary, workoutVariation } from './logic';
 import type { AppState, Workout } from './types';
 
 const T0 = new Date('2026-11-15T10:00:00').getTime();
@@ -157,5 +157,68 @@ describe('øvelsesvarianter – vælg og behold (#480)', () => {
     const s = finishedBench({ ...first, lastFinishedId: null }, 'Pause', '60', T0 + 86_400_000);
     const sum = workoutSummary(s, s.history[0].id)!;
     expect(sum.records.map((r) => r.name)).toContain('Bænkpres · Pause');
+  });
+});
+
+describe('øvelsesvarianter – forrige, forslag og rekorder pr. variant (#481)', () => {
+  const DAY = 86_400_000;
+  const w = (id: string, day: number, weight: string, variation?: string, templateId?: string): Workout => ({
+    ...done(id, T0 + day * DAY, variation),
+    exercises: [{ ...done(id, T0 + day * DAY, variation).exercises[0], sets: [{ id: `${id}-s`, weight, reps: '5', rpe: '', done: true }] }],
+    ...(templateId ? { templateId } : {}),
+  });
+
+  it('"Forrige" bruger samme variant, ellers standardudgaven', () => {
+    const history = [w('b', 2, '100'), w('a', 1, '70', 'Pause')];
+    expect(previousSetsFor(history, null, 'bench', 'Pause')[0].weight).toBe('70');
+    expect(previousSetsFor(history, null, 'bench', 'pause ')[0].weight).toBe('70');
+    expect(previousSetsFor(history, null, 'bench')[0].weight).toBe('100');
+    expect(previousSetsFor(history, null, 'bench', 'Smalt greb')[0].weight).toBe('100');
+    // Uden varianter i historikken: som før
+    expect(previousSetsFor([w('c', 1, '90')], null, 'bench')[0].weight).toBe('90');
+  });
+
+  it('progressionsforslag sammenligner kun med samme variant', () => {
+    const s = { ...initialState(), history: [w('b', 2, '100'), w('a', 1, '70', 'Pause')], showHints: true };
+    expect(progressionHint(s, 'bench', { variation: 'Pause' })!.last.weight).toBe(70);
+    expect(progressionHint(s, 'bench', {})!.last.weight).toBe(100);
+    expect(progressionHint(s, 'bench', { variation: 'Smalt greb' })).toBeNull();
+  });
+
+  it('rekorder gælder pr. variant, og standardudgaven påvirkes ikke af variant-sæt', () => {
+    let s: AppState = { ...initialState(), history: [w('b', 2, '100'), w('a', 1, '70', 'Pause')] };
+    expect(personalRecords(s, 'bench').heaviest!.weight).toBe(100);
+    expect(personalRecords(s, 'bench', 'Pause').heaviest!.weight).toBe(70);
+    s = { ...s, history: [w('c', 3, '80', 'Pause'), ...s.history] };
+    expect(workoutRecords(s, 'c')).toEqual({ bench: expect.arrayContaining(['heaviest']) });
+    expect(personalRecords(s, 'bench').heaviest!.weight).toBe(100);
+    // Uden variant ville 80 kg ikke slå 100 kg
+    const plain = { ...initialState(), history: [w('c', 3, '80'), w('b', 2, '100')] };
+    expect(workoutRecords(plain, 'c')).toEqual({});
+  });
+
+  it('"vs. sidst" sammenligner ikke en pausebænk med en almindelig bænk', () => {
+    const history = [w('b', 2, '100', undefined, 't')];
+    const active: Workout = { ...w('now', 3, '80', 'Pause', 't'), finishedAt: undefined };
+    const s = { ...initialState(), history };
+    const row = vsLastTime(s, active)!.rows[0];
+    expect(row.status).toBeNull();
+    const same = vsLastTime(s, { ...active, exercises: [{ ...active.exercises[0], variation: undefined }] })!.rows[0];
+    expect(same.status).toBe('down');
+  });
+});
+
+describe('rekordchance pr. variant (#481)', () => {
+  it('en pausebænk får sin rekordchance ud fra pause-historikken', () => {
+    const mk = (id: string, day: number, weight: string, variation?: string): Workout => ({
+      ...done(id, T0 + day * 86_400_000, variation),
+      exercises: [{ id: `${id}-e`, exerciseId: 'bench', ...(variation ? { variation } : {}), sets: [{ id: `${id}-s`, weight, reps: '5', rpe: '', done: true }] }],
+    });
+    const s = { ...initialState(), history: [mk('b', 2, '100'), mk('a', 1, '70', 'Pause')] };
+    const pause = recordChances(s, 'bench', 'kg', T0 + 3 * 86_400_000, 'Pause');
+    expect(pause.length).toBeGreaterThan(0);
+    expect(Math.max(...pause.map((c) => c.weight))).toBeLessThan(80);
+    const std = recordChances(s, 'bench', 'kg', T0 + 3 * 86_400_000);
+    expect(Math.max(...std.map((c) => c.weight))).toBeGreaterThanOrEqual(100);
   });
 });
