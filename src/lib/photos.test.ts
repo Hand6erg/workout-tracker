@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PHOTO_MAX_SIDE, bodyWeightOnPhotoDay, defaultComparePair, initialState, isPhotoPose, loadState, photoDays, photoSize, type PhotoMeta, type PhotoPose } from './logic';
+import { photoCompareText, photoGapText, PHOTO_MAX_SIDE, bodyWeightOnPhotoDay, defaultComparePair, initialState, isPhotoPose, loadState, photoDays, photoSize, type PhotoMeta, type PhotoPose } from './logic';
 import { listPhotos } from './photos';
 
 const DAY = 86_400_000;
@@ -66,5 +66,21 @@ describe('fremskridtsfotos – logik (#495)', () => {
 
   it('uden IndexedDB giver listPhotos en tom liste i stedet for en fejl', async () => {
     expect(await listPhotos()).toEqual([]);
+  });
+});
+
+describe('fremskridtsfotos – sammenlign (#497)', () => {
+  const fmt = (d: number) => `${d > 0 ? '+' : d < 0 ? '−' : '±'}${String(Math.abs(Math.round(d * 10) / 10)).replace('.', ',')} kg`;
+  it('photoGapText: dage under 2 uger, ellers uger; samme dag', () => {
+    expect(photoGapText(T0, T0 + 3600_000)).toBe('samme dag');
+    expect(photoGapText(T0, T0 + DAY)).toBe('1 dag');
+    expect(photoGapText(T0 + 5 * DAY, T0)).toBe('5 dage');
+    expect(photoGapText(T0, T0 + 13 * DAY)).toBe('13 dage');
+    expect(photoGapText(T0, T0 + 84 * DAY)).toBe('12 uger');
+  });
+  it('photoCompareText: vægtforskel og tid, eller kun tid uden vægt', () => {
+    expect(photoCompareText({ date: T0, kg: 85 }, { date: T0 + 84 * DAY, kg: 81.8 }, fmt)).toBe('−3,2 kg på 12 uger');
+    expect(photoCompareText({ date: T0, kg: 80 }, { date: T0 + 21 * DAY, kg: 81 }, fmt)).toBe('+1 kg på 3 uger');
+    expect(photoCompareText({ date: T0 }, { date: T0 + 84 * DAY, kg: 81 }, fmt)).toBe('12 uger imellem');
   });
 });

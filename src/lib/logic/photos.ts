@@ -82,3 +82,27 @@ export function photoSize(width: number, height: number, max = PHOTO_MAX_SIDE): 
   const scale = Math.min(1, max / Math.max(width, height));
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
+
+/** Tiden mellem to fotos i ord (#497): "5 dage", "1 uge", "12 uger" – ens for samme dag = "samme dag" */
+export function photoGapText(from: number, to: number): string {
+  const days = Math.round(Math.abs(startOfDay(to) - startOfDay(from)) / DAY_MS);
+  if (days === 0) return 'samme dag';
+  if (days < 14) return days === 1 ? '1 dag' : `${days} dage`;
+  const weeks = Math.round(days / 7);
+  return `${weeks} uger`;
+}
+
+/**
+ * Forskellen mellem to fotos (#497), fx "−3,2 kg på 12 uger".
+ * Kendes vægten ikke på begge dage, vises kun tiden: "12 uger senere".
+ * `format` laver kg om til den viste enhed med tegn, fx "−3,2 kg".
+ */
+export function photoCompareText(
+  before: { date: number; kg?: number },
+  after: { date: number; kg?: number },
+  format: (deltaKg: number) => string,
+): string {
+  const gap = photoGapText(before.date, after.date);
+  if (before.kg === undefined || after.kg === undefined) return gap === 'samme dag' ? gap : `${gap} imellem`;
+  return `${format(after.kg - before.kg)} på ${gap}`;
+}

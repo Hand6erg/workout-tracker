@@ -22,7 +22,8 @@ async function testImage(page: Page, color: string): Promise<Buffer> {
 async function addPhoto(page: Page, opts: { color: string; pose?: string; date?: string }) {
   const section = page.getByRole('region', { name: 'Fremskridtsfotos' });
   await section.getByLabel('Vælg foto').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: await testImage(page, opts.color) });
-  await expect(section.getByRole('img', { name: 'Valgt foto' })).toBeVisible();
+  // Nedskaleringen kan tage lidt tid på en travl CI-maskine
+  await expect(section.getByRole('img', { name: 'Valgt foto' })).toBeVisible({ timeout: 15_000 });
   if (opts.pose) await section.getByRole('group', { name: 'Stilling' }).getByRole('button', { name: opts.pose }).click();
   if (opts.date) await section.getByLabel('Dato').fill(opts.date);
   await section.getByRole('button', { name: 'Gem foto' }).click();
@@ -88,4 +89,54 @@ test('foto med en anden dato og stilling vises under den dag med kropsvægten (#
   const section = page.getByRole('region', { name: 'Fremskridtsfotos' });
   await section.getByRole('button', { name: 'Fra siden, 1. nov. 2026' }).click();
   await expect(page.getByRole('dialog').getByText('84,4 kg')).toBeVisible();
+});
+
+test('"Sammenlign" viser to "Forfra"-fotos side om side med tiden imellem (#497)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('loeft-state'))!;
+    const s = JSON.parse(localStorage.getItem(key)!);
+    s.bodyLog = [
+      { id: 'm1', date: new Date('2026-09-10T08:00:00').getTime(), weight: 85 },
+      { id: 'm2', date: new Date('2026-12-02T08:00:00').getTime(), weight: 81.8 },
+    ];
+    localStorage.setItem(key, JSON.stringify(s));
+  });
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  const section = page.getByRole('region', { name: 'Fremskridtsfotos' });
+
+  // Kun én dag: ingen "Sammenlign"
+  await addPhoto(page, { color: '#3a7bd5', pose: 'Forfra', date: '2026-09-10' });
+  await addPhoto(page, { color: '#7b3ad5', pose: 'Fra siden', date: '2026-09-10' });
+  await expect(section.getByRole('button', { name: /Sammenlign/ })).toHaveCount(0);
+
+  await addPhoto(page, { color: '#2a9d6a', pose: 'Forfra', date: '2026-12-03' });
+  await section.getByRole('button', { name: /Sammenlign/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sammenlign fotos' });
+  await expect(dialog.getByRole('img', { name: 'Før: Forfra, 10. sep. 2026' })).toBeVisible();
+  await expect(dialog.getByRole('img', { name: 'Efter: Forfra, 3. dec. 2026' })).toBeVisible();
+  await expect(dialog.getByLabel('Forskel')).toHaveText('−3,2 kg på 12 uger');
+  await expect(dialog.getByText('85 kg')).toBeVisible();
+  // "Fra siden" har kun én dag
+  await expect(dialog.getByRole('button', { name: 'Fra siden' })).toBeDisabled();
+
+  // Begge fotos er side om side inden for 360 px
+  // Mål begge på samme tid, når arkets glide-animation er færdig
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  const [before, after] = await page.evaluate(() =>
+    ['Før', 'Efter'].map((p) => {
+      const r = document.querySelector(`img[alt^="${p}:"]`)!.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width };
+    }),
+  );
+  expect(Math.abs(before.y - after.y)).toBeLessThan(1);
+  expect(after.x).toBeGreaterThanOrEqual(before.x + before.width);
+  expect(after.x + after.width).toBeLessThanOrEqual(360);
+  await page.screenshot({ path: 'test-results/progress-photos-compare.png', animations: 'disabled' });
+
+  // Vælg en anden dag: samme dag på begge sider
+  await dialog.getByLabel('Dato før').selectOption({ label: '3. dec. 2026' });
+  await expect(dialog.getByLabel('Forskel')).toHaveText('±0 kg på samme dag');
 });
