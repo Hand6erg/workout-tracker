@@ -39,7 +39,7 @@ test('"🏆 Rekordchance" på øvelseskortet bliver til "Slået!" og skjules ude
   await page.getByRole('button', { name: 'Minimér' }).click();
   await page.getByRole('button', { name: 'Profil' }).click();
   await page.getByLabel('Vis forslag til næste vægt').uncheck();
-  await page.getByRole('button', { name: 'Træning' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   await page.getByRole('button', { name: 'Fortsæt: Push' }).click();
   await expect(bench).toBeVisible();
   await expect(page.getByTestId('record-chance')).toHaveCount(0);

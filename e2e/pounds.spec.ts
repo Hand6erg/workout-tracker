@@ -159,5 +159,5 @@ test('med lb bruger procenttabellen lb-skiver, og kropsvægt 180 lb vises som 81
   await setUnit(page, 'kg');
   await expect(page.getByLabel('Kropsvægt (kg)')).toHaveValue('81,6');
   await expect(body.getByRole('list', { name: 'Målinger' })).toContainText('90,72 kg');
-  await expect(page.getByRole('region', { name: 'Stang' }).getByLabel('Stangvægt')).toHaveValue('20');
+  await expect(page.getByRole('region', { name: 'Træningssted Mit gym' }).getByLabel('Stangvægt')).toHaveValue('20');
 });

@@ -17,6 +17,7 @@ import { TrainingDaysSection } from '../components/TrainingDays';
 import { BreaksSection } from '../components/BreaksSection';
 import { TypoCheckSheet } from '../components/TypoCheckSheet';
 import { ImportSheet } from '../components/ImportSheet';
+import { GymsSection } from '../components/GymsSection';
 import { ConfirmButton, Empty } from '../components/ui';
 import {
   BAR_OPTIONS_KG,
@@ -243,7 +244,9 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
 
       <BodyWeightSetting />
 
-      <BarSetting />
+      {unit === 'lb' && <BarSetting />}
+
+      <GymsSection showLoad={unit === 'kg'} />
 
       <AccountSection />
 
