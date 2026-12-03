@@ -7,6 +7,7 @@ import { recordCount, recordsInMonth, workoutRecords, workoutsInMonth } from './
 import type { RecordKind } from './records';
 import { loadedState, withLoads } from './milestones';
 import { workoutDuration } from './reducer';
+import { exerciseLabel, workoutVariation } from './variations';
 
 /* ---------- Månedens opsummering (#168) ---------- */
 
@@ -181,7 +182,12 @@ export function workoutSummary(state: AppState, workoutId: string): WorkoutSumma
   if (!w) return null;
   const names = new Map(state.exercises.map((e) => [e.id, e.name]));
   const recs = workoutRecords(state, w.id);
-  const records = Object.entries(recs).map(([exerciseId, kinds]) => ({ exerciseId, name: names.get(exerciseId) ?? exerciseId, kinds }));
+  const records = Object.entries(recs).map(([exerciseId, kinds]) => ({
+    exerciseId,
+    // Variant (#480): "Bænkpres · Pause", når øvelsen kun blev lavet i én variant
+    name: exerciseLabel(names.get(exerciseId) ?? exerciseId, workoutVariation(w, exerciseId)),
+    kinds,
+  }));
   const volume = workoutVolume(w);
   const prev = previousFromTemplate(state.history, w);
   const previousVolume = prev ? workoutVolume(prev) : null;

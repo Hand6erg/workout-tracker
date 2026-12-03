@@ -26,7 +26,7 @@ import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
 import { cleanTargetWeight } from './bodyTrend';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
-import { withVariation } from './variations';
+import { exerciseLabel, variationOf, withVariation } from './variations';
 import type { ImportChoice } from './importMatch';
 import type { ImportedWorkout } from './importCsv';
 
@@ -151,7 +151,7 @@ export function formatRepRange(e: { repMin?: number; repMax?: number }): string 
 
 /** En øvelse i en skabelon som tekst: "Bænkpres 3 × 8–12" eller "Bænkpres 3 sæt" */
 export function formatTemplateLine(exercise: Pick<Exercise, 'name'> | undefined, te: TemplateExercise): string {
-  const name = exercise?.name ?? '?';
+  const name = exerciseLabel(exercise?.name ?? '?', te.variation);
   const range = formatRepRange(te);
   const line = range ? `${name} ${te.sets} × ${range}` : `${name} ${te.sets} sæt`;
   return te.backOff === true ? `${line} (topsæt + back-off)` : line;
@@ -294,7 +294,7 @@ export function reducer(state: AppState, action: Action): AppState {
         startedAt: action.now,
         ...(tpl ? { templateId: tpl.id } : {}),
         exercises: tpl
-          ? withFreshSupersetIds(tpl.exercises, (e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e), ...backOffFlagOf(e) }))
+          ? withFreshSupersetIds(tpl.exercises, (e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e), ...backOffFlagOf(e), ...variationOf(e) }))
           : (action.exerciseIds ?? []).filter((id) => state.exercises.some((e) => e.id === id)).map((id) => newWorkoutExercise(id)),
       };
       return { ...state, active, rest: null, lastFinishedId: null };
@@ -313,6 +313,7 @@ export function reducer(state: AppState, action: Action): AppState {
           ...newWorkoutExercise(e.exerciseId, e.sets.filter((x) => !x.warmup).length),
           ...repRangeOf(e),
           ...backOffFlagOf(e),
+          ...variationOf(e),
         })),
       };
       return { ...state, active, rest: null, lastFinishedId: null };
@@ -981,6 +982,7 @@ export function reducer(state: AppState, action: Action): AppState {
             ...(e.supersetId ? { supersetId: e.supersetId } : {}),
             ...repRangeOf(e),
             ...backOffFlagOf(e),
+            ...variationOf(e),
           })),
         ),
       };

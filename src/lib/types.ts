@@ -126,6 +126,8 @@ export interface TemplateExercise {
   repMax?: number;
   /** "1 topsæt + back-off" (#467): resten af sættene udfyldes automatisk fra topsættet */
   backOff?: boolean;
+  /** Variant (#480), fx "Pause". Mangler = standardudgaven. */
+  variation?: string;
 }
 
 /** Største tilladte rep-tal i et rep-interval (#257) */

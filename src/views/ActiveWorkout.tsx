@@ -4,6 +4,7 @@ import { ExercisePicker } from '../components/ExercisePicker';
 import { RestPicker, formatRest } from '../components/RestPicker';
 import { FinisherList, IntervalBar, IntervalButton } from '../components/IntervalTimer';
 import { SwapPicker } from '../components/SwapPicker';
+import { VariationSheet } from '../components/VariationSheet';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
 import {
   canMoveExercise,
@@ -73,6 +74,7 @@ import {
   backOffFill,
   backOffPct,
   BACK_OFF_PCTS,
+  cleanVariation,
 } from '../lib/logic';
 import type { SetTag, WeightUnit } from '../lib/types';
 import { useNow, useStore, useUnit } from '../lib/store';
@@ -809,6 +811,9 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   const name = ex?.name ?? 'Ukendt øvelse';
   const [restOpen, setRestOpen] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
+  // Variant (#480): "Bænkpres · Pause"
+  const [variationOpen, setVariationOpen] = useState(false);
+  const variation = cleanVariation(we.variation);
   // Teknik-tips (#339): "?" vises kun når øvelsen har tips
   const cues = exerciseCues(state, we.exerciseId);
   const [cuesOpen, setCuesOpen] = useState(false);
@@ -828,6 +833,13 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
       <header>
         <h3>
           {name}
+          <button
+            className={`variation-btn${variation ? ' on' : ''}`}
+            aria-label={variation ? `Variant for ${name}: ${variation}` : `Variant for ${name}`}
+            onClick={() => setVariationOpen(true)}
+          >
+            {variation ? `· ${variation}` : '+ variant'}
+          </button>
           {vsStatus && <VsMark status={vsStatus} />}
         </h3>
         {cues.length > 0 && (
@@ -863,6 +875,18 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
             ))}
           </ul>
         </Modal>
+      )}
+      {variationOpen && (
+        <VariationSheet
+          name={name}
+          exerciseId={we.exerciseId}
+          current={variation}
+          onClose={() => setVariationOpen(false)}
+          onPick={(v) => {
+            dispatch({ type: 'SET_EXERCISE_VARIATION', weId: we.id, variation: v });
+            setVariationOpen(false);
+          }}
+        />
       )}
       {restOpen && <RestPicker exerciseId={we.exerciseId} onClose={() => setRestOpen(false)} />}
       {swapOpen && (
