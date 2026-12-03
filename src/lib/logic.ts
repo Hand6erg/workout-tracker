@@ -33,3 +33,4 @@ export * from './logic/backOff';
 export * from './logic/importCsv';
 export * from './logic/importMatch';
 export * from './logic/variations';
+export * from './logic/photos';
