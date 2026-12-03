@@ -20,6 +20,37 @@ export function exerciseLabel(name: string, variation?: string): string {
   return v ? `${name} · ${v}` : name;
 }
 
+/** Varianten som felt til at sprede ind i en øvelse eller skabelonlinje (#480) – tomt objekt uden variant */
+export function variationOf(e: { variation?: unknown }): { variation?: string } {
+  const v = cleanVariation(e.variation);
+  return v ? { variation: v } : {};
+}
+
+/**
+ * Valgmuligheder i variant-arket (#480): dine brugte varianter først, derefter de indbyggede.
+ * Store/små bogstaver tæller som samme variant.
+ */
+export function variationChoices(state: Pick<AppState, 'history'>, exerciseId: string): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const v of [...variationsUsed(state, exerciseId), ...VARIATION_PRESETS]) {
+    const key = v.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(v);
+  }
+  return out;
+}
+
+/**
+ * Varianten for en øvelse i en træning (#480), når alle forekomster af øvelsen har samme variant –
+ * til steder der viser øvelsen én gang (fx rekorder på opsummeringen). Ellers tom tekst.
+ */
+export function workoutVariation(w: { exercises: WorkoutExercise[] }, exerciseId: string): string {
+  const vs = new Set(w.exercises.filter((e) => e.exerciseId === exerciseId).map((e) => cleanVariation(e.variation)));
+  return vs.size === 1 ? [...vs][0] : '';
+}
+
 /** Sæt eller fjern varianten på en øvelse i træningen. Samme værdi giver samme objekt. */
 export function withVariation(we: WorkoutExercise, variation: string): WorkoutExercise {
   const clean = cleanVariation(variation);

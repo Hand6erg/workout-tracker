@@ -219,6 +219,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .ex-block header .small { padding-left: 7px; padding-right: 7px; }
 .ex-block header h3 { min-width: 0; }
 .ex-block h3 { color: var(--accent); }
+.ex-block h3 .variation-btn { display: block; margin: 0 0 0 -4px; padding: 2px 4px; background: none; color: var(--muted); font-size: 0.8em; font-weight: 500; vertical-align: 1px; border-radius: 6px; }
+.ex-block h3 .variation-btn.on { color: var(--accent); font-weight: 600; }
+.variation-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.variation-own { display: flex; gap: 8px; margin-bottom: 12px; }
+.variation-own input { flex: 1; min-width: 0; }
 .ex-block h3 .vs-mark { margin-left: 8px; font-size: 0.8em; vertical-align: 1px; }
 .vs-mark.up { color: var(--ok); }
 .vs-mark.same, .vs-mark.down { color: var(--muted); }

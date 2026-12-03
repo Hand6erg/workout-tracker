@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VARIATION_MAX, VARIATION_PRESETS, cleanVariation, exerciseLabel, initialState, loadState, mergeStates, reducer, variationsUsed } from './logic';
+import { VARIATION_MAX, VARIATION_PRESETS, cleanVariation, exerciseLabel, formatTemplateLine, initialState, loadState, mergeStates, reducer, variationChoices, variationOf, variationsUsed, workoutSummary, workoutVariation } from './logic';
 import type { AppState, Workout } from './types';
 
 const T0 = new Date('2026-11-15T10:00:00').getTime();
@@ -88,5 +88,74 @@ describe('øvelsesvarianter – logik (#479)', () => {
     const merged = mergeStates(local, remote);
     const byId = Object.fromEntries(merged.history.map((w) => [w.id, w.exercises[0].variation]));
     expect(byId).toEqual({ w1: 'Pause', w2: 'Smalt greb' });
+  });
+});
+
+/** Bænkpres med ét afkrydset sæt og en variant, afsluttet */
+function finishedBench(s0: AppState | null, variation: string, weight = '60', at = T0): AppState {
+  let s = reducer(s0 ?? initialState(), { type: 'START_WORKOUT', now: at });
+  s = reducer(s, { type: 'ADD_EXERCISES', exerciseIds: ['bench'] });
+  const weId = s.active!.exercises[0].id;
+  const setId = s.active!.exercises[0].sets[0].id;
+  s = reducer(s, { type: 'UPDATE_SET', weId, setId, patch: { weight, reps: '5' } });
+  s = reducer(s, { type: 'TOGGLE_SET', weId, setId, now: at + 60_000 });
+  s = reducer(s, { type: 'SET_EXERCISE_VARIATION', weId, variation });
+  return reducer(s, { type: 'FINISH_WORKOUT', now: at + 3_600_000 });
+}
+
+describe('øvelsesvarianter – vælg og behold (#480)', () => {
+  it('variationOf giver et renset felt eller intet', () => {
+    expect(variationOf({ variation: ' Pause ' })).toEqual({ variation: 'Pause' });
+    expect(variationOf({ variation: '' })).toEqual({});
+    expect(variationOf({})).toEqual({});
+    expect(variationOf({ variation: 7 })).toEqual({});
+  });
+
+  it('variationChoices viser brugte varianter først og derefter hurtigvalg uden dubletter', () => {
+    const s = { history: [done('a', T0, 'Fodstøtte'), done('b', T0 + 1, 'pause'), done('c', T0 + 2, 'pause')] };
+    const c = variationChoices(s, 'bench');
+    expect(c.slice(0, 2)).toEqual(['pause', 'Fodstøtte']);
+    expect(c.filter((v) => v.toLowerCase() === 'pause')).toHaveLength(1);
+    expect(c).toContain('Smalt greb');
+    expect(variationChoices({ history: [] }, 'bench')).toEqual([...VARIATION_PRESETS]);
+  });
+
+  it('workoutVariation giver varianten, når alle forekomster har samme', () => {
+    const w = done('a', T0, 'Pause');
+    expect(workoutVariation(w, 'bench')).toBe('Pause');
+    expect(workoutVariation(done('b', T0), 'bench')).toBe('');
+    const mixed = { exercises: [...w.exercises, { ...done('c', T0).exercises[0] }] };
+    expect(workoutVariation(mixed, 'bench')).toBe('');
+  });
+
+  it('"Gentag" og "Gem som skabelon" beholder varianten, og en skabelon starter med den', () => {
+    let s = finishedBench(null, 'Pause');
+    const id = s.history[0].id;
+    expect(s.history[0].exercises[0].variation).toBe('Pause');
+
+    const repeated = reducer(s, { type: 'REPEAT_WORKOUT', workoutId: id, now: T0 + 86_400_000 });
+    expect(repeated.active!.exercises[0].variation).toBe('Pause');
+
+    s = reducer(s, { type: 'SAVE_TEMPLATE_FROM_WORKOUT', workoutId: id, name: 'Pausebænk' });
+    const tpl = s.templates.find((t) => t.name === 'Pausebænk')!;
+    expect(tpl.exercises[0].variation).toBe('Pause');
+    expect(formatTemplateLine({ name: 'Bænkpres' }, tpl.exercises[0])).toBe('Bænkpres · Pause 1 sæt');
+
+    s = reducer({ ...s, lastFinishedId: null }, { type: 'START_WORKOUT', templateId: tpl.id, now: T0 + 2 * 86_400_000 });
+    expect(s.active!.exercises[0].variation).toBe('Pause');
+  });
+
+  it('en skabelon uden variant starter som før (standardudgaven)', () => {
+    let s = initialState();
+    s = { ...s, templates: [{ id: 't', name: 'A', exercises: [{ exerciseId: 'bench', sets: 3 }] }] };
+    s = reducer(s, { type: 'START_WORKOUT', templateId: 't', now: T0 });
+    expect('variation' in s.active!.exercises[0]).toBe(false);
+  });
+
+  it('opsummeringens rekorder viser varianten', () => {
+    const first = finishedBench(null, 'Pause', '50');
+    const s = finishedBench({ ...first, lastFinishedId: null }, 'Pause', '60', T0 + 86_400_000);
+    const sum = workoutSummary(s, s.history[0].id)!;
+    expect(sum.records.map((r) => r.name)).toContain('Bænkpres · Pause');
   });
 });

@@ -29,6 +29,7 @@ import {
   finisherLabel,
   feelingLine,
   ENERGY_NAMES,
+  exerciseLabel,
 } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import type { Workout } from '../lib/types';
@@ -152,7 +153,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
                 {w.exercises.map((e) => {
                   const b = bestSet(e.sets);
                   const hit = hits?.has(e.id);
-                  const name = exerciseById(e.exerciseId)?.name;
+                  const name = exerciseLabel(exerciseById(e.exerciseId)?.name ?? '?', e.variation);
                   return (
                     <tr key={e.id} className={hit ? 'search-hit' : undefined}>
                       <td>
@@ -179,7 +180,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
               .filter((g) => g.length > 1)
               .map((g) => (
                 <p key={g[0].supersetId} className="superset-note">
-                  Supersæt: {g.map((e) => exerciseById(e.exerciseId)?.name ?? '?').join(' + ')}
+                  Supersæt: {g.map((e) => exerciseLabel(exerciseById(e.exerciseId)?.name ?? '?', e.variation)).join(' + ')}
                 </p>
               ))}
             {w.note && <p className="workout-note-line">📝 {w.note}</p>}
@@ -270,7 +271,7 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
       )}
       {w.exercises.map((e) => (
         <section key={e.id} className="detail-ex">
-          <h3>{exerciseById(e.exerciseId)?.name}</h3>
+          <h3>{exerciseLabel(exerciseById(e.exerciseId)?.name ?? '?', e.variation)}</h3>
           {e.note && <p className="ex-note">📝 {e.note}</p>}
           <ol>
             {e.sets.map((s) => (
