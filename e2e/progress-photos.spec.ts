@@ -1,0 +1,91 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Et lille testbillede (PNG) tegnet i browseren */
+async function testImage(page: Page, color: string): Promise<Buffer> {
+  const dataUrl = await page.evaluate((c) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 300;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 300, 400);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(150, 110, 50, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(95, 170, 110, 200);
+    return canvas.toDataURL('image/png');
+  }, color);
+  return Buffer.from(dataUrl.split(',')[1], 'base64');
+}
+
+async function addPhoto(page: Page, opts: { color: string; pose?: string; date?: string }) {
+  const section = page.getByRole('region', { name: 'Fremskridtsfotos' });
+  await section.getByLabel('Vælg foto').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: await testImage(page, opts.color) });
+  await expect(section.getByRole('img', { name: 'Valgt foto' })).toBeVisible();
+  if (opts.pose) await section.getByRole('group', { name: 'Stilling' }).getByRole('button', { name: opts.pose }).click();
+  if (opts.date) await section.getByLabel('Dato').fill(opts.date);
+  await section.getByRole('button', { name: 'Gem foto' }).click();
+  await expect(section.getByRole('button', { name: 'Gem foto' })).toHaveCount(0);
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-03T12:00:00') });
+  await page.goto('./');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    await new Promise((r) => {
+      const req = indexedDB.deleteDatabase('loeft-photos');
+      req.onsuccess = req.onerror = req.onblocked = r;
+    });
+  });
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+});
+
+test('tilføj et foto "Forfra", se det i galleriet efter genindlæsning og slet det (#496)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  const section = page.getByRole('region', { name: 'Fremskridtsfotos' });
+  await expect(section.getByText('Fotos bliver kun på denne telefon')).toBeVisible();
+  await expect(section.getByText('Ingen fotos endnu.')).toBeVisible();
+
+  await addPhoto(page, { color: '#3a7bd5', pose: 'Forfra' });
+  const gallery = section.getByLabel('Fotogalleri');
+  await expect(gallery.getByRole('heading', { name: '3. dec. 2026' })).toBeVisible();
+  await expect(gallery.getByRole('button', { name: 'Forfra, 3. dec. 2026' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await section.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/progress-photos.png' });
+
+  // Stadig der efter genindlæsning
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  const thumb = section.getByLabel('Fotogalleri').getByRole('button', { name: 'Forfra, 3. dec. 2026' });
+  await expect(thumb).toBeVisible();
+
+  // Åbn stort og slet med bekræftelse
+  await thumb.click();
+  const dialog = page.getByRole('dialog', { name: 'Forfra · 3. dec. 2026' });
+  await expect(dialog.getByRole('img', { name: 'Forfra, 3. dec. 2026' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/progress-photo-large.png', animations: 'disabled' });
+  await dialog.getByRole('button', { name: 'Slet foto' }).click();
+  await dialog.getByRole('button', { name: 'Tryk igen for at slette' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(section.getByText('Ingen fotos endnu.')).toBeVisible();
+});
+
+test('foto med en anden dato og stilling vises under den dag med kropsvægten (#496)', async ({ page }) => {
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('loeft-state'))!;
+    const s = JSON.parse(localStorage.getItem(key)!);
+    s.bodyLog = [{ id: 'm1', date: new Date('2026-11-02T08:00:00').getTime(), weight: 84.4 }];
+    localStorage.setItem(key, JSON.stringify(s));
+  });
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  await addPhoto(page, { color: '#d53a7b', pose: 'Fra siden', date: '2026-11-01' });
+  const section = page.getByRole('region', { name: 'Fremskridtsfotos' });
+  await section.getByRole('button', { name: 'Fra siden, 1. nov. 2026' }).click();
+  await expect(page.getByRole('dialog').getByText('84,4 kg')).toBeVisible();
+});
