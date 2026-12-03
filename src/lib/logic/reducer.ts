@@ -598,7 +598,7 @@ export function reducer(state: AppState, action: Action): AppState {
       if (nowDone) {
         // Udfyld tomme felter med sidste gangs tal, ligesom placeholderen viser
         const workIdx = workIdxOf(we, idx);
-        const prev = set.warmup || isDropSet(set) ? undefined : previousSetsFor(state.history, state.active, we.exerciseId)[workIdx];
+        const prev = set.warmup || isDropSet(set) ? undefined : previousSetsFor(state.history, state.active, we.exerciseId, we.variation)[workIdx];
         const kind = exerciseKind(state, we.exerciseId);
         if (kind === 'reps') {
           const weight = set.weight || prev?.weight || '';
@@ -814,7 +814,7 @@ export function reducer(state: AppState, action: Action): AppState {
       else {
         // Tomt felt: start fra forrige sæt i øvelsen (eller sidste gangs sæt), ellers fra ét spring
         const earlier = [...we.sets.slice(0, idx)].reverse().find((s) => s.weight.trim());
-        const prev = set.warmup || isDropSet(set) ? undefined : previousSetsFor(state.history, state.active, we.exerciseId)[workIdxOf(we, idx)];
+        const prev = set.warmup || isDropSet(set) ? undefined : previousSetsFor(state.history, state.active, we.exerciseId, we.variation)[workIdxOf(we, idx)];
         const base = shown(earlier?.weight ?? prev?.weight ?? '');
         if (base === null) {
           if (action.dir < 0 && !bw) return state;

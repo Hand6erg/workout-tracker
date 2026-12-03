@@ -752,7 +752,7 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
     }
   };
   const vsStatus = edit ? null : (vs?.rows.find((r) => r.weId === we.id)?.status ?? null);
-  const prev = previousSetsFor(state.history, w, we.exerciseId);
+  const prev = previousSetsFor(state.history, w, we.exerciseId, we.variation);
   const kind = exerciseKind(state, we.exerciseId);
   const now = useNow(we.sets.some((x) => !!x.timerStartedAt));
   const hint = state.showHints && !edit ? progressionHint(state, we.exerciseId, we) : null;
@@ -791,9 +791,9 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   // Rekordchance (#417): dagens mest realistiske rekord – vises kun når forslag er slået til
   const showChance = !!state.showHints && !edit;
   const chance = useMemo(
-    () => (showChance ? (recordChances(state, we.exerciseId, unit, w.startedAt)[0] ?? null) : null),
+    () => (showChance ? (recordChances(state, we.exerciseId, unit, w.startedAt, we.variation ?? '')[0] ?? null) : null),
     // Genberegn kun når historikken eller øvelsen ændres, ikke ved hvert tastetryk
-    [showChance, state.history, state.exercises, we.exerciseId, unit, w.startedAt],
+    [showChance, state.history, state.exercises, we.exerciseId, unit, w.startedAt, we.variation],
   );
   // Back-off (#466): når topsættet er krydset af og der er tomme sæt tilbage
   const backOff = !edit && kind === 'reps' ? backOffFill(state, we.id) : null;
@@ -833,6 +833,7 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
       <header>
         <h3>
           {name}
+          {vsStatus && <VsMark status={vsStatus} />}
           <button
             className={`variation-btn${variation ? ' on' : ''}`}
             aria-label={variation ? `Variant for ${name}: ${variation}` : `Variant for ${name}`}
@@ -840,7 +841,6 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
           >
             {variation ? `· ${variation}` : '+ variant'}
           </button>
-          {vsStatus && <VsMark status={vsStatus} />}
         </h3>
         {cues.length > 0 && (
           <button className="btn-ghost small cues-btn" aria-label={`Teknik for ${name}`} onClick={() => setCuesOpen(true)}>
