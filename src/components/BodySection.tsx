@@ -3,6 +3,7 @@ import { bodyWeightTrend, fastChangeText, fromDisplay, num, targetWeightEta, tar
 import { useStore, useUnit } from '../lib/store';
 import type { WeightUnit } from '../lib/types';
 import { LineChart } from './LineChart';
+import { PhotosSection } from './PhotosSection';
 import { ConfirmButton, Empty } from './ui';
 import type { BodyMeasurement } from '../lib/types';
 
@@ -212,6 +213,7 @@ export function BodySection() {
           ))}
         </ul>
       )}
+      <PhotosSection />
     </section>
   );
 }
