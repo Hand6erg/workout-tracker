@@ -1,3 +1,4 @@
+import { GymPicker } from '../components/GymPicker';
 import { SetTargetRings } from '../components/SetTargets';
 import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ExercisePicker } from '../components/ExercisePicker';
@@ -147,6 +148,8 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
           </ConfirmButton>
         )}
       </header>
+
+      <GymPicker />
 
       <SetTargetRings compact />
 

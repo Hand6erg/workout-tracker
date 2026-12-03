@@ -1,3 +1,4 @@
+import { GymTag } from '../components/GymPicker';
 import { useMemo, useState } from 'react';
 import { MonthCalendar } from '../components/MonthCalendar';
 import { MonthRecapCard } from '../components/MonthRecap';
@@ -30,6 +31,7 @@ import {
   feelingLine,
   ENERGY_NAMES,
   exerciseLabel,
+  gymTag,
 } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import type { Workout } from '../lib/types';
@@ -134,6 +136,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
             <h3>
               {w.name}
               {w.deload && <span className="deload-tag">Let uge</span>}
+              <GymTag name={gymTag(state, w.gymId)} />
             </h3>
             <p className="muted cap">{dateFmt.format(w.startedAt)}</p>
             <p className="stats">
@@ -246,6 +249,7 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
       <p className="muted cap">
         {dateFmt.format(w.startedAt)}
         {w.deload && <span className="deload-tag">Let uge</span>}
+        <GymTag name={gymTag(state, w.gymId)} />
       </p>
       {state.active ? (
         <ConfirmButton className="btn-primary wide repeat-btn" confirmText="Erstat igangværende træning?" onConfirm={repeat}>

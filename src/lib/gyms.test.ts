@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentGym, initialState, loadState, nearestLoadableKg, percentTable, reducer, warmupSetsFor, type Action } from './logic';
+import { currentGym, gymTag, showGymPicker, initialState, loadState, nearestLoadableKg, percentTable, reducer, warmupSetsFor, type Action } from './logic';
 import type { AppState } from './types';
 
 /** Gemte data fra før #502: ingen træningssteder */
@@ -97,6 +97,26 @@ describe('træningssteder (#502)', () => {
     s = run(s, { type: 'START_WORKOUT', now: Date.now() });
     expect(s.active?.gymId).toBe('home');
     s = run(s, { type: 'SELECT_GYM', gymId: s.gyms![0].id });
-    expect(s.active?.gymId).toBe('home'); // ændres ikke midt i træningen
+    expect(s.active?.gymId).toBe(s.gyms![0].id); // skift midt i træningen følger med (#504)
+  });
+});
+
+describe('vælg sted til træningen (#504)', () => {
+  it('skift sted midt i en træning flytter træningen til det nye sted', () => {
+    let s = run(oldState(), { type: 'ADD_GYM', id: 'home', name: 'Hjemme', barWeight: 15, plates: [10, 5, 2.5] });
+    expect(showGymPicker(s)).toBe(true);
+    s = run(s, { type: 'START_WORKOUT', now: Date.now() });
+    expect(s.active?.gymId).toBe(s.gyms![0].id);
+    s = run(s, { type: 'SELECT_GYM', gymId: 'home' });
+    expect(s.active?.gymId).toBe('home');
+    expect(s.barWeight).toBe(15);
+    expect(gymTag(s, 'home')).toBe('Hjemme');
+  });
+
+  it('med ét sted vises hverken vælger eller mærke', () => {
+    const s = oldState();
+    expect(showGymPicker(s)).toBe(false);
+    expect(gymTag(s, s.gyms![0].id)).toBeNull();
+    expect(gymTag(s, undefined)).toBeNull();
   });
 });

@@ -58,3 +58,96 @@ test('omdøb "Mit gym" og slet et sted med bekræftelse (#503)', async ({ page }
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   await expect(page.getByRole('region', { name: 'Træningssted Fitnesscenter' })).toBeVisible();
 });
+
+async function addHome(page: import('@playwright/test').Page) {
+  const section = page.getByRole('region', { name: 'Træningssteder' });
+  await section.getByRole('region', { name: 'Træningssted Mit gym' }).getByLabel('Navn').fill('Fitnesscenter');
+  await section.getByRole('button', { name: '+ Tilføj træningssted' }).click();
+  await section.getByLabel('Navn på træningssted').fill('Hjemme');
+  await section.getByRole('button', { name: 'Tilføj', exact: true }).click();
+  const home = section.getByRole('region', { name: 'Træningssted Hjemme' });
+  await home.getByLabel('Stangvægt').selectOption('15');
+  const plates = home.getByRole('group', { name: 'Skiver' });
+  for (const p of ['25 kg', '20 kg', '15 kg', '1,25 kg']) await plates.getByRole('button', { name: p, exact: true }).click();
+}
+
+async function platesFor55(page: import('@playwright/test').Page) {
+  await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
+  await page.getByRole('button', { name: /^Bænkpres/ }).first().click();
+  const detail = page.getByRole('dialog', { name: 'Bænkpres' });
+  const table = detail.getByRole('region', { name: 'Procenttabel' });
+  await table.getByRole('button', { name: /Procenttabel/ }).click();
+  await table.getByLabel('Testet 1RM (kg)').fill('110');
+  await table.getByRole('button', { name: '50 % – 55 kg' }).click();
+  const text = await table.locator('.pct-plates').innerText();
+  await detail.getByRole('button', { name: 'Luk', exact: true }).click();
+  return text;
+}
+
+test('vælg sted på startskærmen og i træningen; stedet vises i Historik (#504)', async ({ page }) => {
+  await addHome(page);
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+  const picker = page.getByLabel('Træningssted');
+  await expect(picker).toHaveValue(/.+/);
+  await picker.selectOption({ label: 'Hjemme' });
+
+  // 55 kg på 15 kg stang = 20 kg pr. side
+  expect(await platesFor55(page)).toBe('10 + 10 pr. side');
+
+  // Skift til Fitnesscenter i træningen → 20 kg stang
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+  await page.getByRole('button', { name: 'Start tom træning' }).click();
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  await expect(workout.getByLabel('Træningssted')).toBeVisible();
+  await page.screenshot({ path: 'test-results/gym-picker-workout.png' });
+  await workout.getByLabel('Træningssted').selectOption({ label: 'Fitnesscenter' });
+  await workout.getByRole('button', { name: 'Minimér' }).click();
+  expect(await platesFor55(page)).toBe('15 + 2,5 pr. side');
+
+  // Tilbage til Hjemme og afslut med ét sæt
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+  await page.locator('.minibar').click();
+  await expect(workout).toBeVisible();
+  await workout.getByLabel('Træningssted').selectOption({ label: 'Hjemme' });
+  await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
+  const add = page.getByRole('dialog', { name: 'Tilføj øvelser' });
+  await add.getByPlaceholder('Søg efter øvelse').fill('bænk');
+  await add.getByRole('button', { name: /^Bænkpres/ }).click();
+  await add.getByRole('button', { name: 'Tilføj (1)' }).click();
+  const bench = workout.getByRole('article', { name: 'Bænkpres' });
+  await bench.getByLabel('Vægt sæt 1').fill('55');
+  await bench.getByLabel('Reps sæt 1').fill('5');
+  await bench.getByRole('button', { name: 'Udført sæt 1' }).click();
+  await workout.getByRole('button', { name: 'Afslut' }).click();
+  await workout.getByRole('button', { name: 'Bekræft' }).click();
+  await page.getByRole('button', { name: 'Luk', exact: true }).click();
+
+  await page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();
+  const card = page.getByRole('button', { name: /^Træning / }).first();
+  await expect(card).toContainText('📍 Hjemme');
+  await page.screenshot({ path: 'test-results/gym-history.png' });
+  await card.click();
+  await expect(page.getByRole('dialog')).toContainText('📍 Hjemme');
+});
+
+test('med ét sted vises hverken vælger eller mærke (#504)', async ({ page }) => {
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+  await expect(page.getByLabel('Træningssted')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start tom træning' }).click();
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  await expect(workout.getByLabel('Træningssted')).toHaveCount(0);
+  await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
+  const add = page.getByRole('dialog', { name: 'Tilføj øvelser' });
+  await add.getByPlaceholder('Søg efter øvelse').fill('bænk');
+  await add.getByRole('button', { name: /^Bænkpres/ }).click();
+  await add.getByRole('button', { name: 'Tilføj (1)' }).click();
+  const bench = workout.getByRole('article', { name: 'Bænkpres' });
+  await bench.getByLabel('Vægt sæt 1').fill('60');
+  await bench.getByLabel('Reps sæt 1').fill('5');
+  await bench.getByRole('button', { name: 'Udført sæt 1' }).click();
+  await workout.getByRole('button', { name: 'Afslut' }).click();
+  await workout.getByRole('button', { name: 'Bekræft' }).click();
+  await page.getByRole('button', { name: 'Luk', exact: true }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();
+  await expect(page.getByRole('button', { name: /^Træning / }).first()).not.toContainText('📍');
+});
