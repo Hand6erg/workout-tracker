@@ -96,10 +96,10 @@ function historySets(history: Workout[], exerciseId: string, kind: ExerciseKind,
   );
 }
 
-/** Rekorder for en øvelse ud fra afsluttede træninger – for standardudgaven, eller en variant (#481) */
-export function personalRecords(state: AppState, exerciseId: string, variation = ''): PersonalRecords {
+/** Rekorder for en øvelse ud fra afsluttede træninger – for standardudgaven, en variant (#481) eller alle varianter (null, #482) */
+export function personalRecords(state: AppState, exerciseId: string, variation: string | null = ''): PersonalRecords {
   state = loadedState(state);
-  return recordsFrom(historySets(state.history, exerciseId, exerciseKind(state, exerciseId), variation));
+  return recordsFrom(historySets(state.history, exerciseId, exerciseKind(state, exerciseId), variation ?? undefined));
 }
 
 /**

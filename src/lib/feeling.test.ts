@@ -126,8 +126,8 @@ describe('vurdering i Historik og eksport (#383)', () => {
       exercises: [{ id: 'e1', exerciseId: ex, sets: [{ id: 's1', weight: '50', reps: '5', rpe: '', done: true }] }],
     };
     const lines = toCsv({ ...base, history: [w, { ...w, id: 'b', feeling: undefined, energy: undefined }] }).split('\n');
-    expect(lines[0].split(',').slice(-4, -2)).toEqual(['Følelse', 'Energi']);
-    expect(lines.slice(1).map((l) => l.split(',').slice(-4, -2).join('|'))).toEqual(['|', '5|Normal']);
+    expect(lines[0].split(',').slice(-5, -3)).toEqual(['Følelse', 'Energi']);
+    expect(lines.slice(1).map((l) => l.split(',').slice(-5, -3).join('|'))).toEqual(['|', '5|Normal']);
   });
 
   it('rettelse af vurderingen i kladden gemmes først ved "Gem"', () => {

@@ -167,6 +167,14 @@ export function onlyVariation(history: Workout[], exerciseId: string, variation:
 }
 
 /**
+ * Variant-filter på øvelsessiden (#482): null = "Alle", '' = "Standard", ellers en variant.
+ * Giver historikken med kun de forekomster af øvelsen, der passer til filteret.
+ */
+export function historyForVariation(history: Workout[], exerciseId: string, filter: string | null): Workout[] {
+  return filter === null ? history : onlyVariation(history, exerciseId, filter);
+}
+
+/**
  * De seneste sæt for en øvelse i en bestemt variant (#481). Uden historik i varianten bruges standardudgaven,
  * når `fallback` er slået til. Uden variationer i historikken er resultatet det samme som previousSets.
  */

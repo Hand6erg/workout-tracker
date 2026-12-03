@@ -7,6 +7,7 @@ import { validSets } from './records';
 import { DAY_MS } from './calendar';
 import { loadedState, setLoad } from './milestones';
 import { dayStart } from './muscles';
+import { variationOf } from './variations';
 
 export interface ExerciseHistoryEntry {
   workoutId: string;
@@ -14,6 +15,8 @@ export interface ExerciseHistoryEntry {
   sets: SetEntry[];
   best1RM: number;
   volume: number;
+  /** Varianten (#482), fx "Pause" – mangler for standardudgaven */
+  variation?: string;
 }
 
 /**
@@ -39,6 +42,7 @@ export function exerciseHistory(
         // Drop-sæt (#243) vises i historikken, men tæller ikke som bedste 1RM
         best1RM: Math.max(0, ...sets.filter(isMainSet).map((s) => estimate1RM(load(s), num(s.reps)))),
         volume: sets.reduce((a, s) => a + (isTimedSet(s) ? 0 : load(s) * totalReps(s)), 0),
+        ...variationOf(ex),
       });
     }
   }

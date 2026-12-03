@@ -10,6 +10,8 @@ import { WeightStepSection } from '../components/WeightStepSection';
 import { Chips, ConfirmButton, Empty, Modal } from '../components/ui';
 import {
   exerciseHistory,
+  historyForVariation,
+  variationsUsed,
   formatRpe,
   exerciseKind,
   formatClock,
@@ -275,7 +277,12 @@ function SideBalanceLine({ exerciseId }: { exerciseId: string }) {
 export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
   const unit = useUnit();
   const { state, dispatch } = useStore();
-  const hist = exerciseHistory(state.history, ex.id, state);
+  // Variant-filter (#482): null = "Alle", '' = "Standard", ellers en brugt variant
+  const used = variationsUsed(state, ex.id);
+  const [filter, setFilter] = useState<string | null>(null);
+  const active = filter !== null && filter !== '' && !used.some((v) => v.toLowerCase() === filter.toLowerCase()) ? null : filter;
+  const shown = active === null ? state : { ...state, history: historyForVariation(state.history, ex.id, active) };
+  const hist = exerciseHistory(shown.history, ex.id, state);
   const pattern = exercisePattern(ex);
   const best = Math.max(0, ...hist.map((h) => h.best1RM));
   const kind = exerciseKind(state, ex.id);
@@ -320,10 +327,23 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
       {kind === 'reps' && <WeightStepSection exerciseId={ex.id} />}
       {kind === 'reps' && <GoalsSection exerciseId={ex.id} />}
       <PercentTable exerciseId={ex.id} />
+      {used.length > 0 && (
+        <div className="chips variation-filter" role="group" aria-label="Vis variant">
+          {[
+            { id: null, label: 'Alle' },
+            { id: '', label: 'Standard' },
+            ...used.map((v) => ({ id: v, label: v })),
+          ].map((c) => (
+            <button key={c.id === null ? '*' : `v:${c.id}`} className={`chip${active === c.id ? ' on' : ''}`} aria-pressed={active === c.id} onClick={() => setFilter(c.id)}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
       {!hist.length ? (
         <>
           <Empty>Du har ikke lavet denne øvelse endnu.</Empty>
-          <Records records={personalRecords(state, ex.id)} />
+          <Records records={personalRecords(state, ex.id, active)} />
         </>
       ) : (
         <>
@@ -345,15 +365,18 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
             </div>
           </div>
           <LifetimeCard exerciseId={ex.id} />
-          <StrengthChart exerciseId={ex.id} />
-          <RepMaxTable exerciseId={ex.id} />
-          <Records records={personalRecords(state, ex.id)} />
+          <StrengthChart exerciseId={ex.id} history={shown.history} />
+          <RepMaxTable exerciseId={ex.id} history={shown.history} />
+          <Records records={personalRecords(state, ex.id, active)} />
           <h3 className="section">Historik</h3>
           <ul className="list">
             {hist.map((h) => (
               <li key={h.workoutId} className="list-row static">
                 <span>
-                  <strong>{shortDate.format(h.date)}</strong>
+                  <strong>
+                    {shortDate.format(h.date)}
+                    {h.variation && <span className="muted"> · {h.variation}</span>}
+                  </strong>
                   <small>
                     {h.sets
                       .map((s) => formatSet(s, isBodyweightReps(state, ex.id), unit) + (formatRpe(s.rpe) ? ` @ RPE ${formatRpe(s.rpe)}` : '') + setTagSuffix(s))
