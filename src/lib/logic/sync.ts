@@ -59,6 +59,8 @@ const SETTINGS = [
   'restSeconds',
   'barWeight',
   'plates',
+  'gyms',
+  'activeGymId',
   'barWeightLb',
   'platesLb',
   'weeklyGoal',

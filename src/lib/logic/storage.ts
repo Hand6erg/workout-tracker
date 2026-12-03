@@ -13,6 +13,7 @@ import { cleanTargetWeight } from './bodyTrend';
 import { cleanDroppedExercises, cleanForgottenSnoozed } from './forgotten';
 import { cleanImportMatches } from './importMatch';
 import { cleanVariation, cleanWorkoutVariations } from './variations';
+import { cleanGyms } from './gyms';
 
 /* ---------- Gem/indlæs ---------- */
 
@@ -95,7 +96,7 @@ function readState(raw: string | null): AppState | null {
       .map((e) => (!e.custom && e.unilateral === undefined && seedUnilateral.has(e.id) ? { ...e, unilateral: true } : e));
     const exercises = [...own, ...base.exercises.filter((e) => !known.has(e.id))];
     const ids = new Set(exercises.map((e) => e.id));
-    return {
+    const loaded = {
       ...base,
       ...parsed,
       exercises,
@@ -161,6 +162,8 @@ function readState(raw: string | null): AppState | null {
       // Opsummeringen hører kun til øjeblikket efter "Afslut" – den lukkes ved genindlæsning (#142)
       lastFinishedId: null,
     } as AppState;
+    // Træningssteder fra før #502 findes ikke: ét "Mit gym" med den gamle stang og skiver
+    return { ...loaded, ...cleanGyms({ ...loaded, gyms: parsed.gyms, activeGymId: parsed.activeGymId }) };
   } catch {
     return null;
   }

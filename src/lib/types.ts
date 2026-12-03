@@ -99,6 +99,8 @@ export interface Workout {
   note?: string;
   /** Skabelonen træningen blev startet fra (til programmet, #106) */
   templateId?: string;
+  /** Træningsstedet træningen blev lavet på (#502). Mangler i gamle data. */
+  gymId?: string;
   /** Den afsluttede træning, denne gentager (#149). "Forrige" hentes derfra. Mangler = seneste gang. */
   repeatOf?: string;
   /** Hvornår træningen sidst blev rettet efter den var afsluttet (til fletning mellem enheder, #91) */
@@ -223,6 +225,18 @@ export interface StallDismissal {
   sessions: number;
 }
 
+/** Et træningssted (#502), fx "Hjemme" med 15 kg stang og få skiver */
+export interface Gym {
+  id: string;
+  name: string;
+  /** Stangvægt i kg */
+  barWeight: number;
+  /** Skivestørrelser (kg), tungeste først */
+  plates: number[];
+  /** Udstyr, stedet ikke har */
+  missingEquipment: Equipment[];
+}
+
 export interface AppState {
   version: 1;
   exercises: Exercise[];
@@ -243,6 +257,10 @@ export interface AppState {
   barWeight: number;
   /** Skivestørrelser man har adgang til (kg) */
   plates: number[];
+  /** Træningssteder med egen stang, skiver og manglende udstyr (#502). Mangler i gamle data. */
+  gyms?: Gym[];
+  /** Det valgte træningssted (#502). `barWeight`/`plates` ovenfor er altid dets stang og skiver. */
+  activeGymId?: string;
   /** Stangvægt i lb, når enheden er lb (#347). Kg-indstillingen ovenfor røres ikke. */
   barWeightLb: number;
   /** Skivestørrelser i lb, når enheden er lb (#347) */

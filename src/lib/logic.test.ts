@@ -4575,6 +4575,8 @@ describe('lb-skiver og -stang (#347)', () => {
     const old = { ...initialState(), barWeight: 15, plates: [20, 10, 5] } as Record<string, unknown>;
     delete old.barWeightLb;
     delete old.platesLb;
+    delete old.gyms;
+    delete old.activeGymId;
     const s = loadState(JSON.stringify(old));
     expect(s.barWeight).toBe(15);
     expect(s.plates).toEqual([20, 10, 5]);
