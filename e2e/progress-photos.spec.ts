@@ -22,7 +22,8 @@ async function testImage(page: Page, color: string): Promise<Buffer> {
 async function addPhoto(page: Page, opts: { color: string; pose?: string; date?: string }) {
   const section = page.getByRole('region', { name: 'Fremskridtsfotos' });
   await section.getByLabel('Vælg foto').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: await testImage(page, opts.color) });
-  await expect(section.getByRole('img', { name: 'Valgt foto' })).toBeVisible();
+  // Nedskaleringen kan tage lidt tid på en travl CI-maskine
+  await expect(section.getByRole('img', { name: 'Valgt foto' })).toBeVisible({ timeout: 15_000 });
   if (opts.pose) await section.getByRole('group', { name: 'Stilling' }).getByRole('button', { name: opts.pose }).click();
   if (opts.date) await section.getByLabel('Dato').fill(opts.date);
   await section.getByRole('button', { name: 'Gem foto' }).click();
@@ -122,10 +123,17 @@ test('"Sammenlign" viser to "Forfra"-fotos side om side med tiden imellem (#497)
   await expect(dialog.getByRole('button', { name: 'Fra siden' })).toBeDisabled();
 
   // Begge fotos er side om side inden for 360 px
-  const before = await dialog.getByRole('img', { name: /^Før/ }).boundingBox();
-  const after = await dialog.getByRole('img', { name: /^Efter/ }).boundingBox();
-  expect(Math.abs(before!.y - after!.y)).toBeLessThan(2);
-  expect(after!.x + after!.width).toBeLessThanOrEqual(360);
+  // Mål begge på samme tid, når arkets glide-animation er færdig
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  const [before, after] = await page.evaluate(() =>
+    ['Før', 'Efter'].map((p) => {
+      const r = document.querySelector(`img[alt^="${p}:"]`)!.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width };
+    }),
+  );
+  expect(Math.abs(before.y - after.y)).toBeLessThan(1);
+  expect(after.x).toBeGreaterThanOrEqual(before.x + before.width);
+  expect(after.x + after.width).toBeLessThanOrEqual(360);
   await page.screenshot({ path: 'test-results/progress-photos-compare.png', animations: 'disabled' });
 
   // Vælg en anden dag: samme dag på begge sider
