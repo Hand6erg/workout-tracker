@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { PHOTO_POSES, PHOTO_POSE_NAMES, bodyWeightOnPhotoDay, photoDays, toDisplay, type PhotoPose } from '../lib/logic';
 import { addPhoto, deletePhoto, downscalePhoto, listPhotos, type ProgressPhoto } from '../lib/photos';
 import { useStore, useUnit } from '../lib/store';
+import { BlobImage } from './BlobImage';
+import { PhotoCompare, canComparePhotos } from './PhotoCompare';
 import { ConfirmButton, Modal } from './ui';
 
 const dayFmt = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -10,17 +12,6 @@ const dec = (n: number) => String(n).replace('.', ',');
 function todayInput(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/** Et billede fra en Blob – URL'en frigives igen, når billedet forsvinder */
-export function BlobImage({ blob, alt, className }: { blob: Blob; alt: string; className?: string }) {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    const u = URL.createObjectURL(blob);
-    setUrl(u);
-    return () => URL.revokeObjectURL(u);
-  }, [blob]);
-  return url ? <img src={url} alt={alt} className={className} /> : <span className={className} aria-label={alt} role="img" />;
 }
 
 /** Et valgt billede, der venter på stilling og dato, før det gemmes */
@@ -42,6 +33,7 @@ export function PhotosSection() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<ProgressPhoto | null>(null);
+  const [comparing, setComparing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const reload = useCallback(async () => {
@@ -115,9 +107,16 @@ export function PhotosSection() {
         onChange={(e) => void pick(e.target.files?.[0])}
       />
       {!pending && (
-        <button className="btn-secondary wide" disabled={busy} onClick={() => fileRef.current?.click()}>
-          📷 Tilføj foto
-        </button>
+        <div className="photo-actions">
+          <button className="btn-secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
+            📷 Tilføj foto
+          </button>
+          {canComparePhotos(photos) && (
+            <button className="btn-secondary" onClick={() => setComparing(true)}>
+              Sammenlign
+            </button>
+          )}
+        </div>
       )}
       {error && (
         <p className="photos-error" role="alert">
@@ -175,6 +174,7 @@ export function PhotosSection() {
         </div>
       )}
 
+      {comparing && <PhotoCompare photos={photos} onClose={() => setComparing(false)} />}
       {open && (
         <Modal title={`${PHOTO_POSE_NAMES[open.pose]} · ${dayFmt.format(open.date)}`} onClose={() => setOpen(null)}>
           <BlobImage blob={open.blob} alt={`${PHOTO_POSE_NAMES[open.pose]}, ${dayFmt.format(open.date)}`} className="photo-large" />
