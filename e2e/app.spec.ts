@@ -236,7 +236,7 @@ test('tilføjer opvarmningssæt ud fra første arbejdssæt (#25)', async ({ page
 
 test('ingen skiveknap i træningen, og stangvægten bruges til opvarmning (#113)', async ({ page }) => {
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
-  await page.getByRole('region', { name: 'Stang' }).getByLabel('Stangvægt').selectOption('15');
+  await page.getByRole('region', { name: 'Træningssted Mit gym' }).getByLabel('Stangvægt').selectOption('15');
 
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   await page.getByRole('button', { name: 'Start Push' }).click();
