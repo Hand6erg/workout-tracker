@@ -106,3 +106,27 @@ export function photoCompareText(
   if (before.kg === undefined || after.kg === undefined) return gap === 'samme dag' ? gap : `${gap} imellem`;
   return `${format(after.kg - before.kg)} på ${gap}`;
 }
+
+/** Stillingen i et filnavn (#498) */
+const POSE_SLUG: Record<PhotoPose, string> = { front: 'forfra', side: 'fra-siden', back: 'bagfra' };
+
+/**
+ * Filnavne til "Eksportér fotos" (#498) i samme rækkefølge som fotoene, fx `loeft-2026-11-27-forfra.jpg`.
+ * Flere fotos med samme dag og stilling får `-2`, `-3` … (ældste uden tal), så intet overskrives.
+ */
+export function photoFileNames(photos: PhotoMeta[], ext = 'jpg'): string[] {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const base = photos.map((p) => {
+    const d = new Date(p.date);
+    return `loeft-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${POSE_SLUG[p.pose]}`;
+  });
+  const order = photos.map((_, i) => i).sort((a, b) => photos[a].date - photos[b].date || a - b);
+  const seen = new Map<string, number>();
+  const names: string[] = [];
+  for (const i of order) {
+    const n = (seen.get(base[i]) ?? 0) + 1;
+    seen.set(base[i], n);
+    names[i] = `${base[i]}${n > 1 ? `-${n}` : ''}.${ext}`;
+  }
+  return names;
+}

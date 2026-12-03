@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PHOTO_POSES, PHOTO_POSE_NAMES, bodyWeightOnPhotoDay, photoDays, toDisplay, type PhotoPose } from '../lib/logic';
-import { addPhoto, deletePhoto, downscalePhoto, listPhotos, type ProgressPhoto } from '../lib/photos';
+import { PHOTOS_CHANGED, addPhoto, deletePhoto, downscalePhoto, exportPhotos, listPhotos, type ProgressPhoto } from '../lib/photos';
 import { useStore, useUnit } from '../lib/store';
 import { BlobImage } from './BlobImage';
 import { PhotoCompare, canComparePhotos } from './PhotoCompare';
@@ -42,7 +42,22 @@ export function PhotosSection() {
   }, []);
   useEffect(() => {
     void reload();
+    const onChange = () => void reload();
+    window.addEventListener(PHOTOS_CHANGED, onChange);
+    return () => window.removeEventListener(PHOTOS_CHANGED, onChange);
   }, [reload]);
+
+  async function exportAll() {
+    setError('');
+    setBusy(true);
+    try {
+      await exportPhotos(photos);
+    } catch {
+      setError('Fotoene kunne ikke eksporteres');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function pick(file: File | undefined) {
     if (!file) return;
@@ -114,6 +129,11 @@ export function PhotosSection() {
           {canComparePhotos(photos) && (
             <button className="btn-secondary" onClick={() => setComparing(true)}>
               Sammenlign
+            </button>
+          )}
+          {photos.length > 0 && (
+            <button className="btn-secondary" disabled={busy} onClick={() => void exportAll()}>
+              Eksportér fotos
             </button>
           )}
         </div>

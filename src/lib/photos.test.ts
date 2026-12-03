@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { photoCompareText, photoGapText, PHOTO_MAX_SIDE, bodyWeightOnPhotoDay, defaultComparePair, initialState, isPhotoPose, loadState, photoDays, photoSize, type PhotoMeta, type PhotoPose } from './logic';
+import { photoCompareText, photoGapText, PHOTO_MAX_SIDE, bodyWeightOnPhotoDay, defaultComparePair, initialState, isPhotoPose, loadState, photoDays, photoFileNames, photoSize, type PhotoMeta, type PhotoPose } from './logic';
 import { listPhotos } from './photos';
 
 const DAY = 86_400_000;
@@ -82,5 +82,24 @@ describe('fremskridtsfotos – sammenlign (#497)', () => {
     expect(photoCompareText({ date: T0, kg: 85 }, { date: T0 + 84 * DAY, kg: 81.8 }, fmt)).toBe('−3,2 kg på 12 uger');
     expect(photoCompareText({ date: T0, kg: 80 }, { date: T0 + 21 * DAY, kg: 81 }, fmt)).toBe('+1 kg på 3 uger');
     expect(photoCompareText({ date: T0 }, { date: T0 + 84 * DAY, kg: 81 }, fmt)).toBe('12 uger imellem');
+  });
+});
+
+describe('fremskridtsfotos – eksport (#498)', () => {
+  it('photoFileNames: dato og stilling i navnet, nummer ved samme dag og stilling', () => {
+    const t = new Date('2026-11-27T12:00:00').getTime();
+    const photos = [photo('a', t + 60_000), photo('b', t, 'side'), photo('c', t), photo('d', t - 9 * DAY, 'back')];
+    expect(photoFileNames(photos)).toEqual([
+      'loeft-2026-11-27-forfra-2.jpg',
+      'loeft-2026-11-27-fra-siden.jpg',
+      'loeft-2026-11-27-forfra.jpg',
+      'loeft-2026-11-18-bagfra.jpg',
+    ]);
+    expect(photoFileNames([])).toEqual([]);
+  });
+
+  it('en almindelig JSON-backup indeholder ingen fotodata', () => {
+    const json = JSON.stringify(initialState());
+    expect(json).not.toMatch(/photo|blob|data:image/i);
   });
 });

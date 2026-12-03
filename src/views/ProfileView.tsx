@@ -49,6 +49,7 @@ import type { AppState } from '../lib/types';
 import type { ImportParseResult } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import { download, downloadBackup } from '../lib/download';
+import { clearPhotos } from '../lib/photos';
 
 export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = {}) {
   const unit = useUnit();
@@ -265,6 +266,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
         >
           Tag backup (JSON)
         </button>
+        <p className="muted backup-photo-note">📷 Fremskridtsfotos er ikke med i backup – brug Eksportér fotos</p>
         {state.bodyLog.length > 0 && (
           <button className="btn-secondary" onClick={() => download(`kropsmaal-${stamp}.csv`, bodyToCsv(state), 'text/csv')}>
             Eksportér kropsmål (CSV)
@@ -347,7 +349,12 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
             }}
           />
         )}
-        <ConfirmButton onConfirm={() => dispatch({ type: 'IMPORT_STATE', state: initialState() })}>
+        <ConfirmButton
+          onConfirm={() => {
+            dispatch({ type: 'IMPORT_STATE', state: initialState() });
+            clearPhotos().catch(() => {});
+          }}
+        >
           Slet alle data
         </ConfirmButton>
       </div>
