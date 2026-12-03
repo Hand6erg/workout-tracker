@@ -894,3 +894,8 @@ button.year-cell { cursor: pointer; }
 .gym-delete { margin-top: 4px; }
 .gym-add .row { display: flex; gap: 8px; }
 .gym-add .row > * { flex: 1; }
+/* Vælg træningssted (#504) */
+.gym-picker { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; margin: 0 0 12px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 0.9rem; }
+.gym-picker select { background: transparent; border: 0; color: inherit; font: inherit; font-weight: 600; padding: 4px 8px 4px 0; width: auto; }
+.workout > .gym-picker { margin: 4px 16px 8px; align-self: flex-start; }
+.gym-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; vertical-align: middle; color: var(--muted); background: var(--surface-2); }

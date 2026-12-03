@@ -121,7 +121,10 @@ export function reduceGym(state: AppState, action: GymAction): AppState {
     }
     case 'SELECT_GYM': {
       const gym = gyms.find((g) => g.id === action.gymId);
-      return gym ? select(state, gym, gyms) : state;
+      if (!gym) return state;
+      // Skiftes sted midt i en træning, hører træningen til det nye sted (#504)
+      const next = select(state, gym, gyms);
+      return state.active ? { ...next, active: { ...state.active, gymId: gym.id } } : next;
     }
   }
 }
@@ -146,4 +149,19 @@ export function withGymSync(prev: AppState, next: AppState, actionType: string):
     out = { ...out, active: { ...out.active, gymId: currentGym(out).id } };
   }
   return out;
+}
+
+/**
+ * Navnet på stedet, en træning blev lavet på (#504) – kun når man har mere end ét sted.
+ * Ukendte eller slettede steder giver null.
+ */
+export function gymTag(state: Partial<Pick<AppState, 'gyms'>>, gymId: string | undefined): string | null {
+  const gyms = state.gyms ?? [];
+  if (gyms.length < 2 || !gymId) return null;
+  return gyms.find((g) => g.id === gymId)?.name ?? null;
+}
+
+/** Om stedvælgeren skal vises (#504): kun med mere end ét sted */
+export function showGymPicker(state: Partial<Pick<AppState, 'gyms'>>): boolean {
+  return (state.gyms?.length ?? 0) > 1;
 }

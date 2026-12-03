@@ -1,3 +1,4 @@
+import { GymPicker } from '../components/GymPicker';
 import { BackupCard } from '../components/BackupCard';
 import { ForgottenCard } from '../components/ForgottenCard';
 import { IntervalButton } from '../components/IntervalTimer';
@@ -51,6 +52,8 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
   return (
     <div className="page">
       <h1>Træning</h1>
+
+      <GymPicker />
 
       <StarterCard />
 
