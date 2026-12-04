@@ -5,6 +5,7 @@ import { MonthRecapCard } from '../components/MonthRecap';
 import { YearReviewSection } from '../components/YearReview';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
 import { CopyWorkoutTextButton } from '../components/CopyTextButton';
+import { TemplateUpdateCard } from '../components/TemplateUpdateCard';
 import { FinisherList } from '../components/IntervalTimer';
 import {
   bestSet,
@@ -32,6 +33,7 @@ import {
   ENERGY_NAMES,
   exerciseLabel,
   gymTag,
+  templateChanges,
 } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import type { Workout } from '../lib/types';
@@ -208,6 +210,9 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
     onOpenWorkout?.();
   };
   const [saved, setSaved] = useState(false);
+  // Opdatér skabelonen fra en tidligere træning (#490)
+  const [showUpdate, setShowUpdate] = useState(false);
+  const canUpdate = useMemo(() => templateChanges(state, w.id).length > 0, [state, w.id]);
   const repMaxes = workoutRepMaxes(state, w.id);
 
   return (
@@ -294,6 +299,15 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
         finishers={w.finishers}
         onRemove={(finisherId) => dispatch({ type: 'REMOVE_FINISHER', workoutId: w.id, finisherId })}
       />
+      {showUpdate ? (
+        <TemplateUpdateCard workoutId={w.id} />
+      ) : (
+        canUpdate && (
+          <button className="btn-secondary wide" onClick={() => setShowUpdate(true)}>
+            Opdatér skabelon fra denne træning
+          </button>
+        )
+      )}
       <CopyWorkoutTextButton workoutId={w.id} />
     </Modal>
   );
