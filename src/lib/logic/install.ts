@@ -65,3 +65,11 @@ export function showInstallCard(
   const used = state.history.some((w) => !!w.finishedAt) || p.openDays.length >= 2;
   return used;
 }
+
+/** What "Installér" should do (#512): the browser's own prompt, the iPhone 2-step guide, or nothing (already installed) */
+export type InstallHelp = 'prompt' | 'guide' | 'installed';
+
+export function installHelp(platform: InstallPlatform): InstallHelp {
+  if (platform === 'installed') return 'installed';
+  return platform === 'ios' ? 'guide' : 'prompt';
+}

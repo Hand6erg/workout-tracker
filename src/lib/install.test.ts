@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, installPlatform, loadState, onlyDeviceChange, reducer, showInstallCard, syncPayload } from './logic';
+import { initialState, installHelp, installPlatform, loadState, onlyDeviceChange, reducer, showInstallCard, syncPayload } from './logic';
 import type { AppState, Workout } from './types';
 
 const DAY = 86_400_000;
@@ -84,5 +84,14 @@ describe('install state stays on this device (#511)', () => {
     expect(onlyDeviceChange(s, opened)).toBe(true);
     expect(onlyDeviceChange(s, reducer(s, { type: 'DISMISS_INSTALL', now: NOW }))).toBe(true);
     expect(onlyDeviceChange(s, { ...opened, weeklyGoal: 5 })).toBe(false);
+  });
+});
+
+describe('installHelp (#512)', () => {
+  it('iPhone gets the 2-step guide, Android and desktop the browser prompt, installed nothing', () => {
+    expect(installHelp('ios')).toBe('guide');
+    expect(installHelp('android')).toBe('prompt');
+    expect(installHelp('other')).toBe('prompt');
+    expect(installHelp('installed')).toBe('installed');
   });
 });
