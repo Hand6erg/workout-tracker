@@ -325,12 +325,24 @@ export interface AppState {
   backupSnoozeUntil: number | null;
   /** "Nej tak" til kortet "Kom i gang med et færdigt program" (#425). Kun på denne enhed. */
   starterCardDismissed: boolean;
+  /** "Installér Løft"-kortet (#510): "Ikke nu" og de dage, appen er åbnet. Kun på denne enhed. Mangler i gamle data. */
+  installPrompt: InstallPrompt;
   /** Import fra anden app (#473): navn i den importerede fil → Løfts øvelses-id. Huskes til næste import. Tom i gamle data. */
   importMatches: Record<string, string>;
   /** Hvornår indstillingerne sidst blev ændret (0 = aldrig). Den nyeste ændring vinder ved fletning. */
   settingsAt: number;
   /** Slettede træninger, skabeloner, øvelser og kropsmål: id → tidspunkt. Så de forbliver slettede på alle enheder. */
   deleted: Record<string, number>;
+}
+
+/** "Installér Løft"-kortet (#510) */
+export interface InstallPrompt {
+  /** Seneste "Ikke nu" (null = aldrig) */
+  dismissedAt: number | null;
+  /** Antal gange "Ikke nu" er trykket (efter 2 vises kortet aldrig igen) */
+  asks: number;
+  /** Op til 2 forskellige dage (midnat), appen er åbnet */
+  openDays: number[];
 }
 
 /** Slags pause i træningen (#430) */

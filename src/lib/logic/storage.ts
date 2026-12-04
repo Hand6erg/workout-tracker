@@ -14,6 +14,7 @@ import { cleanDroppedExercises, cleanForgottenSnoozed } from './forgotten';
 import { cleanImportMatches } from './importMatch';
 import { cleanVariation, cleanWorkoutVariations } from './variations';
 import { cleanGyms } from './gyms';
+import { cleanInstallPrompt } from './install';
 
 /* ---------- Gem/indlæs ---------- */
 
@@ -159,6 +160,8 @@ function readState(raw: string | null): AppState | null {
       backupSnoozeUntil: validTime(parsed.backupSnoozeUntil),
       // "Nej tak" til færdige programmer fra før #425 findes ikke – kortet er ikke lukket
       starterCardDismissed: parsed.starterCardDismissed === true,
+      // "Installér Løft" fra før #510 findes ikke – ikke afvist
+      installPrompt: cleanInstallPrompt(parsed.installPrompt),
       // Opsummeringen hører kun til øjeblikket efter "Afslut" – den lukkes ved genindlæsning (#142)
       lastFinishedId: null,
     } as AppState;
