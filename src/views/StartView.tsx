@@ -1,5 +1,6 @@
 import { GymPicker } from '../components/GymPicker';
 import { BackupCard } from '../components/BackupCard';
+import { InstallCard } from '../components/InstallCard';
 import { ForgottenCard } from '../components/ForgottenCard';
 import { IntervalButton } from '../components/IntervalTimer';
 import { RecoveryCard } from '../components/RecoveryCard';
@@ -89,6 +90,7 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
       <SetTargetRings />
       {!state.active && <StallCard />}
       {!state.active && <BackupCard />}
+      <InstallCard />
       {!state.active && <ForgottenCard onOpenWorkout={onOpenWorkout} />}
 
       <h2 className="section">Skabeloner</h2>

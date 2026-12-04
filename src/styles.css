@@ -830,6 +830,7 @@ button.year-cell { cursor: pointer; }
 .unreadable-wrap { padding: calc(12px + env(safe-area-inset-top)) 16px 0; }
 .unreadable-card { margin: 0 0 10px; border-left: 3px solid var(--warn); }
 .unreadable-card h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.install-hint { margin: 8px 0 0; font-size: 0.9rem; }
 .backup-actions { display: flex; gap: 8px; margin-top: 10px; }
 .backup-actions button { flex: 1; }
 .forgotten-card { margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
