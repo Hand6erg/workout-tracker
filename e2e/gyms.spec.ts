@@ -151,3 +151,36 @@ test('med ét sted vises hverken vælger eller mærke (#504)', async ({ page }) 
   await page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();
   await expect(page.getByRole('button', { name: /^Træning / }).first()).not.toContainText('📍');
 });
+
+test('øvelser stedet mangler udstyr til er grå, sidst og kan stadig tilføjes (#505)', async ({ page }) => {
+  await addHome(page);
+  const home = page.getByRole('region', { name: 'Træningssted Hjemme' });
+  const missing = home.getByRole('group', { name: 'Udstyr der mangler' });
+  await missing.getByRole('button', { name: 'Kabel' }).click();
+  await missing.getByRole('button', { name: 'Maskine' }).click();
+
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+  await page.getByLabel('Træningssted').selectOption({ label: 'Hjemme' });
+  await page.getByRole('button', { name: 'Start tom træning' }).click();
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
+  const add = page.getByRole('dialog', { name: 'Tilføj øvelser' });
+  await add.getByRole('button', { name: 'Bryst', exact: true }).click();
+
+  const rows = add.getByRole('list', { name: 'Alle øvelser' }).getByRole('button');
+  const fly = rows.filter({ hasText: 'Kabel flyes' });
+  await expect(fly).toContainText('Ikke i Hjemme');
+  await expect(fly).toHaveClass(/gym-lacks/);
+  await expect(rows.filter({ hasText: 'Bænkpres' }).first()).not.toContainText('Ikke i');
+  // Alle tilgængelige øvelser står over dem, stedet mangler udstyr til
+  const texts = await rows.allInnerTexts();
+  const firstLacking = texts.findIndex((t) => t.includes('Ikke i Hjemme'));
+  expect(firstLacking).toBeGreaterThan(0);
+  expect(texts.slice(firstLacking).every((t) => t.includes('Ikke i Hjemme'))).toBe(true);
+  await fly.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/gym-lacks.png' });
+
+  await fly.click();
+  await add.getByRole('button', { name: 'Tilføj (1)' }).click();
+  await expect(workout.getByRole('article', { name: 'Kabel flyes' })).toBeVisible();
+});

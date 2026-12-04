@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentGym, gymTag, showGymPicker, initialState, loadState, nearestLoadableKg, percentTable, reducer, warmupSetsFor, type Action } from './logic';
+import { availableFirst, currentGym, gymLacks, swapSuggestions, gymTag, showGymPicker, initialState, loadState, nearestLoadableKg, percentTable, reducer, warmupSetsFor, type Action } from './logic';
 import type { AppState } from './types';
 
 /** Gemte data fra før #502: ingen træningssteder */
@@ -118,5 +118,44 @@ describe('vælg sted til træningen (#504)', () => {
     expect(showGymPicker(s)).toBe(false);
     expect(gymTag(s, s.gyms![0].id)).toBeNull();
     expect(gymTag(s, undefined)).toBeNull();
+  });
+});
+
+describe('udstyr der mangler på stedet (#505)', () => {
+  const home = (s: AppState) =>
+    run(s, { type: 'ADD_GYM', id: 'home', name: 'Hjemme', missingEquipment: ['Kabel', 'Maskine'] }, { type: 'SELECT_GYM', gymId: 'home' });
+
+  it('øvelser med manglende udstyr markeres og sorteres sidst', () => {
+    const s = home(oldState());
+    const cable = s.exercises.find((e) => e.equipment === 'Kabel')!;
+    const bar = s.exercises.find((e) => e.equipment === 'Stang')!;
+    expect(gymLacks(s, cable)).toBe(true);
+    expect(gymLacks(s, bar)).toBe(false);
+    expect(availableFirst(s, [cable, bar]).map((e) => e.id)).toEqual([bar.id, cable.id]);
+    // På det første sted mangler intet
+    const back = run(s, { type: 'SELECT_GYM', gymId: s.gyms![0].id });
+    expect(gymLacks(back, cable)).toBe(false);
+    expect(availableFirst(back, [cable, bar]).map((e) => e.id)).toEqual([cable.id, bar.id]);
+  });
+
+  it('byt-forslag springer øvelser med manglende udstyr over, når der findes andre', () => {
+    const base = oldState();
+    const bench = base.exercises.find((e) => e.name === 'Bænkpres')!;
+    const before = swapSuggestions(base, bench.id, null);
+    expect(before.some((e) => e.equipment === 'Kabel' || e.equipment === 'Maskine')).toBe(true);
+    const s = home(base);
+    const after = swapSuggestions(s, bench.id, null);
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.some((e) => e.equipment === 'Kabel' || e.equipment === 'Maskine')).toBe(false);
+  });
+
+  it('uden alternativ vises øvelser med manglende udstyr stadig', () => {
+    const base = oldState();
+    const exercises = [
+      { id: 'a', name: 'Kabel A', muscle: 'Bryst' as const, equipment: 'Kabel' as const },
+      { id: 'b', name: 'Kabel B', muscle: 'Bryst' as const, equipment: 'Kabel' as const },
+    ];
+    const s = home({ ...base, exercises });
+    expect(swapSuggestions(s, 'a', null).map((e) => e.id)).toEqual(['b']);
   });
 });
