@@ -911,3 +911,5 @@ button.year-cell { cursor: pointer; }
 .tpl-change.add { color: var(--ok); }
 .tpl-change.remove { color: var(--muted); }
 .tpl-update-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.tpl-update-list label { display: flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; }
+.tpl-update-list input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
