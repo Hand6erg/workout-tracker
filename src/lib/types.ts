@@ -141,6 +141,12 @@ export interface Template {
   exercises: TemplateExercise[];
   /** Hvornår skabelonen sidst blev ændret (til fletning mellem enheder) */
   updatedAt?: number;
+  /** Mappen, skabelonen ligger i (#517). Ingen = uden mappe. */
+  folder?: string;
+  /** Lagt i "Arkiv" (#517) – mappen huskes, så den kommer tilbage samme sted */
+  archived?: true;
+  /** Plads i sin gruppe på startskærmen (#517). Ingen = rækkefølgen i listen. */
+  position?: number;
 }
 
 export interface RestTimer {
@@ -259,6 +265,8 @@ export interface AppState {
   plates: number[];
   /** Træningssteder med egen stang, skiver og manglende udstyr (#502). Mangler i gamle data. */
   gyms?: Gym[];
+  /** Skabelonmapper i den gemte rækkefølge (#517). "Arkiv" er ikke med – den ligger altid sidst. */
+  templateFolders?: string[];
   /** Det valgte træningssted (#502). `barWeight`/`plates` ovenfor er altid dets stang og skiver. */
   activeGymId?: string;
   /** Stangvægt i lb, når enheden er lb (#347). Kg-indstillingen ovenfor røres ikke. */
