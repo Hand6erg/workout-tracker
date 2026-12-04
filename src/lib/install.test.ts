@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, installPlatform, loadState, reducer, showInstallCard } from './logic';
+import { initialState, installPlatform, loadState, onlyDeviceChange, reducer, showInstallCard, syncPayload } from './logic';
 import type { AppState, Workout } from './types';
 
 const DAY = 86_400_000;
@@ -73,5 +73,16 @@ describe('loadState with install state (#510)', () => {
       asks: 0,
       openDays: [],
     });
+  });
+});
+
+describe('install state stays on this device (#511)', () => {
+  it('is not sent online, and opening the app alone does not count as a change to sync', () => {
+    const s = withHistory();
+    expect('installPrompt' in syncPayload(s)).toBe(false);
+    const opened = reducer(s, { type: 'APP_OPENED', now: NOW });
+    expect(onlyDeviceChange(s, opened)).toBe(true);
+    expect(onlyDeviceChange(s, reducer(s, { type: 'DISMISS_INSTALL', now: NOW }))).toBe(true);
+    expect(onlyDeviceChange(s, { ...opened, weeklyGoal: 5 })).toBe(false);
   });
 });
