@@ -143,6 +143,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .list-row small { color: var(--muted); }
 .list-row.picked { background: var(--accent-soft); border-radius: 10px; padding-inline: 10px; }
 .list-row .check { color: var(--accent); font-weight: 700; }
+/* Udstyr mangler på det valgte træningssted (#505) */
+.list-row.gym-lacks strong { color: var(--muted); font-weight: 500; }
+.list-row.gym-lacks .gym-lacks-tag { font-style: italic; }
 .field { display: grid; gap: 6px; margin-bottom: 14px; color: var(--muted); font-size: 0.9rem; }
 
 .error { color: var(--danger); margin: 0 0 8px; }

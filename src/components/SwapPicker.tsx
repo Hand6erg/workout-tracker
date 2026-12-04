@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { swapSuggestions } from '../lib/logic';
+import { availableFirst, currentGym, gymLacks, swapSuggestions } from '../lib/logic';
 import { useStore } from '../lib/store';
 import type { Exercise, Workout } from '../lib/types';
 import { Empty, Modal } from './ui';
@@ -23,18 +23,21 @@ export function SwapPicker({
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    return state.exercises
+    const found = state.exercises
       .filter((e) => e.id !== exerciseId && e.name.toLowerCase().includes(q))
       .sort((a, b) => a.name.localeCompare(b.name, 'da'));
-  }, [state.exercises, query, exerciseId]);
+    return availableFirst(state, found);
+  }, [state, query, exerciseId]);
+  const gymName = currentGym(state).name;
 
   const row = (e: Exercise) => (
     <li key={e.id}>
-      <button className="list-row" onClick={() => onPick(e.id)}>
+      <button className={`list-row ${gymLacks(state, e) ? 'gym-lacks' : ''}`} onClick={() => onPick(e.id)}>
         <span>
           <strong>{e.name}</strong>
           <small>
             {e.muscle} · {e.equipment}
+            {gymLacks(state, e) && <em className="gym-lacks-tag"> · Ikke i {gymName}</em>}
           </small>
         </span>
         <span className="check">⇄</span>

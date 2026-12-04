@@ -3,7 +3,7 @@
 // rounding helper that reads them keeps working unchanged.
 
 import { EQUIPMENT } from '../types';
-import type { AppState, Equipment, Gym } from '../types';
+import type { AppState, Equipment, Exercise, Gym } from '../types';
 import { DEFAULT_BAR, DEFAULT_PLATES, uid } from './core';
 
 /** Navnet på træningsstedet, gamle data får (#502) */
@@ -164,4 +164,19 @@ export function gymTag(state: Partial<Pick<AppState, 'gyms'>>, gymId: string | u
 /** Om stedvælgeren skal vises (#504): kun med mere end ét sted */
 export function showGymPicker(state: Partial<Pick<AppState, 'gyms'>>): boolean {
   return (state.gyms?.length ?? 0) > 1;
+}
+
+/**
+ * Mangler det valgte træningssted udstyret til øvelsen? (#505) – så den kan gråtones og sorteres
+ * sidst i øvelsesvælgeren. Øvelsen kan stadig tilføjes.
+ */
+export function gymLacks(state: GymState, exercise: Pick<Exercise, 'equipment'>): boolean {
+  return currentGym(state).missingEquipment.includes(exercise.equipment);
+}
+
+/** Øvelser med udstyret på stedet først, resten bagefter – ellers samme rækkefølge (#505) */
+export function availableFirst<T extends Pick<Exercise, 'equipment'>>(state: GymState, list: T[]): T[] {
+  const missing = currentGym(state).missingEquipment;
+  if (!missing.length) return list;
+  return [...list.filter((e) => !missing.includes(e.equipment)), ...list.filter((e) => missing.includes(e.equipment))];
 }
