@@ -6,6 +6,7 @@ import { formatRest } from '../components/RestPicker';
 import { FinisherList } from '../components/IntervalTimer';
 import { FeelingPicker } from '../components/FeelingPicker';
 import { CopyWorkoutTextButton } from '../components/CopyTextButton';
+import { TemplateUpdateCard } from '../components/TemplateUpdateCard';
 
 /** Opsummering lige efter "Afslut" (#143) */
 export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void; onOpenMilestones: () => void }) {
@@ -78,6 +79,8 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
           ✓ Rækkefølgen er gemt i skabelonen "{orderTemplate.name}"
         </p>
       )}
+
+      {w && <TemplateUpdateCard workoutId={w.id} />}
 
       {rest && rest.count >= 2 && (
         <p className="card summary-rest" aria-label="Pauser">
