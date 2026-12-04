@@ -902,3 +902,12 @@ button.year-cell { cursor: pointer; }
 .gym-picker select { background: transparent; border: 0; color: inherit; font: inherit; font-weight: 600; padding: 4px 8px 4px 0; width: auto; }
 .workout > .gym-picker { margin: 4px 16px 8px; align-self: flex-start; }
 .gym-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; vertical-align: middle; color: var(--muted); background: var(--surface-2); }
+
+/* Opdatér skabelonen (#489) */
+.tpl-update h2 { margin: 0 0 4px; font-size: 1rem; }
+.tpl-update p { margin: 0 0 6px; font-size: 0.9rem; }
+.tpl-update-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.tpl-change { font-weight: 600; }
+.tpl-change.add { color: var(--ok); }
+.tpl-change.remove { color: var(--muted); }
+.tpl-update-actions { display: flex; justify-content: flex-end; gap: 8px; }

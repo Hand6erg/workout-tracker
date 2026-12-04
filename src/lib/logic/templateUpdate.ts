@@ -85,3 +85,10 @@ export function applyTemplateChanges(state: AppState, workoutId: string, changeI
   }
   return { ...tpl, exercises };
 }
+
+/** En ændring i almindeligt dansk (#489): "+ Face pull (3 sæt)", "Bænkpres 3 → 4 sæt", "− Dips" */
+export function templateChangeText(c: TemplateChange, name: string): string {
+  if (c.kind === 'add') return `+ ${name} (${c.sets} sæt)`;
+  if (c.kind === 'remove') return `− ${name}`;
+  return `${name} ${c.from} → ${c.to} sæt`;
+}

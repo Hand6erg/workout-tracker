@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, loadState, mergeStates, reducer, templateChanges, trackedReducer } from './logic';
+import { initialState, loadState, mergeStates, reducer, templateChangeText, templateChanges, trackedReducer } from './logic';
 import type { AppState, SetEntry, Template, Workout } from './types';
 
 let n = 0;
@@ -101,5 +101,13 @@ describe('opdatér skabelonen – gem ændringer (#488)', () => {
     const loaded = loadState(JSON.stringify(s0));
     expect(loaded.templates).toEqual(s0.templates);
     expect(templateChanges(loaded, 'w1').map((c) => c.id)).toEqual(['sets:bench', 'remove:dips', 'add:face-pull']);
+  });
+});
+
+describe('opdatér skabelonen – tekst (#489)', () => {
+  it('beskriver hver slags ændring på dansk', () => {
+    expect(templateChangeText({ id: 'add:fp', kind: 'add', exerciseId: 'fp', sets: 3 }, 'Face pull')).toBe('+ Face pull (3 sæt)');
+    expect(templateChangeText({ id: 'remove:dips', kind: 'remove', exerciseId: 'dips' }, 'Dips')).toBe('− Dips');
+    expect(templateChangeText({ id: 'sets:bench', kind: 'sets', exerciseId: 'bench', from: 3, to: 4 }, 'Bænkpres')).toBe('Bænkpres 3 → 4 sæt');
   });
 });
