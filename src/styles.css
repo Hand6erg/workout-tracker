@@ -931,3 +931,11 @@ button.year-cell { cursor: pointer; }
 .tpl-folder-head[aria-expanded='true'] { margin-bottom: 10px; }
 .tpl-folder-head > span[aria-hidden] { color: var(--muted); width: 1em; }
 .tpl-folder-empty { margin: 0 0 0 14px; }
+
+/* Flyt til mappe, arkivér, omdøb og slet mappe (#519) */
+.tpl-folder-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
+.tpl-folder-actions .btn-ghost, .tpl-folder-tools .btn-ghost { font-size: 0.9rem; }
+.tpl-folder-tools { display: flex; justify-content: flex-end; gap: 8px; margin: -4px 0 8px; }
+.folder-choices { display: grid; gap: 10px; }
+.folder-choices [aria-pressed='true'] { outline: 2px solid var(--accent); }
+.folder-choices form { margin-top: 6px; }

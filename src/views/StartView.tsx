@@ -24,6 +24,7 @@ import {
 } from '../lib/logic';
 import type { AppState } from '../lib/types';
 import { RepRangeSheet } from '../components/RepRangeSheet';
+import { MoveToFolderSheet, RenameFolderSheet } from '../components/TemplateFolderSheets';
 import { useMemo, useState } from 'react';
 import { WorkoutDetail } from './HistoryView';
 import type { Template } from '../lib/types';
@@ -41,6 +42,9 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [repsFor, setRepsFor] = useState<string | null>(null);
   const repsTemplate = state.templates.find((t) => t.id === repsFor);
+  const [folderFor, setFolderFor] = useState<string | null>(null);
+  const folderTemplate = state.templates.find((t) => t.id === folderFor);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const openWorkout = state.history.find((w) => w.id === openId);
   // "Klar"-mærket vises kun når der er historik at regne på (#288)
   const hasHistory = state.history.some((w) => w.finishedAt);
@@ -79,6 +83,19 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
         </button>
         <button className="btn-ghost small" aria-label={`Rediger reps i ${t.name}`} onClick={() => setRepsFor(t.id)}>
           Rediger reps
+        </button>
+      </div>
+      {/* Mapper og arkiv (#519) */}
+      <div className="tpl-folder-actions">
+        <button className="btn-ghost small" aria-label={`Flyt ${t.name} til mappe`} onClick={() => setFolderFor(t.id)}>
+          📁 Flyt til mappe
+        </button>
+        <button
+          className="btn-ghost small"
+          aria-label={t.archived ? `Hent ${t.name} fra arkiv` : `Arkivér ${t.name}`}
+          onClick={() => dispatch({ type: 'ARCHIVE_TEMPLATE', templateId: t.id, archived: !t.archived })}
+        >
+          {t.archived ? 'Hent fra arkiv' : '🗄 Arkivér'}
         </button>
       </div>
     </article>
@@ -148,6 +165,20 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
                 {g.folder === ARCHIVE_FOLDER ? '🗄' : '📁'} {g.folder} · {g.templates.length}
               </span>
             </button>
+            {g.folder !== ARCHIVE_FOLDER && !isFolderCollapsed(state, g.folder) && (
+              <div className="tpl-folder-tools">
+                <button className="btn-ghost small" aria-label={`Omdøb mappen ${g.folder}`} onClick={() => setRenaming(g.folder)}>
+                  Omdøb
+                </button>
+                <ConfirmButton
+                  className="btn-ghost small"
+                  confirmText="Slet mappen? Skabelonerne beholdes"
+                  onConfirm={() => dispatch({ type: 'DELETE_TEMPLATE_FOLDER', name: g.folder! })}
+                >
+                  Slet mappe
+                </ConfirmButton>
+              </div>
+            )}
             {!isFolderCollapsed(state, g.folder) &&
               (g.templates.length ? (
                 <div className="cards">{g.templates.map(templateCard)}</div>
@@ -159,6 +190,8 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
       )}
 
       {!state.active && hasHistory && <RecoveryCard state={state} onOpenWorkout={setOpenId} />}
+      {folderTemplate && <MoveToFolderSheet template={folderTemplate} onClose={() => setFolderFor(null)} />}
+      {renaming && <RenameFolderSheet folder={renaming} onClose={() => setRenaming(null)} />}
       {repsTemplate && <RepRangeSheet template={repsTemplate} onClose={() => setRepsFor(null)} />}
       {openWorkout && <WorkoutDetail w={openWorkout} onClose={() => setOpenId(null)} onOpenWorkout={onOpenWorkout} />}
     </div>
