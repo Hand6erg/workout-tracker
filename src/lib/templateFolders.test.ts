@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHIVE_FOLDER, groupTemplates, initialState, loadState, mergeStates, reducer, trackedReducer } from './logic';
+import { ARCHIVE_FOLDER, groupTemplates, initialState, isFolderCollapsed, loadState, mergeStates, onlyDeviceChange, reducer, syncPayload, trackedReducer } from './logic';
 import type { AppState, Template } from './types';
 
 const tpl = (id: string, extra: Partial<Template> = {}): Template => ({ id, name: id.toUpperCase(), exercises: [], ...extra });
@@ -119,5 +119,41 @@ describe('template folders (#517)', () => {
       ['Ben', ['a']],
       [ARCHIVE_FOLDER, ['c']],
     ]);
+  });
+});
+
+describe('collapsed folders on the start screen (#518)', () => {
+  it('only "Arkiv" is collapsed by default, and toggling opens and closes a folder', () => {
+    let s = reducer(base(), { type: 'MOVE_TEMPLATE_TO_FOLDER', templateId: 'a', folder: 'Hjemme' });
+    expect(isFolderCollapsed(s, ARCHIVE_FOLDER)).toBe(true);
+    expect(isFolderCollapsed(s, 'Hjemme')).toBe(false);
+    s = reducer(s, { type: 'TOGGLE_TEMPLATE_FOLDER', name: 'Hjemme' });
+    expect(isFolderCollapsed(s, 'Hjemme')).toBe(true);
+    expect(isFolderCollapsed(s, ARCHIVE_FOLDER)).toBe(true);
+    s = reducer(s, { type: 'TOGGLE_TEMPLATE_FOLDER', name: ARCHIVE_FOLDER });
+    s = reducer(s, { type: 'TOGGLE_TEMPLATE_FOLDER', name: 'Hjemme' });
+    expect(isFolderCollapsed(s, ARCHIVE_FOLDER)).toBe(false);
+    expect(isFolderCollapsed(s, 'Hjemme')).toBe(false);
+  });
+
+  it('a renamed folder stays collapsed, and a deleted folder is forgotten', () => {
+    let s = reducer(base(), { type: 'MOVE_TEMPLATE_TO_FOLDER', templateId: 'a', folder: 'Ben' });
+    s = reducer(s, { type: 'TOGGLE_TEMPLATE_FOLDER', name: 'Ben' });
+    s = reducer(s, { type: 'RENAME_TEMPLATE_FOLDER', from: 'Ben', to: 'Underkrop' });
+    expect(isFolderCollapsed(s, 'Underkrop')).toBe(true);
+    s = reducer(s, { type: 'DELETE_TEMPLATE_FOLDER', name: 'Underkrop' });
+    expect(s.collapsedFolders).toEqual([ARCHIVE_FOLDER]);
+  });
+
+  it('survives a reload, old data keeps "Arkiv" collapsed, and it never syncs to other devices', () => {
+    const s0 = base();
+    const s = reducer(s0, { type: 'TOGGLE_TEMPLATE_FOLDER', name: ARCHIVE_FOLDER });
+    expect(isFolderCollapsed(loadState(JSON.stringify(s)), ARCHIVE_FOLDER)).toBe(false);
+    const old = { ...initialState() } as Partial<AppState>;
+    delete old.collapsedFolders;
+    expect(isFolderCollapsed(loadState(JSON.stringify(old)), ARCHIVE_FOLDER)).toBe(true);
+    expect(loadState(JSON.stringify({ ...old, collapsedFolders: ['Ben', 'Ben', 4] })).collapsedFolders).toEqual(['Ben']);
+    expect('collapsedFolders' in syncPayload(s)).toBe(false);
+    expect(onlyDeviceChange(s0, s)).toBe(true);
   });
 });

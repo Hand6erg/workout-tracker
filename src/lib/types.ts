@@ -267,6 +267,8 @@ export interface AppState {
   gyms?: Gym[];
   /** Skabelonmapper i den gemte rækkefølge (#517). "Arkiv" er ikke med – den ligger altid sidst. */
   templateFolders?: string[];
+  /** Sammenfoldede mapper på startskærmen (#518) – kun på denne enhed. Mangler = kun "Arkiv" er foldet sammen. */
+  collapsedFolders?: string[];
   /** Det valgte træningssted (#502). `barWeight`/`plates` ovenfor er altid dets stang og skiver. */
   activeGymId?: string;
   /** Stangvægt i lb, når enheden er lb (#347). Kg-indstillingen ovenfor røres ikke. */

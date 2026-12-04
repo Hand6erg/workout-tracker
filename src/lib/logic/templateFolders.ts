@@ -123,6 +123,7 @@ export function renameTemplateFolder(state: AppState, from: string, to: string):
     ...state,
     templateFolders: folders.map((f) => (f === from ? t : f)),
     templates: state.templates.map((x) => (x.folder === from ? { ...x, folder: t } : x)),
+    ...(state.collapsedFolders ? { collapsedFolders: state.collapsedFolders.map((f) => (f === from ? t : f)) } : {}),
   };
 }
 
@@ -141,7 +142,12 @@ export function deleteTemplateFolder(state: AppState, name: string): AppState {
     const { folder: _f, ...rest } = t;
     return rest;
   });
-  return { ...state, templateFolders: folders.filter((f) => f !== name), templates };
+  return {
+    ...state,
+    templateFolders: folders.filter((f) => f !== name),
+    templates,
+    ...(state.collapsedFolders ? { collapsedFolders: state.collapsedFolders.filter((f) => f !== name) } : {}),
+  };
 }
 
 /** Archives a template (into "Arkiv", last) or brings it back to its folder (last there). */
@@ -175,4 +181,33 @@ export function moveTemplateFolder(state: AppState, name: string, dir: -1 | 1): 
   const next = [...folders];
   [next[i], next[j]] = [next[j], next[i]];
   return { ...state, templateFolders: next };
+}
+
+/* ---------- Sammenfoldede mapper på startskærmen (#518) ---------- */
+
+/** The collapsed folders. Old data (before #518) has none saved: then only "Arkiv" is collapsed. */
+export function collapsedFolders(state: Pick<AppState, 'collapsedFolders'>): string[] {
+  return state.collapsedFolders ?? [ARCHIVE_FOLDER];
+}
+
+/** Is this folder collapsed on the start screen? */
+export function isFolderCollapsed(state: Pick<AppState, 'collapsedFolders'>, folder: string): boolean {
+  return collapsedFolders(state).includes(folder);
+}
+
+/** Collapses or opens a folder on the start screen */
+export function toggleTemplateFolder(state: AppState, folder: string): AppState {
+  const list = collapsedFolders(state);
+  return {
+    ...state,
+    collapsedFolders: list.includes(folder) ? list.filter((f) => f !== folder) : [...list, folder],
+  };
+}
+
+/** Cleans the saved list of collapsed folders: unique strings, or undefined when nothing was saved (old data). */
+export function cleanCollapsedFolders(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: string[] = [];
+  for (const f of v) if (typeof f === 'string' && f && !out.includes(f)) out.push(f);
+  return out;
 }

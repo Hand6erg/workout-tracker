@@ -194,13 +194,14 @@ export function trackedReducer(state: AppState, action: Action & { at?: number }
 }
 
 /** Det, der sendes til serveren (pausetimeren og en kladde under redigering hører kun til denne enhed). */
-export function syncPayload(state: AppState): Omit<AppState, 'rest' | 'editing' | 'lastFinishedId' | 'interval' | 'installPrompt'> {
-  const { rest: _rest, editing: _editing, lastFinishedId: _last, interval: _interval, installPrompt: _install, ...rest } = state;
+export function syncPayload(state: AppState): Omit<AppState, 'rest' | 'editing' | 'lastFinishedId' | 'interval' | 'installPrompt' | 'collapsedFolders'> {
+  const { rest: _rest, editing: _editing, lastFinishedId: _last, interval: _interval, installPrompt: _install, collapsedFolders: _collapsed, ...rest } =
+    state;
   return rest;
 }
 
 /** Felter, der kun hører til denne enhed og aldrig sendes online (#511) */
-const DEVICE_ONLY: (keyof AppState)[] = ['installPrompt'];
+const DEVICE_ONLY: (keyof AppState)[] = ['installPrompt', 'collapsedFolders'];
 
 /** Er kun enhedsfelter (fx "Installér Løft"-kortet) ændret? Så skal intet sendes online (#511). */
 export function onlyDeviceChange(prev: AppState, next: AppState): boolean {
