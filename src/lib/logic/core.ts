@@ -66,6 +66,7 @@ export function initialState(): AppState {
     lastBackupAt: null,
     backupSnoozeUntil: null,
     starterCardDismissed: false,
+    installPrompt: { dismissedAt: null, asks: 0, openDays: [] },
     forgottenSnoozed: {},
     targetWeight: null,
     settingsAt: 0,

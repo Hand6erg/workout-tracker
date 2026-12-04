@@ -36,3 +36,4 @@ export * from './logic/variations';
 export * from './logic/photos';
 export * from './logic/gyms';
 export * from './logic/templateUpdate';
+export * from './logic/install';

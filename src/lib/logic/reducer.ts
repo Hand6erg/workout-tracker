@@ -28,6 +28,7 @@ import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
 import { exerciseLabel, variationOf, withVariation } from './variations';
 import type { ImportChoice } from './importMatch';
+import { dismissInstall, noteAppOpened } from './install';
 import { applyTemplateChanges } from './templateUpdate';
 import type { ImportedWorkout } from './importCsv';
 import { GYM_ACTIONS, reduceGym, withGymSync, type GymAction } from './gyms';
@@ -84,6 +85,8 @@ export type Action =
   | { type: 'SET_WEIGHT_BUTTONS'; on: boolean }
   | { type: 'BACKUP_TAKEN'; now: number }
   | { type: 'SNOOZE_BACKUP'; now: number }
+  | { type: 'DISMISS_INSTALL'; now: number }
+  | { type: 'APP_OPENED'; now: number }
   | { type: 'DISMISS_STARTER_CARD' }
   /** Kropsvægt i kg (#206). 0, negativ eller ugyldig = ikke angivet. */
   | { type: 'SET_BODY_WEIGHT'; kg: number }
@@ -805,6 +808,12 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       return state.starterCardDismissed ? state : { ...state, starterCardDismissed: true };
     case 'SNOOZE_BACKUP':
       return { ...state, backupSnoozeUntil: action.now + BACKUP_SNOOZE_DAYS * DAY_MS };
+    case 'DISMISS_INSTALL':
+      return { ...state, installPrompt: dismissInstall(state.installPrompt, action.now) };
+    case 'APP_OPENED': {
+      const installPrompt = noteAppOpened(state.installPrompt, action.now);
+      return installPrompt === state.installPrompt ? state : { ...state, installPrompt };
+    }
     case 'SET_WEIGHT_BUTTONS':
       return !!action.on === (state.weightButtons !== false) ? state : { ...state, weightButtons: !!action.on };
     case 'BUMP_WEIGHT': {
