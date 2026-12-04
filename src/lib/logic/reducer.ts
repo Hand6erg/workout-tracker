@@ -28,6 +28,7 @@ import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
 import { exerciseLabel, variationOf, withVariation } from './variations';
 import type { ImportChoice } from './importMatch';
+import { applyTemplateChanges } from './templateUpdate';
 import type { ImportedWorkout } from './importCsv';
 import { GYM_ACTIONS, reduceGym, withGymSync, type GymAction } from './gyms';
 
@@ -112,6 +113,7 @@ export type Action =
   | { type: 'SWAP_IN_TEMPLATE'; templateId: string; fromExerciseId: string; toExerciseId: string }
   /** Ny rækkefølge for skabelonens øvelser (#375): alle øvelsernes exerciseId i den nye rækkefølge */
   | { type: 'REORDER_TEMPLATE'; templateId: string; exerciseIds: string[] }
+  | { type: 'APPLY_TEMPLATE_CHANGES'; workoutId: string; changeIds: string[] }
   | { type: 'DELETE_WORKOUT'; workoutId: string }
   | { type: 'IMPORT_STATE'; state: AppState }
   | { type: 'CLOSE_SUMMARY' }
@@ -1005,6 +1007,13 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       if (!tpl || i < 0) return state;
       const exercises = tpl.exercises.map((e, k) => (k === i ? { ...e, exerciseId: action.toExerciseId } : e));
       return { ...state, templates: state.templates.map((t) => (t === tpl ? { ...t, exercises } : t)) };
+    }
+    case 'APPLY_TEMPLATE_CHANGES': {
+      // Gem de valgte ændringer fra en træning i dens skabelon (#488)
+      const tpl = applyTemplateChanges(state, action.workoutId, action.changeIds);
+      if (!tpl) return state;
+      const next = { ...tpl, exercises: normalizeSupersets(tpl.exercises) };
+      return { ...state, templates: state.templates.map((t) => (t.id === tpl.id ? next : t)) };
     }
     case 'REORDER_TEMPLATE': {
       // Samme øvelser (samme antal af hver), ny rækkefølge – sæt, supersæt og rep-interval følger med (#375)
