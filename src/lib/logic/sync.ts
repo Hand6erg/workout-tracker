@@ -77,6 +77,7 @@ const SETTINGS = [
   'favorites',
   'droppedExercises',
   'program',
+  'templateFolders',
   'programSkip',
   'bodyWeight',
   'targetWeight',

@@ -30,6 +30,7 @@ import { exerciseLabel, variationOf, withVariation } from './variations';
 import type { ImportChoice } from './importMatch';
 import { dismissInstall, noteAppOpened } from './install';
 import { applyTemplateChanges } from './templateUpdate';
+import { addTemplateFolder, archiveTemplate, deleteTemplateFolder, moveTemplate, moveTemplateFolder, moveTemplateToFolder, renameTemplateFolder } from './templateFolders';
 import type { ImportedWorkout } from './importCsv';
 import { GYM_ACTIONS, reduceGym, withGymSync, type GymAction } from './gyms';
 
@@ -110,6 +111,13 @@ export type Action =
   | { type: 'SET_EXERCISE_UNILATERAL'; exerciseId: string; on: boolean }
   | { type: 'SAVE_TEMPLATE_FROM_WORKOUT'; workoutId: string; name: string }
   | { type: 'DELETE_TEMPLATE'; templateId: string }
+  | { type: 'ADD_TEMPLATE_FOLDER'; name: string }
+  | { type: 'MOVE_TEMPLATE_TO_FOLDER'; templateId: string; folder: string | null }
+  | { type: 'RENAME_TEMPLATE_FOLDER'; from: string; to: string }
+  | { type: 'DELETE_TEMPLATE_FOLDER'; name: string }
+  | { type: 'ARCHIVE_TEMPLATE'; templateId: string; archived: boolean }
+  | { type: 'MOVE_TEMPLATE'; templateId: string; dir: -1 | 1 }
+  | { type: 'MOVE_TEMPLATE_FOLDER'; name: string; dir: -1 | 1 }
   | { type: 'SET_TEMPLATE_REPS'; templateId: string; index: number; min: number | null; max: number | null }
   /** "1 topsæt + back-off" på en øvelse i en skabelon (#467) */
   | { type: 'SET_TEMPLATE_BACK_OFF'; templateId: string; index: number; on: boolean }
@@ -1070,6 +1078,21 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
     }
     case 'DELETE_TEMPLATE':
       return { ...state, templates: state.templates.filter((t) => t.id !== action.templateId) };
+    // Skabelonmapper og arkiv (#517)
+    case 'ADD_TEMPLATE_FOLDER':
+      return addTemplateFolder(state, action.name);
+    case 'MOVE_TEMPLATE_TO_FOLDER':
+      return moveTemplateToFolder(state, action.templateId, action.folder);
+    case 'RENAME_TEMPLATE_FOLDER':
+      return renameTemplateFolder(state, action.from, action.to);
+    case 'DELETE_TEMPLATE_FOLDER':
+      return deleteTemplateFolder(state, action.name);
+    case 'ARCHIVE_TEMPLATE':
+      return archiveTemplate(state, action.templateId, action.archived);
+    case 'MOVE_TEMPLATE':
+      return moveTemplate(state, action.templateId, action.dir);
+    case 'MOVE_TEMPLATE_FOLDER':
+      return moveTemplateFolder(state, action.name, action.dir);
     case 'DELETE_WORKOUT':
       return { ...state, history: state.history.filter((w) => w.id !== action.workoutId) };
     case 'IMPORT_STATE':
