@@ -1,3 +1,4 @@
+import { InstallSection } from '../components/InstallSection';
 import { useRef, useState } from 'react';
 import { AccountSection } from '../components/AccountSection';
 import { playRestAlert } from '../lib/alerts';
@@ -247,6 +248,8 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
       {unit === 'lb' && <BarSetting />}
 
       <GymsSection showLoad={unit === 'kg'} />
+
+      <InstallSection />
 
       <AccountSection />
 

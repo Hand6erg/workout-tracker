@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { showInstallCard } from '../lib/logic';
+import { installHelp, showInstallCard } from '../lib/logic';
 import { openInstallPrompt, useInstallPlatform } from '../lib/pwaInstall';
 import { useStore } from '../lib/store';
+import { InstallGuideSheet } from './InstallGuideSheet';
 
 /** "Installér Løft" på startskærmen (#511): kun i en browserfane på telefonen */
 export function InstallCard() {
   const { state, dispatch } = useStore();
   const platform = useInstallPlatform();
   const [menuHint, setMenuHint] = useState(false);
+  const [guide, setGuide] = useState(false);
 
   // Husk hvilke dage appen er åbnet – en ny bruger ser kortet fra anden dag (#510)
   useEffect(() => {
@@ -24,7 +26,8 @@ export function InstallCard() {
         <button
           className="btn-primary"
           onClick={async () => {
-            if (!(await openInstallPrompt())) setMenuHint(true);
+            if (installHelp(platform) === 'guide') setGuide(true);
+            else if (!(await openInstallPrompt())) setMenuHint(true);
           }}
         >
           Installér
@@ -33,6 +36,7 @@ export function InstallCard() {
           Ikke nu
         </button>
       </div>
+      {guide && <InstallGuideSheet onClose={() => setGuide(false)} />}
     </section>
   );
 }

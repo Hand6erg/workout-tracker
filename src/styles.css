@@ -914,3 +914,8 @@ button.year-cell { cursor: pointer; }
 .tpl-update-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .tpl-update-list label { display: flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; }
 .tpl-update-list input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.install-steps { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 12px; }
+.install-steps li { display: flex; gap: 12px; align-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.install-steps li > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.install-step-icon { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.install-done { color: var(--muted); }
