@@ -14,7 +14,7 @@ import { cleanDroppedExercises, cleanForgottenSnoozed } from './forgotten';
 import { cleanImportMatches } from './importMatch';
 import { cleanVariation, cleanWorkoutVariations } from './variations';
 import { cleanGyms } from './gyms';
-import { cleanTemplateFolder, cleanTemplateFolders } from './templateFolders';
+import { cleanCollapsedFolders, cleanTemplateFolder, cleanTemplateFolders } from './templateFolders';
 import { cleanInstallPrompt } from './install';
 
 /* ---------- Gem/indlæs ---------- */
@@ -164,6 +164,8 @@ function readState(raw: string | null): AppState | null {
       // Skabelonmapper fra før #517 findes ikke – alle skabeloner er uden mappe
       templates: Array.isArray(parsed.templates) ? parsed.templates.map(cleanTemplateFolder) : base.templates,
       templateFolders: cleanTemplateFolders(parsed.templateFolders, Array.isArray(parsed.templates) ? parsed.templates : []),
+      // Sammenfoldede mapper fra før #518 findes ikke – kun "Arkiv" er foldet sammen
+      collapsedFolders: cleanCollapsedFolders(parsed.collapsedFolders),
       // "Installér Løft" fra før #510 findes ikke – ikke afvist
       installPrompt: cleanInstallPrompt(parsed.installPrompt),
       // Opsummeringen hører kun til øjeblikket efter "Afslut" – den lukkes ved genindlæsning (#142)

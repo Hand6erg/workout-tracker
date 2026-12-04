@@ -919,3 +919,15 @@ button.year-cell { cursor: pointer; }
 .install-steps li > span:last-child { display: grid; gap: 2px; min-width: 0; }
 .install-step-icon { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .install-done { color: var(--muted); }
+
+/* Skabelonmapper på startskærmen (#518) */
+.tpl-folder { margin-top: 12px; }
+.cards + .tpl-folder { margin-top: 16px; }
+.tpl-folder-head {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 14px;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius);
+  font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.tpl-folder-head[aria-expanded='true'] { margin-bottom: 10px; }
+.tpl-folder-head > span[aria-hidden] { color: var(--muted); width: 1em; }
+.tpl-folder-empty { margin: 0 0 0 14px; }

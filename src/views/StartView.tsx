@@ -10,7 +10,10 @@ import { StarterCard } from '../components/StarterCard';
 import { WeekPlanCard } from '../components/TrainingDays';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
 import {
+  ARCHIVE_FOLDER,
   formatTemplateLine,
+  groupTemplates,
+  isFolderCollapsed,
   isBodyweight,
   nextInProgram,
   recordChanceText,
@@ -49,6 +52,37 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
         return g.length > 1 ? `Supersæt: ${names.join(' + ')}` : names[0];
       })
       .join(', ');
+
+  // Skabeloner uden mappe først, så mapperne og "Arkiv" sidst (#518)
+  const groups = groupTemplates(state);
+  const templateCard = (t: Template) => (
+    <article key={t.id} className="card" aria-label={`Skabelon ${t.name}`}>
+      <header>
+        <h3>
+          {t.name}
+          {hasHistory && templateReady(state, t.id, now) && (
+            <span className="ready-badge" role="img" aria-label="Klar – trænes mest muskler, der er hvilede">
+              Klar
+            </span>
+          )}
+        </h3>
+        <ConfirmButton className="btn-ghost small" confirmText="Slet?" onConfirm={() => dispatch({ type: 'DELETE_TEMPLATE', templateId: t.id })}>
+          ✕
+        </ConfirmButton>
+      </header>
+      <p className="muted">{summary(t)}</p>
+      <TimeEstimate state={state} templateId={t.id} />
+      <RecordChances state={state} template={t} />
+      <div className="tpl-actions">
+        <button className="btn-secondary small" disabled={!!state.active} onClick={() => start(t.id)}>
+          Start {t.name}
+        </button>
+        <button className="btn-ghost small" aria-label={`Rediger reps i ${t.name}`} onClick={() => setRepsFor(t.id)}>
+          Rediger reps
+        </button>
+      </div>
+    </article>
+  );
 
   return (
     <div className="page">
@@ -95,36 +129,34 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
 
       <h2 className="section">Skabeloner</h2>
       {!state.templates.length && <Empty>Ingen skabeloner endnu. Gem en træning som skabelon fra Historik.</Empty>}
-      <div className="cards">
-        {state.templates.map((t) => (
-          <article key={t.id} className="card" aria-label={`Skabelon ${t.name}`}>
-            <header>
-              <h3>
-                {t.name}
-                {hasHistory && templateReady(state, t.id, now) && (
-                  <span className="ready-badge" role="img" aria-label="Klar – trænes mest muskler, der er hvilede">
-                    Klar
-                  </span>
-                )}
-              </h3>
-              <ConfirmButton className="btn-ghost small" confirmText="Slet?" onConfirm={() => dispatch({ type: 'DELETE_TEMPLATE', templateId: t.id })}>
-                ✕
-              </ConfirmButton>
-            </header>
-            <p className="muted">{summary(t)}</p>
-            <TimeEstimate state={state} templateId={t.id} />
-            <RecordChances state={state} template={t} />
-            <div className="tpl-actions">
-              <button className="btn-secondary small" disabled={!!state.active} onClick={() => start(t.id)}>
-                Start {t.name}
-              </button>
-              <button className="btn-ghost small" aria-label={`Rediger reps i ${t.name}`} onClick={() => setRepsFor(t.id)}>
-                Rediger reps
-              </button>
+      {groups.map((g) =>
+        g.folder === null ? (
+          g.templates.length > 0 && (
+            <div className="cards" key="__none">
+              {g.templates.map(templateCard)}
             </div>
-          </article>
-        ))}
-      </div>
+          )
+        ) : (
+          <section className="tpl-folder" key={g.folder} aria-label={`Mappe ${g.folder}`}>
+            <button
+              className="tpl-folder-head"
+              aria-expanded={!isFolderCollapsed(state, g.folder)}
+              onClick={() => dispatch({ type: 'TOGGLE_TEMPLATE_FOLDER', name: g.folder! })}
+            >
+              <span aria-hidden="true">{isFolderCollapsed(state, g.folder) ? '▸' : '▾'}</span>
+              <span className="tpl-folder-name">
+                {g.folder === ARCHIVE_FOLDER ? '🗄' : '📁'} {g.folder} · {g.templates.length}
+              </span>
+            </button>
+            {!isFolderCollapsed(state, g.folder) &&
+              (g.templates.length ? (
+                <div className="cards">{g.templates.map(templateCard)}</div>
+              ) : (
+                <p className="muted tpl-folder-empty">Mappen er tom.</p>
+              ))}
+          </section>
+        ),
+      )}
 
       {!state.active && hasHistory && <RecoveryCard state={state} onOpenWorkout={setOpenId} />}
       {repsTemplate && <RepRangeSheet template={repsTemplate} onClose={() => setRepsFor(null)} />}

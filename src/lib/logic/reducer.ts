@@ -30,7 +30,7 @@ import { exerciseLabel, variationOf, withVariation } from './variations';
 import type { ImportChoice } from './importMatch';
 import { dismissInstall, noteAppOpened } from './install';
 import { applyTemplateChanges } from './templateUpdate';
-import { addTemplateFolder, archiveTemplate, deleteTemplateFolder, moveTemplate, moveTemplateFolder, moveTemplateToFolder, renameTemplateFolder } from './templateFolders';
+import { addTemplateFolder, archiveTemplate, deleteTemplateFolder, moveTemplate, moveTemplateFolder, moveTemplateToFolder, renameTemplateFolder, toggleTemplateFolder } from './templateFolders';
 import type { ImportedWorkout } from './importCsv';
 import { GYM_ACTIONS, reduceGym, withGymSync, type GymAction } from './gyms';
 
@@ -118,6 +118,7 @@ export type Action =
   | { type: 'ARCHIVE_TEMPLATE'; templateId: string; archived: boolean }
   | { type: 'MOVE_TEMPLATE'; templateId: string; dir: -1 | 1 }
   | { type: 'MOVE_TEMPLATE_FOLDER'; name: string; dir: -1 | 1 }
+  | { type: 'TOGGLE_TEMPLATE_FOLDER'; name: string }
   | { type: 'SET_TEMPLATE_REPS'; templateId: string; index: number; min: number | null; max: number | null }
   /** "1 topsæt + back-off" på en øvelse i en skabelon (#467) */
   | { type: 'SET_TEMPLATE_BACK_OFF'; templateId: string; index: number; on: boolean }
@@ -1093,6 +1094,8 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       return moveTemplate(state, action.templateId, action.dir);
     case 'MOVE_TEMPLATE_FOLDER':
       return moveTemplateFolder(state, action.name, action.dir);
+    case 'TOGGLE_TEMPLATE_FOLDER':
+      return toggleTemplateFolder(state, action.name);
     case 'DELETE_WORKOUT':
       return { ...state, history: state.history.filter((w) => w.id !== action.workoutId) };
     case 'IMPORT_STATE':
