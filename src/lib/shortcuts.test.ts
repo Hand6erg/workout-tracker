@@ -71,7 +71,7 @@ describe('home screen shortcuts (#532)', () => {
 });
 
 describe('home screen shortcuts in the manifest (#533)', () => {
-  it('has "Start tom træning" and "Næste i programmet" with relative URLs', async () => {
+  it('has "Start tom træning", "Næste i programmet" and "Log kropsvægt" with relative URLs (#534)', async () => {
     const { readFileSync } = await import('node:fs');
     const manifest = JSON.parse(readFileSync(new URL('../../public/manifest.webmanifest', import.meta.url), 'utf8')) as {
       shortcuts: { name: string; url: string; icons: { src: string }[] }[];
@@ -79,6 +79,7 @@ describe('home screen shortcuts in the manifest (#533)', () => {
     const byName = Object.fromEntries(manifest.shortcuts.map((s) => [s.name, s]));
     expect(byName['Start tom træning'].url).toBe('./?action=start-empty');
     expect(byName['Næste i programmet'].url).toBe('./?action=start-next');
+    expect(byName['Log kropsvægt'].url).toBe('./?action=log-weight');
     for (const s of manifest.shortcuts) {
       expect(s.url.startsWith('./')).toBe(true);
       expect(parseStartAction(s.url.slice(s.url.indexOf('?')))).not.toBeNull();

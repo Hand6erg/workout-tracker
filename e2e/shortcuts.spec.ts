@@ -50,3 +50,34 @@ test('"Næste i programmet" starts the next template and keeps a running workout
   await expect(page).not.toHaveURL(/action=/);
   expect(await activeId(page)).toBe(id);
 });
+
+test('"Log kropsvægt" shortcut opens Profile with the body weight field focused (#534)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('./?action=log-weight');
+  const weight = page.getByRole('region', { name: 'Kropsmål' }).getByLabel(/^Vægt/);
+  await expect(weight).toBeFocused();
+  await expect(weight).toBeInViewport();
+  await expect(page).not.toHaveURL(/action=/);
+  await expect(page.getByRole('region', { name: 'Aktiv træning' })).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/shortcut-log-weight.png' });
+
+  await weight.fill('82,5');
+  await page.getByRole('button', { name: 'Gem måling' }).click();
+  await expect(page.getByRole('list', { name: 'Målinger' })).toContainText('82,5 kg');
+});
+
+test('shortcut tip in Profile only shows when Løft runs as an installed app (#534)', async ({ page }) => {
+  const tip = 'Tip: Hold Løft-ikonet nede på hjemmeskærmen for at starte en træning direkte';
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  await expect(page.getByRole('heading', { name: 'Profil' })).toBeVisible();
+  await expect(page.getByText(tip)).toHaveCount(0);
+
+  await page.addInitScript(() => {
+    const orig = window.matchMedia.bind(window);
+    window.matchMedia = (q: string) =>
+      q.includes('display-mode: standalone') ? ({ ...orig(q), matches: true, media: q } as MediaQueryList) : orig(q);
+  });
+  await page.goto('./');
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  await expect(page.getByText(tip)).toBeVisible();
+});
