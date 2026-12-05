@@ -33,6 +33,7 @@ import { applyTemplateChanges } from './templateUpdate';
 import { fixWorkoutEnd, keepWorkoutGoing } from './unfinished';
 import { addTemplateFolder, archiveTemplate, deleteTemplateFolder, moveTemplate, moveTemplateFolder, moveTemplateToFolder, renameTemplateFolder, toggleTemplateFolder } from './templateFolders';
 import type { ImportedWorkout } from './importCsv';
+import { resolveStartAction, type StartAction } from './shortcuts';
 import { GYM_ACTIONS, reduceGym, withGymSync, type GymAction } from './gyms';
 
 export type Action =
@@ -44,6 +45,8 @@ export type Action =
   | { type: 'IMPORT_WORKOUTS'; workouts: ImportedWorkout[]; choices?: Record<string, ImportChoice> }
   | { type: 'FIX_SUSPECT_SET'; workoutId: string; weId: string; setId: string }
   | { type: 'START_WORKOUT'; templateId?: string; now: number; /** Øvelser i en tom træning (#452) */ exerciseIds?: string[] }
+  /** Genvej fra app-ikonet (#532): starter højst én træning og rører aldrig en kørende træning */
+  | { type: 'RUN_START_ACTION'; action: StartAction | null; now: number }
   | { type: 'REPEAT_WORKOUT'; workoutId: string; now: number; replace?: boolean }
   | { type: 'CANCEL_WORKOUT' }
   | { type: 'FINISH_WORKOUT'; now: number; includeUnchecked?: boolean; endAt?: number }
@@ -323,6 +326,11 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
           : (action.exerciseIds ?? []).filter((id) => state.exercises.some((e) => e.id === id)).map((id) => newWorkoutExercise(id)),
       };
       return { ...state, active, rest: null, lastFinishedId: null };
+    }
+    case 'RUN_START_ACTION': {
+      const result = resolveStartAction(state, action.action);
+      if (result?.kind !== 'start') return state; // intet, en kørende træning eller kropsvægt (åbnes i UI'et)
+      return reducer(state, { type: 'START_WORKOUT', templateId: result.templateId, now: action.now });
     }
     case 'REPEAT_WORKOUT': {
       // Start en ny træning med samme øvelser, antal arbejdssæt og supersæt som en afsluttet træning (#149)
