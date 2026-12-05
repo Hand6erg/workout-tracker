@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forgottenWorkout, initialState, loadState, overlongWorkout, overlongWorkouts, reducer, workoutDuration } from './logic';
+import { clockOfDay, endAtFromClock, forgottenWorkout, initialState, loadState, overlongWorkout, overlongWorkouts, reducer, workoutDuration } from './logic';
 import type { AppState, SetEntry, Workout } from './types';
 
 const at = (h: number, m: number) => new Date(2026, 11, 5, h, m).getTime();
@@ -80,5 +80,22 @@ describe('forgot to finish (#526)', () => {
     const loaded = loadState(raw);
     expect(loaded.history[0]).toEqual(old);
     expect(overlongWorkouts(loaded.history)).toEqual([]);
+  });
+});
+
+describe('"Ret sluttid" helpers (#527)', () => {
+  it('formats a time of day', () => {
+    expect(clockOfDay(at(18, 42))).toBe('18:42');
+    expect(clockOfDay(at(7, 5))).toBe('07:05');
+  });
+
+  it('reads an end time on the start day, or the next day past midnight', () => {
+    expect(endAtFromClock(at(17, 50), '18:43')).toBe(at(18, 43));
+    expect(endAtFromClock(at(17, 50), '18.43')).toBe(at(18, 43));
+    expect(endAtFromClock(at(17, 50), '17:50')).toBe(at(17, 50));
+    expect(endAtFromClock(at(23, 30), '00:15')).toBe(new Date(2026, 11, 6, 0, 15).getTime());
+    expect(endAtFromClock(at(17, 50), '')).toBeNull();
+    expect(endAtFromClock(at(17, 50), '25:00')).toBeNull();
+    expect(endAtFromClock(at(17, 50), 'abc')).toBeNull();
   });
 });

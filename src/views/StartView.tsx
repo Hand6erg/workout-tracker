@@ -1,3 +1,4 @@
+import { UnfinishedCard } from '../components/UnfinishedCard';
 import { GymPicker } from '../components/GymPicker';
 import { BackupCard } from '../components/BackupCard';
 import { InstallCard } from '../components/InstallCard';
@@ -119,6 +120,8 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
   return (
     <div className="page">
       <h1>Træning</h1>
+
+      <UnfinishedCard />
 
       <GymPicker />
 

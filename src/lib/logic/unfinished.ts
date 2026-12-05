@@ -77,3 +77,27 @@ export function fixWorkoutEnd(w: Workout, now: number): Workout {
     updatedAt: now,
   };
 }
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** A time of day as "18:42" (local time) */
+export function clockOfDay(t: number): string {
+  const d = new Date(t);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/**
+ * "Ret sluttid" (#527): turns "18:43" into an end time for a workout. Uses the start's day, or the next day when
+ * the time lies before the start (a workout past midnight). Invalid text → null.
+ */
+export function endAtFromClock(startedAt: number, text: string): number | null {
+  const m = /^\s*(\d{1,2})[:.](\d{2})\s*$/.exec(text);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mi = Number(m[2]);
+  if (h > 23 || mi > 59) return null;
+  const d = new Date(startedAt);
+  let t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, mi).getTime();
+  if (t < startedAt - 60_000) t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, h, mi).getTime();
+  return t;
+}
