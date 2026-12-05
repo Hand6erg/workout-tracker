@@ -16,6 +16,7 @@ import { cleanVariation, cleanWorkoutVariations } from './variations';
 import { cleanGyms } from './gyms';
 import { cleanCollapsedFolders, cleanTemplateFolder, cleanTemplateFolders } from './templateFolders';
 import { cleanInstallPrompt } from './install';
+import { cleanChallenges } from './challenges';
 
 /* ---------- Gem/indlæs ---------- */
 
@@ -144,6 +145,8 @@ function readState(raw: string | null): AppState | null {
       stallDismissed: cleanStallDismissed(parsed.stallDismissed),
       // Løftemål fra før #197 findes ikke
       goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+      // Udfordringer fra før #540 findes ikke
+      challenges: cleanChallenges(parsed.challenges),
       // Pauser fra før #430 findes ikke
       breaks: Array.isArray(parsed.breaks) ? parsed.breaks.map(cleanBreak).filter((b): b is TrainingBreak => !!b) : [],
       // Ugeplanen fra før #322 findes ikke – ingen planlagte dage
