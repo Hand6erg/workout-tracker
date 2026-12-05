@@ -939,3 +939,14 @@ button.year-cell { cursor: pointer; }
 .folder-choices { display: grid; gap: 10px; }
 .folder-choices [aria-pressed='true'] { outline: 2px solid var(--accent); }
 .folder-choices form { margin-top: 6px; }
+
+/* Sortér skabeloner og mapper (#520) */
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 28px 0 12px; }
+.section-head .section { margin: 0; }
+.sort-list { gap: 6px; }
+.sort-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
+.sort-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sort-buttons { display: flex; gap: 4px; flex-shrink: 0; }
+.sort-buttons .btn-ghost { min-width: 40px; font-size: 1.1rem; }
+.sort-buttons .btn-ghost:disabled { opacity: 0.3; }
+.sort-folder-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-weight: 600; }

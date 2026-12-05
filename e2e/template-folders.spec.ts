@@ -106,3 +106,64 @@ test('"Arkivér" og "Hent fra arkiv", og en slettet mappe beholder sine skabelon
   await page.reload();
   await expect(page.getByRole('article', { name: 'Skabelon Hjem A' })).toBeVisible();
 });
+
+test('"Sortér" flytter skabeloner op og ned, og rækkefølgen huskes (#520)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.evaluate(() => {
+    const key = 'loeft-state-v1';
+    const s = JSON.parse(localStorage.getItem(key)!);
+    const ex = [{ exerciseId: 'squat', sets: 3, reps: 5 }];
+    s.templates = [
+      { id: 'a', name: 'A', exercises: ex },
+      { id: 'b', name: 'B', exercises: ex },
+      { id: 'c', name: 'C', exercises: ex },
+    ];
+    localStorage.setItem(key, JSON.stringify(s));
+  });
+  await page.reload();
+
+  await page.getByRole('button', { name: 'Sortér skabeloner' }).click();
+  await expect(page.getByRole('button', { name: 'Flyt A op' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Flyt C op' }).click();
+  await page.getByRole('button', { name: 'Flyt C op' }).click();
+  await expect(page.getByRole('button', { name: 'Flyt C op' })).toBeDisabled();
+  await page.getByRole('heading', { name: 'Skabeloner' }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/template-sort.png' });
+  await page.getByRole('button', { name: 'Færdig med at sortere' }).click();
+
+  const names = async () =>
+    page.getByRole('article', { name: /^Skabelon / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  await expect.poll(names).toEqual(['Skabelon C', 'Skabelon A', 'Skabelon B']);
+  await page.reload();
+  await expect.poll(names).toEqual(['Skabelon C', 'Skabelon A', 'Skabelon B']);
+  await expect(page.getByRole('button', { name: 'Start C' })).toBeVisible();
+});
+
+test('"Sortér" flytter mapper, men "Arkiv" bliver sidst (#520)', async ({ page }) => {
+  await page.evaluate(() => {
+    const key = 'loeft-state-v1';
+    const s = JSON.parse(localStorage.getItem(key)!);
+    const ex = [{ exerciseId: 'squat', sets: 3, reps: 5 }];
+    s.templates = [
+      { id: 'a', name: 'A', exercises: ex, folder: 'Hjemme' },
+      { id: 'b', name: 'B', exercises: ex, folder: 'Ferie' },
+      { id: 'c', name: 'C', exercises: ex, archived: true },
+    ];
+    s.templateFolders = ['Hjemme', 'Ferie'];
+    localStorage.setItem(key, JSON.stringify(s));
+  });
+  await page.reload();
+
+  await page.getByRole('button', { name: 'Sortér skabeloner' }).click();
+  await expect(page.getByRole('button', { name: 'Flyt mappen Arkiv op' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Flyt mappen Arkiv ned' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Flyt mappen Ferie ned' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Flyt mappen Hjemme ned' }).click();
+  await page.getByRole('button', { name: 'Færdig med at sortere' }).click();
+
+  const folders = async () =>
+    page.getByRole('region', { name: /^Mappe / }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  await expect.poll(folders).toEqual(['Mappe Ferie', 'Mappe Hjemme', 'Mappe Arkiv']);
+  await page.reload();
+  await expect.poll(folders).toEqual(['Mappe Ferie', 'Mappe Hjemme', 'Mappe Arkiv']);
+});

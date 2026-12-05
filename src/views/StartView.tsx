@@ -45,6 +45,8 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
   const [folderFor, setFolderFor] = useState<string | null>(null);
   const folderTemplate = state.templates.find((t) => t.id === folderFor);
   const [renaming, setRenaming] = useState<string | null>(null);
+  // "Sortér"-tilstand med Flyt op / Flyt ned (#520)
+  const [sorting, setSorting] = useState(false);
   const openWorkout = state.history.find((w) => w.id === openId);
   // "Klar"-mærket vises kun når der er historik at regne på (#288)
   const hasHistory = state.history.some((w) => w.finishedAt);
@@ -59,6 +61,19 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
 
   // Skabeloner uden mappe først, så mapperne og "Arkiv" sidst (#518)
   const groups = groupTemplates(state);
+  const movableFolders = groups.flatMap((g) => (g.folder !== null && g.folder !== ARCHIVE_FOLDER ? [g.folder] : []));
+  const canSort = state.templates.length > 1 || movableFolders.length > 1;
+  const sortRow = (t: Template, i: number, list: Template[]) => (
+    <article key={t.id} className="card sort-row" aria-label={`Skabelon ${t.name}`}>
+      <span className="sort-name">{t.name}</span>
+      <SortButtons
+        name={t.name}
+        first={i === 0}
+        last={i === list.length - 1}
+        onMove={(dir) => dispatch({ type: 'MOVE_TEMPLATE', templateId: t.id, dir })}
+      />
+    </article>
+  );
   const templateCard = (t: Template) => (
     <article key={t.id} className="card" aria-label={`Skabelon ${t.name}`}>
       <header>
@@ -144,9 +159,51 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
       <InstallCard />
       {!state.active && <ForgottenCard onOpenWorkout={onOpenWorkout} />}
 
-      <h2 className="section">Skabeloner</h2>
+      <div className="section-head">
+        <h2 className="section">Skabeloner</h2>
+        {(sorting || canSort) && (
+          <button
+            className={sorting ? 'btn-secondary small' : 'btn-ghost small'}
+            aria-label={sorting ? 'Færdig med at sortere' : 'Sortér skabeloner'}
+            onClick={() => setSorting(!sorting)}
+          >
+            {sorting ? 'Færdig' : '↕ Sortér'}
+          </button>
+        )}
+      </div>
       {!state.templates.length && <Empty>Ingen skabeloner endnu. Gem en træning som skabelon fra Historik.</Empty>}
-      {groups.map((g) =>
+      {sorting &&
+        groups.map((g) =>
+          g.folder === null ? (
+            g.templates.length > 0 && (
+              <div className="cards sort-list" key="__none">
+                {g.templates.map(sortRow)}
+              </div>
+            )
+          ) : (
+            <section className="tpl-folder" key={g.folder} aria-label={`Mappe ${g.folder}`}>
+              <div className="sort-folder-head">
+                <span className="tpl-folder-name">
+                  {g.folder === ARCHIVE_FOLDER ? '🗄' : '📁'} {g.folder}
+                </span>
+                {g.folder !== ARCHIVE_FOLDER && (
+                  <SortButtons
+                    name={`mappen ${g.folder}`}
+                    first={movableFolders.indexOf(g.folder) === 0}
+                    last={movableFolders.indexOf(g.folder) === movableFolders.length - 1}
+                    onMove={(dir) => dispatch({ type: 'MOVE_TEMPLATE_FOLDER', name: g.folder!, dir })}
+                  />
+                )}
+              </div>
+              {g.templates.length ? (
+                <div className="cards sort-list">{g.templates.map(sortRow)}</div>
+              ) : (
+                <p className="muted tpl-folder-empty">Mappen er tom.</p>
+              )}
+            </section>
+          ),
+        )}
+      {!sorting && groups.map((g) =>
         g.folder === null ? (
           g.templates.length > 0 && (
             <div className="cards" key="__none">
@@ -245,5 +302,19 @@ function TimeEstimate({ state, templateId }: { state: AppState; templateId: stri
     >
       ⏱ ca. {est.minutes} min
     </p>
+  );
+}
+
+/** "Flyt op" / "Flyt ned" for a template or a folder in sort mode (#520) */
+function SortButtons({ name, first, last, onMove }: { name: string; first: boolean; last: boolean; onMove: (dir: -1 | 1) => void }) {
+  return (
+    <span className="sort-buttons">
+      <button className="btn-ghost small" aria-label={`Flyt ${name} op`} disabled={first} onClick={() => onMove(-1)}>
+        ↑
+      </button>
+      <button className="btn-ghost small" aria-label={`Flyt ${name} ned`} disabled={last} onClick={() => onMove(1)}>
+        ↓
+      </button>
+    </span>
   );
 }
