@@ -617,6 +617,10 @@ p.feeling-line { margin: 4px 0 8px; }
 .profile-goals .goal-list { margin-top: 0; }
 .goal-form-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
+/* Udfordringer (#541) */
+.challenge-presets { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.challenge-preset { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin: 0; }
+
 /* Restitution (#287) */
 .recovery { margin-top: 14px; }
 .week-plan { margin-top: 14px; }
