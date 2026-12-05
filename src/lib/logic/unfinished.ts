@@ -101,3 +101,12 @@ export function endAtFromClock(startedAt: number, text: string): number | null {
   if (t < startedAt - 60_000) t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, h, mi).getTime();
   return t;
 }
+
+/** A length as words for the "Varede den virkelig …?" hint (#528): "9 t", "1 t 40 min", "50 min" */
+export function durationWords(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 60_000));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} t ${m} min` : `${h} t`;
+}
