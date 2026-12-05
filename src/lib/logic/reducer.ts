@@ -30,6 +30,7 @@ import { exerciseLabel, variationOf, withVariation } from './variations';
 import type { ImportChoice } from './importMatch';
 import { dismissInstall, noteAppOpened } from './install';
 import { applyTemplateChanges } from './templateUpdate';
+import { fixWorkoutEnd, keepWorkoutGoing } from './unfinished';
 import { addTemplateFolder, archiveTemplate, deleteTemplateFolder, moveTemplate, moveTemplateFolder, moveTemplateToFolder, renameTemplateFolder, toggleTemplateFolder } from './templateFolders';
 import type { ImportedWorkout } from './importCsv';
 import { GYM_ACTIONS, reduceGym, withGymSync, type GymAction } from './gyms';
@@ -45,7 +46,9 @@ export type Action =
   | { type: 'START_WORKOUT'; templateId?: string; now: number; /** Øvelser i en tom træning (#452) */ exerciseIds?: string[] }
   | { type: 'REPEAT_WORKOUT'; workoutId: string; now: number; replace?: boolean }
   | { type: 'CANCEL_WORKOUT' }
-  | { type: 'FINISH_WORKOUT'; now: number; includeUnchecked?: boolean }
+  | { type: 'FINISH_WORKOUT'; now: number; includeUnchecked?: boolean; endAt?: number }
+  | { type: 'KEEP_WORKOUT_GOING'; now: number }
+  | { type: 'FIX_WORKOUT_END'; workoutId: string; now: number }
   | { type: 'PAUSE_WORKOUT'; now: number }
   | { type: 'RESUME_WORKOUT'; now: number }
   | { type: 'EDIT_WORKOUT'; workoutId: string }
@@ -346,13 +349,19 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       return state.lastFinishedId ? { ...state, lastFinishedId: null } : state;
     case 'FINISH_WORKOUT': {
       if (!state.active) return state;
+      // "Afslut kl. 18:42" (#526): gem med en tidligere sluttid – aldrig før start eller efter nu
+      const end =
+        typeof action.endAt === 'number' && Number.isFinite(action.endAt)
+          ? Math.min(action.now, Math.max(state.active.startedAt, action.endAt))
+          : action.now;
       // En kørende finisher gemmes med (#331), hvis mindst én runde er lavet
-      const running = state.interval ? finisherFromRun(state.interval, action.now) : null;
-      const active = running ? withFinisher(state.active, running) : state.active;
+      const running = state.interval ? finisherFromRun(state.interval, end) : null;
+      const { keptGoingAt: _k, ...activeRest } = state.active;
+      const active = running ? withFinisher(activeRest, running) : activeRest;
       const finishers = active.finishers ?? [];
       // Kørende stopure stoppes, så tiden kommer med
       const exercises = active.exercises
-        .map((e) => ({ ...e, sets: e.sets.map((s) => stopTimer(s, action.now)) }))
+        .map((e) => ({ ...e, sets: e.sets.map((s) => stopTimer(s, end)) }))
         .map((e) => {
           const kind = exerciseKind(state, e.exerciseId);
           return {
@@ -365,7 +374,14 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
         .filter((e) => e.sets.length > 0);
       if (!exercises.length && !finishers.length) return { ...state, active: null, rest: null, interval: null, lastFinishedId: null };
       // Hvis en øvelse i et supersæt ikke blev lavet, kan supersættet være opløst
-      const done: Workout = { ...endPause(active, action.now), exercises: normalizeSupersets(exercises), finishedAt: action.now };
+      const paused = endPause(active, Math.max(end, active.pausedAt ?? 0));
+      const done: Workout = {
+        ...paused,
+        // Pausetid efter sluttiden tæller ikke med
+        ...(paused.pausedMs !== undefined ? { pausedMs: Math.min(paused.pausedMs, end - active.startedAt) } : {}),
+        exercises: normalizeSupersets(exercises),
+        finishedAt: end,
+      };
       return {
         ...state,
         active: null,
@@ -375,6 +391,14 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
         lastFinishedId: done.id,
         goals: markGoalsReached(state.goals ?? [], done),
       };
+    }
+    case 'KEEP_WORKOUT_GOING':
+      return mapActive(state, (w) => keepWorkoutGoing(w, action.now));
+    case 'FIX_WORKOUT_END': {
+      const w = state.history.find((x) => x.id === action.workoutId);
+      const fixed = w ? fixWorkoutEnd(w, action.now) : w;
+      if (!w || fixed === w) return state;
+      return { ...state, history: state.history.map((x) => (x === w ? fixed! : x)) };
     }
     case 'PAUSE_WORKOUT':
       return mapActive(state, (w) => (w.pausedAt ? w : { ...w, pausedAt: action.now }));
