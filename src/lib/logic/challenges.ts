@@ -124,6 +124,13 @@ export function challengeAmount(kind: ChallengeKind, n: number): string {
   }
 }
 
+/** Skærmlæser-tekst til fremskridtsbjælken (#542), fx "1 af 12 træninger" eller "1,2 af 50 tons" */
+export function challengeProgressLabel(c: Pick<Challenge, 'kind' | 'target'>, done: number): string {
+  const total = challengeAmount(c.kind, c.target);
+  const now = c.kind === 'volume' ? dec(done / 1000) : String(done);
+  return `${now} af ${total}`;
+}
+
 /** Navn til visning: den indbyggede udfordrings navn, ellers fx "50 pull-ups på 14 dage" */
 export function challengeTitle(c: Challenge, exerciseName?: string): string {
   if (c.name) return c.name;

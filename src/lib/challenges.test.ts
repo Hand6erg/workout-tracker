@@ -3,6 +3,7 @@ import {
   challengeDone,
   challengePace,
   challengeProgress,
+  challengeProgressLabel,
   challengeTitle,
   cleanChallenges,
   initialState,
@@ -107,6 +108,15 @@ describe('challenge pace (#540)', () => {
     const c = challenge({ kind: 'weeks', target: 4, days: 28 });
     expect(challengePace(withHistory([workout(day(2))]), c, day(8, 8))).toBe('Træn mindst én gang denne uge for at holde rækken');
     expect(challengePace(withHistory([workout(day(2)), workout(day(8))]), c, day(9))).toBe('Denne uge er klaret – 2 uger mere');
+  });
+});
+
+describe('progress label for the start-screen card (#542)', () => {
+  it('reads like "1 af 12 træninger" and uses tons for volume', () => {
+    expect(challengeProgressLabel({ kind: 'workouts', target: 12 }, 1)).toBe('1 af 12 træninger');
+    expect(challengeProgressLabel({ kind: 'volume', target: 50_000 }, 1234)).toBe('1,2 af 50 tons');
+    expect(challengeProgressLabel({ kind: 'reps', target: 100 }, 40)).toBe('40 af 100 reps');
+    expect(challengeProgressLabel({ kind: 'weeks', target: 4 }, 1)).toBe('1 af 4 uger');
   });
 });
 

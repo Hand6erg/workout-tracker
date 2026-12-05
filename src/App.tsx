@@ -76,7 +76,16 @@ export default function App() {
             }}
           />
         )}
-        {!summaryOpen && tab === 'start' && <StartView onOpenWorkout={() => setWorkoutOpen(true)} />}
+        {!summaryOpen && tab === 'start' && (
+          <StartView
+            onOpenWorkout={() => setWorkoutOpen(true)}
+            onOpenChallenges={() => {
+              // Kortet på startskærmen åbner "Udfordringer" i Profil (#542)
+              setTab('profile');
+              setTimeout(() => document.getElementById('udfordringer')?.scrollIntoView({ block: 'start' }), 50);
+            }}
+          />
+        )}
         {!summaryOpen && tab === 'history' && <HistoryView onOpenWorkout={() => setWorkoutOpen(true)} />}
         {!summaryOpen && tab === 'exercises' && <ExercisesView />}
         {!summaryOpen && tab === 'profile' && <ProfileView onOpenWorkout={() => setWorkoutOpen(true)} />}
