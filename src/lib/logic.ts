@@ -38,3 +38,4 @@ export * from './logic/gyms';
 export * from './logic/templateUpdate';
 export * from './logic/install';
 export * from './logic/templateFolders';
+export * from './logic/unfinished';

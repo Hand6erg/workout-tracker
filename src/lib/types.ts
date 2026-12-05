@@ -113,6 +113,8 @@ export interface Workout {
   feeling?: number;
   /** Energi før træningen (#381). Mangler = ikke angivet. */
   energy?: Energy;
+  /** "Fortsæt træningen" (#526): when the "forgot to finish?" question was last dismissed (ms). Only on the running workout. */
+  keptGoingAt?: number;
 }
 
 /** Energi før en træning (#381) */
