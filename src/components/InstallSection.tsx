@@ -11,9 +11,12 @@ export function InstallSection() {
 
   if (help === 'installed') {
     return (
-      <p className="theme-setting install-done" role="status">
-        ✓ Løft kører som app
-      </p>
+      <>
+        <p className="theme-setting install-done" role="status">
+          ✓ Løft kører som app
+        </p>
+        <p className="muted install-tip">Tip: Hold Løft-ikonet nede på hjemmeskærmen for at starte en træning direkte</p>
+      </>
     );
   }
   return (

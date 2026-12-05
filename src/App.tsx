@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatDuration, IS_STAGING, parseStartAction, resolveTheme, workoutDuration } from './lib/logic';
+import { formatDuration, IS_STAGING, parseStartAction, resolveStartAction, resolveTheme, workoutDuration } from './lib/logic';
 import type { Theme } from './lib/types';
 import { useIntervalCues, useRestAlerts } from './lib/alerts';
 import { useWakeLock } from './lib/wakeLock';
@@ -34,10 +34,22 @@ export default function App() {
   useWakeLock();
   useTheme(state.theme);
   useLargeText(state.largeText);
-  useStartAction(() => {
-    setTab('start');
-    setWorkoutOpen(true);
-  });
+  useStartAction(
+    () => {
+      setTab('start');
+      setWorkoutOpen(true);
+    },
+    () => {
+      // "Log kropsvægt" (#534): Profil med vægtfeltet klar
+      setWorkoutOpen(false);
+      setTab('profile');
+      setTimeout(() => {
+        const input = document.getElementById('body-weight-input') as HTMLInputElement | null;
+        input?.scrollIntoView({ block: 'center' });
+        input?.focus();
+      }, 50);
+    },
+  );
 
   return (
     <div className="app">
@@ -109,13 +121,15 @@ function MiniBar({ onOpen }: { onOpen: () => void }) {
  * Genveje fra app-ikonet (#533): kører `?action=…` én gang, fjerner den fra adressen (så en genindlæsning
  * ikke starter en ny træning) og viser træningen. En kørende træning bliver aldrig erstattet.
  */
-function useStartAction(onStart: () => void) {
-  const { dispatch } = useStore();
+function useStartAction(onStart: () => void, onLogWeight: () => void) {
+  const { state, dispatch } = useStore();
   useEffect(() => {
     const url = new URL(window.location.href);
     if (!url.searchParams.has('action')) return;
     const action = parseStartAction(url.search);
-    if (action === 'start-empty' || action === 'start-next') {
+    const result = resolveStartAction(state, action);
+    if (result?.kind === 'log-weight') onLogWeight();
+    else if (result) {
       dispatch({ type: 'RUN_START_ACTION', action, now: Date.now() });
       onStart();
     }

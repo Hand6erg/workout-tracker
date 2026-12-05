@@ -167,7 +167,7 @@ export function BodySection() {
         <div className="body-grid">
           <label className="field">
             Vægt ({unit})
-            <input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} />
+            <input id="body-weight-input" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} />
           </label>
           <label className="field">
             Fedt (%)
