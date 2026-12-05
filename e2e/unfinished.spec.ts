@@ -77,3 +77,47 @@ test('"Ret sluttid" finishes with a typed end time (#527)', async ({ page }) => 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('loeft-state-v1')!).history[0]);
   expect(Math.round((saved.finishedAt - saved.startedAt) / 60_000)).toBe(20);
 });
+
+test('"Varede den virkelig 9 t?" in History fixes the end time (#528)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.waitForFunction(() => localStorage.getItem('loeft-state-v1') !== null);
+  await page.evaluate(() => {
+    const key = 'loeft-state-v1';
+    const s = JSON.parse(localStorage.getItem(key)!);
+    const start = new Date(2026, 11, 4, 18, 0).getTime();
+    const min = 60_000;
+    s.history = [
+      {
+        id: 'w1',
+        name: 'Push',
+        startedAt: start,
+        finishedAt: start + 9 * 60 * min,
+        exercises: [
+          {
+            id: 'we1',
+            exerciseId: 'bench',
+            sets: [
+              { id: 's1', weight: '80', reps: '8', rpe: '', done: true, doneAt: start + 10 * min },
+              { id: 's2', weight: '80', reps: '8', rpe: '', done: true, doneAt: start + 40 * min },
+            ],
+          },
+        ],
+      },
+    ];
+    localStorage.setItem(key, JSON.stringify(s));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Historik' }).click();
+  await expect(page.getByText('⏱ 9:00:00')).toBeVisible();
+  await page.getByRole('button', { name: 'Træning Push' }).click();
+  const hint = page.getByRole('group', { name: 'For lang træning' });
+  await expect(hint).toContainText('Varede den virkelig 9 t? Sidste sæt kl. 18:40');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  expect(overflow).toBe(false);
+  await hint.screenshot({ path: 'test-results/overlong-hint.png' });
+  await hint.getByRole('button', { name: 'Ret til 18:41' }).click();
+  await expect(hint).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('⏱ 41:00')).toBeVisible();
+  await expect(page.getByText('⏱ 9:00:00')).toHaveCount(0);
+});

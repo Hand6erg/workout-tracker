@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockOfDay, endAtFromClock, forgottenWorkout, initialState, loadState, overlongWorkout, overlongWorkouts, reducer, workoutDuration } from './logic';
+import { clockOfDay, durationWords, endAtFromClock, forgottenWorkout, templateDurationEstimate, initialState, loadState, overlongWorkout, overlongWorkouts, reducer, workoutDuration } from './logic';
 import type { AppState, SetEntry, Workout } from './types';
 
 const at = (h: number, m: number) => new Date(2026, 11, 5, h, m).getTime();
@@ -97,5 +97,25 @@ describe('"Ret sluttid" helpers (#527)', () => {
     expect(endAtFromClock(at(17, 50), '')).toBeNull();
     expect(endAtFromClock(at(17, 50), '25:00')).toBeNull();
     expect(endAtFromClock(at(17, 50), 'abc')).toBeNull();
+  });
+});
+
+describe('"Ret sluttid" in History (#528)', () => {
+  it('words a duration', () => {
+    expect(durationWords(9 * 3_600_000)).toBe('9 t');
+    expect(durationWords(100 * 60_000)).toBe('1 t 40 min');
+    expect(durationWords(50 * 60_000)).toBe('50 min');
+  });
+
+  it('the template time estimate uses the corrected duration', () => {
+    const base = initialState();
+    const tpl = { id: 't1', name: 'Push', exercises: [{ exerciseId: 'bench', sets: 3 }] };
+    const long: Workout = { ...workout({ templateId: 't1', finishedAt: at(17, 50) + 9 * 3_600_000 }), startedAt: at(17, 50) };
+    const state: AppState = { ...base, templates: [tpl as AppState['templates'][number]], history: [long] };
+    // 9 hours is ignored as unreal, so the estimate falls back to the template's sets
+    expect(templateDurationEstimate(state, 't1')?.basis).toBe('estimate');
+    const fixed = reducer(state, { type: 'FIX_WORKOUT_END', workoutId: 'w1', now: at(23, 0) });
+    expect(fixed.history[0].finishedAt).toBe(at(18, 43));
+    expect(templateDurationEstimate(fixed, 't1')).toEqual({ minutes: 55, basis: 'history' });
   });
 });

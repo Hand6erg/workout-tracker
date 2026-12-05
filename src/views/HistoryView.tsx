@@ -10,6 +10,9 @@ import { FinisherList } from '../components/IntervalTimer';
 import {
   bestSet,
   formatDuration,
+  clockOfDay,
+  durationWords,
+  overlongWorkout,
   formatWeight,
   formatSet,
   setTagSuffix,
@@ -214,6 +217,8 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
   const [showUpdate, setShowUpdate] = useState(false);
   const canUpdate = useMemo(() => templateChanges(state, w.id).length > 0, [state, w.id]);
   const repMaxes = workoutRepMaxes(state, w.id);
+  // "Varede den virkelig 9 t?" (#528): a workout that ran far past its last set
+  const overlong = overlongWorkout(w);
 
   return (
     <Modal
@@ -256,6 +261,16 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
         {w.deload && <span className="deload-tag">Let uge</span>}
         <GymTag name={gymTag(state, w.gymId)} />
       </p>
+      {overlong && (
+        <div className="card overlong-hint" role="group" aria-label="For lang træning">
+          <p>
+            Varede den virkelig {durationWords(workoutDuration(w, w.startedAt))}? Sidste sæt kl. {clockOfDay(overlong.lastSetAt!)}
+          </p>
+          <button className="btn-secondary small" onClick={() => dispatch({ type: 'FIX_WORKOUT_END', workoutId: w.id, now: Date.now() })}>
+            Ret til {clockOfDay(overlong.endAt)}
+          </button>
+        </div>
+      )}
       {state.active ? (
         <ConfirmButton className="btn-primary wide repeat-btn" confirmText="Erstat igangværende træning?" onConfirm={repeat}>
           <span aria-hidden>🔁</span> Gentag
