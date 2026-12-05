@@ -327,6 +327,8 @@ export interface AppState {
   goals: LiftGoal[];
   /** Pauser – ferie, sygdom – der ikke bryder stimen (#430) */
   breaks: TrainingBreak[];
+  /** Udfordringer (#540), fx "12 træninger på 30 dage". Mangler i gamle data. */
+  challenges?: Challenge[];
   /** Program: skabelon-id'er i rækkefølge (tom = intet program, #106) */
   program: string[];
   /** Antal "Spring over" siden den seneste træning i programmet (`after` = den træning, null = ingen endnu) */
@@ -345,6 +347,31 @@ export interface AppState {
   settingsAt: number;
   /** Slettede træninger, skabeloner, øvelser og kropsmål: id → tidspunkt. Så de forbliver slettede på alle enheder. */
   deleted: Record<string, number>;
+}
+
+/** Hvad der tæller i en udfordring (#540): træninger, kg løftet, reps af én øvelse eller uger i træk */
+export type ChallengeKind = 'workouts' | 'volume' | 'reps' | 'weeks';
+
+/** En udfordring med et mål og en frist (#540) */
+export interface Challenge {
+  id: string;
+  kind: ChallengeKind;
+  /** Målet: antal træninger, kg (volume), reps eller uger i træk */
+  target: number;
+  /** Midnat (lokal tid) for første dag */
+  startAt: number;
+  /** Længde i dage */
+  days: number;
+  /** Øvelsen for en reps-udfordring */
+  exerciseId?: string;
+  /** Navnet fra en indbygget udfordring, fx "50 tons på en måned" */
+  name?: string;
+  /** Hvornår målet blev nået (afslutningstidspunktet for træningen) */
+  completedAt?: number;
+  /** Hvornår udfordringen blev stoppet */
+  cancelledAt?: number;
+  /** Hvornår udfordringen sidst blev ændret (til fletning mellem enheder) */
+  updatedAt?: number;
 }
 
 /** "Installér Løft"-kortet (#510) */

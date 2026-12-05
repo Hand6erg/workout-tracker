@@ -34,6 +34,7 @@ import { fixWorkoutEnd, keepWorkoutGoing } from './unfinished';
 import { addTemplateFolder, archiveTemplate, deleteTemplateFolder, moveTemplate, moveTemplateFolder, moveTemplateToFolder, renameTemplateFolder, toggleTemplateFolder } from './templateFolders';
 import type { ImportedWorkout } from './importCsv';
 import { resolveStartAction, type StartAction } from './shortcuts';
+import { CHALLENGE_PRESETS, markChallengesCompleted, newChallenge, type NewChallenge } from './challenges';
 import { GYM_ACTIONS, reduceGym, withGymSync, type GymAction } from './gyms';
 
 export type Action =
@@ -47,6 +48,9 @@ export type Action =
   | { type: 'START_WORKOUT'; templateId?: string; now: number; /** Øvelser i en tom træning (#452) */ exerciseIds?: string[] }
   /** Genvej fra app-ikonet (#532): starter højst én træning og rører aldrig en kørende træning */
   | { type: 'RUN_START_ACTION'; action: StartAction | null; now: number }
+  /** Start en udfordring (#540) – en indbygget (`presetId`) eller ens egen (`challenge`) */
+  | { type: 'START_CHALLENGE'; presetId?: string; challenge?: NewChallenge; now: number }
+  | { type: 'CANCEL_CHALLENGE'; id: string; now: number }
   | { type: 'REPEAT_WORKOUT'; workoutId: string; now: number; replace?: boolean }
   | { type: 'CANCEL_WORKOUT' }
   | { type: 'FINISH_WORKOUT'; now: number; includeUnchecked?: boolean; endAt?: number }
@@ -390,15 +394,32 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
         exercises: normalizeSupersets(exercises),
         finishedAt: end,
       };
-      return {
-        ...state,
-        active: null,
-        rest: null,
-        interval: null,
-        history: [done, ...state.history],
-        lastFinishedId: done.id,
-        goals: markGoalsReached(state.goals ?? [], done),
-      };
+      // Udfordringer, som træningen bragte i mål (#540)
+      return markChallengesCompleted(
+        {
+          ...state,
+          active: null,
+          rest: null,
+          interval: null,
+          history: [done, ...state.history],
+          lastFinishedId: done.id,
+          goals: markGoalsReached(state.goals ?? [], done),
+        },
+        end,
+      );
+    }
+    case 'START_CHALLENGE': {
+      const preset = action.presetId ? CHALLENGE_PRESETS.find((p) => p.id === action.presetId) : undefined;
+      const input = preset ?? action.challenge;
+      const c = input ? newChallenge(input, action.now) : null;
+      if (!c) return state;
+      return { ...state, challenges: [...(state.challenges ?? []), c] };
+    }
+    case 'CANCEL_CHALLENGE': {
+      const list = state.challenges ?? [];
+      const c = list.find((x) => x.id === action.id);
+      if (!c || c.cancelledAt || c.completedAt) return state;
+      return { ...state, challenges: list.map((x) => (x === c ? { ...x, cancelledAt: action.now } : x)) };
     }
     case 'KEEP_WORKOUT_GOING':
       return mapActive(state, (w) => keepWorkoutGoing(w, action.now));
