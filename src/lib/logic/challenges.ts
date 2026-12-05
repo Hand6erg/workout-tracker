@@ -134,7 +134,7 @@ export function challengeTitle(c: Challenge, exerciseName?: string): string {
     case 'volume':
       return `${challengeAmount('volume', c.target)} på ${days}`;
     case 'reps':
-      return `${c.target} ${exerciseName ?? 'reps'} på ${days}`;
+      return exerciseName ? `${c.target} × ${exerciseName} på ${days}` : `${c.target} reps på ${days}`;
     case 'weeks':
       return `Træn ${challengeAmount('weeks', c.target)} i træk`;
   }

@@ -118,7 +118,8 @@ describe('starting, stopping and completing challenges (#540)', () => {
     expect(challengeTitle(s.challenges![0])).toBe('12 træninger på 30 dage');
 
     s = reducer(s, { type: 'START_CHALLENGE', challenge: { kind: 'reps', target: 50, days: 14, exerciseId: 'pullup' }, now: day(5) });
-    expect(challengeTitle(s.challenges![1], 'Pull-ups')).toBe('50 Pull-ups på 14 dage');
+    expect(challengeTitle(s.challenges![1], 'Pull-up')).toBe('50 × Pull-up på 14 dage');
+    expect(challengeTitle(s.challenges![1])).toBe('50 reps på 14 dage');
     expect(runningChallenges(s, day(6))).toHaveLength(2);
   });
 

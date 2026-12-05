@@ -19,6 +19,7 @@ import { BreaksSection } from '../components/BreaksSection';
 import { TypoCheckSheet } from '../components/TypoCheckSheet';
 import { ImportSheet } from '../components/ImportSheet';
 import { GymsSection } from '../components/GymsSection';
+import { ChallengesSection } from '../components/ChallengesSection';
 import { ConfirmButton, Empty } from '../components/ui';
 import {
   BAR_OPTIONS_KG,
@@ -95,6 +96,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
       <TrainingDaysSection />
       <BreaksSection />
       <SetTargetsSection />
+      <ChallengesSection />
       <ProfileGoals />
       <RecordsWall />
       <MostLifted />
