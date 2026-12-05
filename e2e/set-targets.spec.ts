@@ -66,7 +66,7 @@ test('ingen ringe når alle mål er slået fra (#302)', async ({ page }) => {
   await page.getByRole('button', { name: 'Profil' }).click();
   const section = page.getByRole('region', { name: 'Ugentlige sæt' });
   for (const m of ['Bryst', 'Ryg', 'Ben', 'Skuldre', 'Arme', 'Mave']) await section.getByLabel(`Slå mål for ${m} fra`).check();
-  await page.getByRole('button', { name: 'Træning' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   await expect(page.getByRole('heading', { name: 'Skabeloner' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Ugens sæt' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Start Push' }).click();

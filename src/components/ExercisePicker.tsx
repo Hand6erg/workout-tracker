@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { pickerGroups } from '../lib/logic';
+import { availableFirst, currentGym, gymLacks, pickerGroups } from '../lib/logic';
 import { useStore } from '../lib/store';
 import { MUSCLES, type Exercise, type Muscle } from '../lib/types';
 import { Chips, Empty, Modal } from './ui';
@@ -12,10 +12,13 @@ export function ExercisePicker({ onClose, onPick }: { onClose: () => void; onPic
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return state.exercises
+    const found = state.exercises
       .filter((e) => (!muscle || e.muscle === muscle) && (!q || e.name.toLowerCase().includes(q)))
       .sort((a, b) => a.name.localeCompare(b.name, 'da'));
-  }, [state.exercises, query, muscle]);
+    // Øvelser stedet mangler udstyr til kommer sidst (#505)
+    return availableFirst(state, found);
+  }, [state, query, muscle]);
+  const gymName = currentGym(state).name;
 
   // Favoritter og senest brugte øverst (#192) – skjules under søgning
   const groups = useMemo(() => {
@@ -32,19 +35,26 @@ export function ExercisePicker({ onClose, onPick }: { onClose: () => void; onPic
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
-  const row = (e: Exercise) => (
-    <li key={e.id}>
-      <button className={`list-row ${picked.includes(e.id) ? 'picked' : ''}`} onClick={() => toggle(e.id)}>
-        <span>
-          <strong>{e.name}</strong>
-          <small>
-            {e.muscle} · {e.equipment}
-          </small>
-        </span>
-        <span className="check">{picked.includes(e.id) ? '✓' : ''}</span>
-      </button>
-    </li>
-  );
+  const row = (e: Exercise) => {
+    const lacks = gymLacks(state, e);
+    return (
+      <li key={e.id}>
+        <button
+          className={`list-row ${picked.includes(e.id) ? 'picked' : ''} ${lacks ? 'gym-lacks' : ''}`}
+          onClick={() => toggle(e.id)}
+        >
+          <span>
+            <strong>{e.name}</strong>
+            <small>
+              {e.muscle} · {e.equipment}
+              {lacks && <em className="gym-lacks-tag"> · Ikke i {gymName}</em>}
+            </small>
+          </span>
+          <span className="check">{picked.includes(e.id) ? '✓' : ''}</span>
+        </button>
+      </li>
+    );
+  };
 
   return (
     <Modal

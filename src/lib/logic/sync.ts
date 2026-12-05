@@ -59,6 +59,8 @@ const SETTINGS = [
   'restSeconds',
   'barWeight',
   'plates',
+  'gyms',
+  'activeGymId',
   'barWeightLb',
   'platesLb',
   'weeklyGoal',
@@ -75,6 +77,7 @@ const SETTINGS = [
   'favorites',
   'droppedExercises',
   'program',
+  'templateFolders',
   'programSkip',
   'bodyWeight',
   'targetWeight',
@@ -161,6 +164,10 @@ export function mergeStates(local: AppState, remote: AppState): AppState {
     ...settings,
     favorites,
     droppedExercises: ((settings as Partial<AppState>).droppedExercises ?? local.droppedExercises ?? []).filter((id) => !(id in deleted)),
+    // Huskede importnavne (#473) samles fra begge enheder; den lokale vinder ved samme navn
+    importMatches: Object.fromEntries(
+      Object.entries({ ...(remote.importMatches ?? {}), ...(local.importMatches ?? {}) }).filter(([, id]) => !(id in deleted)),
+    ),
     deleted,
     exercises: mergeById(local.exercises, remote.exercises ?? [], deleted),
     templates: mergeById(local.templates, remote.templates ?? [], deleted),
@@ -187,9 +194,24 @@ export function trackedReducer(state: AppState, action: Action & { at?: number }
 }
 
 /** Det, der sendes til serveren (pausetimeren og en kladde under redigering hører kun til denne enhed). */
-export function syncPayload(state: AppState): Omit<AppState, 'rest' | 'editing' | 'lastFinishedId' | 'interval'> {
-  const { rest: _rest, editing: _editing, lastFinishedId: _last, interval: _interval, ...rest } = state;
+export function syncPayload(state: AppState): Omit<AppState, 'rest' | 'editing' | 'lastFinishedId' | 'interval' | 'installPrompt' | 'collapsedFolders'> {
+  const { rest: _rest, editing: _editing, lastFinishedId: _last, interval: _interval, installPrompt: _install, collapsedFolders: _collapsed, ...rest } =
+    state;
   return rest;
+}
+
+/** Felter, der kun hører til denne enhed og aldrig sendes online (#511) */
+const DEVICE_ONLY: (keyof AppState)[] = ['installPrompt', 'collapsedFolders'];
+
+/** Er kun enhedsfelter (fx "Installér Løft"-kortet) ændret? Så skal intet sendes online (#511). */
+export function onlyDeviceChange(prev: AppState, next: AppState): boolean {
+  if (prev === next) return true;
+  const keys = new Set([...Object.keys(prev), ...Object.keys(next)] as (keyof AppState)[]);
+  for (const k of keys) {
+    if (DEVICE_ONLY.includes(k)) continue;
+    if (prev[k] !== next[k]) return false;
+  }
+  return true;
 }
 
 /** Har enheden data, der er værd at beholde? (træninger, egne øvelser eller en igangværende træning) */

@@ -1,3 +1,4 @@
+import { InstallSection } from '../components/InstallSection';
 import { useRef, useState } from 'react';
 import { AccountSection } from '../components/AccountSection';
 import { playRestAlert } from '../lib/alerts';
@@ -16,6 +17,8 @@ import { SetTargetsSection } from '../components/SetTargets';
 import { TrainingDaysSection } from '../components/TrainingDays';
 import { BreaksSection } from '../components/BreaksSection';
 import { TypoCheckSheet } from '../components/TypoCheckSheet';
+import { ImportSheet } from '../components/ImportSheet';
+import { GymsSection } from '../components/GymsSection';
 import { ConfirmButton, Empty } from '../components/ui';
 import {
   BAR_OPTIONS_KG,
@@ -31,6 +34,7 @@ import {
   num,
   initialState,
   checkBackup,
+  parseImportCsv,
   restoreConfirmText,
   restoreNeedsConfirm,
   restoredState,
@@ -44,8 +48,10 @@ import {
   workoutVolume,
 } from '../lib/logic';
 import type { AppState } from '../lib/types';
+import type { ImportParseResult } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import { download, downloadBackup } from '../lib/download';
+import { clearPhotos } from '../lib/photos';
 
 export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = {}) {
   const unit = useUnit();
@@ -54,6 +60,8 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
   const [msg, setMsg] = useState('');
   const [pendingRestore, setPendingRestore] = useState<AppState | null>(null);
   const [typoCheck, setTypoCheck] = useState(false);
+  const importRef = useRef<HTMLInputElement>(null);
+  const [imported, setImported] = useState<ImportParseResult | null>(null);
   const restore = (next: AppState) => {
     setPendingRestore(null);
     dispatch({ type: 'IMPORT_STATE', state: restoredState(next, Date.now()) });
@@ -237,7 +245,11 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
 
       <BodyWeightSetting />
 
-      <BarSetting />
+      {unit === 'lb' && <BarSetting />}
+
+      <GymsSection showLoad={unit === 'kg'} />
+
+      <InstallSection />
 
       <AccountSection />
 
@@ -260,6 +272,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
         >
           Tag backup (JSON)
         </button>
+        <p className="muted backup-photo-note">📷 Fremskridtsfotos er ikke med i backup – brug Eksportér fotos</p>
         {state.bodyLog.length > 0 && (
           <button className="btn-secondary" onClick={() => download(`kropsmaal-${stamp}.csv`, bodyToCsv(state), 'text/csv')}>
             Eksportér kropsmål (CSV)
@@ -307,7 +320,47 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
             </div>
           </section>
         )}
-        <ConfirmButton onConfirm={() => dispatch({ type: 'IMPORT_STATE', state: initialState() })}>
+        <button className="btn-secondary" onClick={() => importRef.current?.click()}>
+          Importér fra anden app
+        </button>
+        <p className="muted import-hint">Har du en træningslog fra en anden app? Vælg dens CSV-eksport med én række pr. sæt.</p>
+        <input
+          ref={importRef}
+          type="file"
+          accept=".csv,text/csv,text/plain"
+          aria-label="CSV-fil fra anden app"
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const text = await f.text();
+            e.target.value = '';
+            const parsed = parseImportCsv(text);
+            if (parsed.error) {
+              setImported(null);
+              setMsg(parsed.error);
+              return;
+            }
+            setMsg('');
+            setImported(parsed);
+          }}
+        />
+        {imported && (
+          <ImportSheet
+            parsed={imported}
+            onClose={() => setImported(null)}
+            onImported={(n) => {
+              setImported(null);
+              setMsg(n === 1 ? '1 træning importeret' : `${n} træninger importeret`);
+            }}
+          />
+        )}
+        <ConfirmButton
+          onConfirm={() => {
+            dispatch({ type: 'IMPORT_STATE', state: initialState() });
+            clearPhotos().catch(() => {});
+          }}
+        >
           Slet alle data
         </ConfirmButton>
       </div>

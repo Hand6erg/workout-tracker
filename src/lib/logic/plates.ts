@@ -6,6 +6,7 @@ import { KG_PER_LB, displayNumber, formatKg, fromDisplay, previousSets } from '.
 import { isBodyweight } from './milestones';
 import { bestE1RM } from './goals';
 import { roundToStep, weightStep } from './weightStep';
+import { currentGym } from './gyms';
 
 /** Bruger øvelsen stangen og skivelommeregneren? Andre øvelser runder til øvelsens vægtspring (#438). Ukendt øvelse = stang (som før). */
 export function usesPlates(state: Pick<AppState, 'exercises'>, exerciseId: string | undefined): boolean {
@@ -77,12 +78,14 @@ export function percentTable(
 
 /* ---------- Plader og opvarmning ---------- */
 
-type PlateState = Pick<AppState, 'barWeight' | 'plates'> & Partial<Pick<AppState, 'barWeightLb' | 'platesLb'>>;
+type PlateState = Pick<AppState, 'barWeight' | 'plates'> & Partial<Pick<AppState, 'barWeightLb' | 'platesLb' | 'gyms' | 'activeGymId'>>;
 
 /** Stang og skiver i den valgte enhed (#347): kg-indstillingerne eller de separate lb-indstillinger */
 export function plateSetup(state: PlateState, unit: WeightUnit): { bar: number; plates: number[] } {
   if (unit === 'lb') return { bar: state.barWeightLb ?? DEFAULT_BAR_LB, plates: state.platesLb?.length ? state.platesLb : DEFAULT_PLATES_LB };
-  return { bar: state.barWeight, plates: state.plates };
+  // Det valgte træningssteds stang og skiver (#502)
+  const gym = currentGym(state);
+  return { bar: gym.barWeight, plates: gym.plates };
 }
 
 /** En kg-vægt i lb med 0,01 lb's nøjagtighed (så 102,0582 kg → 225 lb til skiveberegning) */
@@ -113,7 +116,7 @@ export function warmupSetsFor(
   if (unit === 'kg' && exerciseId && state.exercises && !usesPlates({ exercises: state.exercises }, exerciseId)) {
     return warmupSetsByStep(workingKg, weightStep({ exercises: state.exercises }, exerciseId));
   }
-  if (unit === 'kg') return warmupSets(workingKg, state.barWeight);
+  if (unit === 'kg') return warmupSets(workingKg, plateSetup(state, 'kg').bar);
   const { bar } = plateSetup(state, 'lb');
   return warmupSets(kgToLbExact(workingKg), bar, 5).map((w) => ({ ...w, weight: fromDisplay(w.weight, 'lb') }));
 }

@@ -3,6 +3,7 @@
 import type { AppState, ExerciseKind, Muscle, SetEntry, Workout } from '../types';
 import { estimate1RM, exerciseKind, isMainSet, isTimedSet, num } from './core';
 import { LOADED_SETS, isBodyweight, loadedState, setLoad } from './milestones';
+import { sameVariation } from './format';
 
 /* ---------- Rekorder ---------- */
 
@@ -88,16 +89,17 @@ export function brokenKinds(prev: PersonalRecords, c: ScoredSet, kind: ExerciseK
   return broken;
 }
 
-function historySets(history: Workout[], exerciseId: string, kind: ExerciseKind): ScoredSet[] {
+/** Sæt fra historikken for en øvelse. Med en variant (#481) kun sæt i samme variant ('' = standardudgaven). */
+function historySets(history: Workout[], exerciseId: string, kind: ExerciseKind, variation?: string): ScoredSet[] {
   return history.flatMap((w) =>
-    w.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => validSets(e.sets, w.startedAt, kind)),
+    w.exercises.filter((e) => e.exerciseId === exerciseId && (variation === undefined || sameVariation(e, variation))).flatMap((e) => validSets(e.sets, w.startedAt, kind)),
   );
 }
 
-/** Rekorder for en øvelse ud fra afsluttede træninger */
-export function personalRecords(state: AppState, exerciseId: string): PersonalRecords {
+/** Rekorder for en øvelse ud fra afsluttede træninger – for standardudgaven, en variant (#481) eller alle varianter (null, #482) */
+export function personalRecords(state: AppState, exerciseId: string, variation: string | null = ''): PersonalRecords {
   state = loadedState(state);
-  return recordsFrom(historySets(state.history, exerciseId, exerciseKind(state, exerciseId)));
+  return recordsFrom(historySets(state.history, exerciseId, exerciseKind(state, exerciseId), variation ?? undefined));
 }
 
 /**
@@ -111,9 +113,11 @@ export function recordsBrokenBy(state: AppState, exerciseId: string, set: SetEnt
   const kind = exerciseKind(state, exerciseId);
   const [candidate] = validSets([set], 0, kind);
   if (!candidate) return [];
-  const earlier: ScoredSet[] = historySets(state.history, exerciseId, kind);
+  // Rekorder gælder pr. variant (#481): sættets egen variant i træningen ('' = standardudgaven)
+  const variation = state.active?.exercises.find((we) => we.exerciseId === exerciseId && we.sets.some((s) => s.id === set.id))?.variation ?? '';
+  const earlier: ScoredSet[] = historySets(state.history, exerciseId, kind, variation);
   outer: for (const we of state.active?.exercises ?? []) {
-    if (we.exerciseId !== exerciseId) continue;
+    if (we.exerciseId !== exerciseId || !sameVariation(we, variation)) continue;
     for (const s of we.sets) {
       if (s.id === set.id) break outer;
       earlier.push(...validSets([s], 0, kind));

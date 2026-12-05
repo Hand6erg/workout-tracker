@@ -34,7 +34,7 @@ test('en afkortet backupfil afvises, og en gyldig skal bekræftes, før den erst
   await page.getByRole('button', { name: 'Tag backup (JSON)' }).click();
   const fs = await import('node:fs/promises');
   const full = await fs.readFile((await (await dl).path())!, 'utf8');
-  const file = page.locator('input[type="file"]');
+  const file = page.locator('input[type="file"][accept="application/json"]');
 
   // Afkortet fil: afvises, intet ændres
   const truncated = full.slice(0, Math.floor(full.length / 2));

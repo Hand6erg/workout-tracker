@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatDuration, IS_STAGING, resolveTheme, workoutDuration } from './lib/logic';
+import { formatDuration, IS_STAGING, parseStartAction, resolveTheme, workoutDuration } from './lib/logic';
 import type { Theme } from './lib/types';
 import { useIntervalCues, useRestAlerts } from './lib/alerts';
 import { useWakeLock } from './lib/wakeLock';
@@ -34,6 +34,10 @@ export default function App() {
   useWakeLock();
   useTheme(state.theme);
   useLargeText(state.largeText);
+  useStartAction(() => {
+    setTab('start');
+    setWorkoutOpen(true);
+  });
 
   return (
     <div className="app">
@@ -99,6 +103,25 @@ function MiniBar({ onOpen }: { onOpen: () => void }) {
       <span>{formatDuration(workoutDuration(state.active, now))}</span>
     </button>
   );
+}
+
+/**
+ * Genveje fra app-ikonet (#533): kører `?action=…` én gang, fjerner den fra adressen (så en genindlæsning
+ * ikke starter en ny træning) og viser træningen. En kørende træning bliver aldrig erstattet.
+ */
+function useStartAction(onStart: () => void) {
+  const { dispatch } = useStore();
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('action')) return;
+    const action = parseStartAction(url.search);
+    if (action === 'start-empty' || action === 'start-next') {
+      dispatch({ type: 'RUN_START_ACTION', action, now: Date.now() });
+      onStart();
+    }
+    url.searchParams.delete('action');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }, []);
 }
 
 /** Sætter `data-theme` på <html>; "Følg telefonen" følger telefonens lys/mørk-indstilling live (#293). */

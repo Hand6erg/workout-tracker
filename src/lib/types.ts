@@ -81,6 +81,8 @@ export interface WorkoutExercise {
   repMax?: number;
   /** "1 topsæt + back-off" fra skabelonen (#467): udfyld resten, når topsættet krydses af */
   backOff?: boolean;
+  /** Variant af øvelsen i denne træning (#479), fx "Pause" eller "Smalt greb". Mangler = standardudgaven. */
+  variation?: string;
 }
 
 export interface Workout {
@@ -97,6 +99,8 @@ export interface Workout {
   note?: string;
   /** Skabelonen træningen blev startet fra (til programmet, #106) */
   templateId?: string;
+  /** Træningsstedet træningen blev lavet på (#502). Mangler i gamle data. */
+  gymId?: string;
   /** Den afsluttede træning, denne gentager (#149). "Forrige" hentes derfra. Mangler = seneste gang. */
   repeatOf?: string;
   /** Hvornår træningen sidst blev rettet efter den var afsluttet (til fletning mellem enheder, #91) */
@@ -109,6 +113,8 @@ export interface Workout {
   feeling?: number;
   /** Energi før træningen (#381). Mangler = ikke angivet. */
   energy?: Energy;
+  /** "Fortsæt træningen" (#526): when the "forgot to finish?" question was last dismissed (ms). Only on the running workout. */
+  keptGoingAt?: number;
 }
 
 /** Energi før en træning (#381) */
@@ -124,6 +130,8 @@ export interface TemplateExercise {
   repMax?: number;
   /** "1 topsæt + back-off" (#467): resten af sættene udfyldes automatisk fra topsættet */
   backOff?: boolean;
+  /** Variant (#480), fx "Pause". Mangler = standardudgaven. */
+  variation?: string;
 }
 
 /** Største tilladte rep-tal i et rep-interval (#257) */
@@ -135,6 +143,12 @@ export interface Template {
   exercises: TemplateExercise[];
   /** Hvornår skabelonen sidst blev ændret (til fletning mellem enheder) */
   updatedAt?: number;
+  /** Mappen, skabelonen ligger i (#517). Ingen = uden mappe. */
+  folder?: string;
+  /** Lagt i "Arkiv" (#517) – mappen huskes, så den kommer tilbage samme sted */
+  archived?: true;
+  /** Plads i sin gruppe på startskærmen (#517). Ingen = rækkefølgen i listen. */
+  position?: number;
 }
 
 export interface RestTimer {
@@ -219,6 +233,18 @@ export interface StallDismissal {
   sessions: number;
 }
 
+/** Et træningssted (#502), fx "Hjemme" med 15 kg stang og få skiver */
+export interface Gym {
+  id: string;
+  name: string;
+  /** Stangvægt i kg */
+  barWeight: number;
+  /** Skivestørrelser (kg), tungeste først */
+  plates: number[];
+  /** Udstyr, stedet ikke har */
+  missingEquipment: Equipment[];
+}
+
 export interface AppState {
   version: 1;
   exercises: Exercise[];
@@ -239,6 +265,14 @@ export interface AppState {
   barWeight: number;
   /** Skivestørrelser man har adgang til (kg) */
   plates: number[];
+  /** Træningssteder med egen stang, skiver og manglende udstyr (#502). Mangler i gamle data. */
+  gyms?: Gym[];
+  /** Skabelonmapper i den gemte rækkefølge (#517). "Arkiv" er ikke med – den ligger altid sidst. */
+  templateFolders?: string[];
+  /** Sammenfoldede mapper på startskærmen (#518) – kun på denne enhed. Mangler = kun "Arkiv" er foldet sammen. */
+  collapsedFolders?: string[];
+  /** Det valgte træningssted (#502). `barWeight`/`plates` ovenfor er altid dets stang og skiver. */
+  activeGymId?: string;
   /** Stangvægt i lb, når enheden er lb (#347). Kg-indstillingen ovenfor røres ikke. */
   barWeightLb: number;
   /** Skivestørrelser i lb, når enheden er lb (#347) */
@@ -303,10 +337,24 @@ export interface AppState {
   backupSnoozeUntil: number | null;
   /** "Nej tak" til kortet "Kom i gang med et færdigt program" (#425). Kun på denne enhed. */
   starterCardDismissed: boolean;
+  /** "Installér Løft"-kortet (#510): "Ikke nu" og de dage, appen er åbnet. Kun på denne enhed. Mangler i gamle data. */
+  installPrompt: InstallPrompt;
+  /** Import fra anden app (#473): navn i den importerede fil → Løfts øvelses-id. Huskes til næste import. Tom i gamle data. */
+  importMatches: Record<string, string>;
   /** Hvornår indstillingerne sidst blev ændret (0 = aldrig). Den nyeste ændring vinder ved fletning. */
   settingsAt: number;
   /** Slettede træninger, skabeloner, øvelser og kropsmål: id → tidspunkt. Så de forbliver slettede på alle enheder. */
   deleted: Record<string, number>;
+}
+
+/** "Installér Løft"-kortet (#510) */
+export interface InstallPrompt {
+  /** Seneste "Ikke nu" (null = aldrig) */
+  dismissedAt: number | null;
+  /** Antal gange "Ikke nu" er trykket (efter 2 vises kortet aldrig igen) */
+  asks: number;
+  /** Op til 2 forskellige dage (midnat), appen er åbnet */
+  openDays: number[];
 }
 
 /** Slags pause i træningen (#430) */
