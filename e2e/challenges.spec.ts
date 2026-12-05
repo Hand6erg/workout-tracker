@@ -45,3 +45,38 @@ test('"Udfordringer" i Profil: start en indbygget og lav din egen, og stop den (
   await expect(own).toBeHidden();
   await expect(preset).toBeVisible();
 });
+
+test('udfordringskort på startskærmen: fremskridt efter en træning og åbner Udfordringer (#542)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  // Ingen kort for en ny bruger
+  await expect(page.getByRole('region', { name: 'Udfordring' })).toHaveCount(0);
+
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  await page.getByRole('region', { name: 'Udfordringer' }).getByRole('button', { name: 'Start 12 træninger på 30 dage' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+
+  const card = page.getByRole('region', { name: 'Udfordring' }).getByRole('group', { name: 'Udfordring: 12 træninger på 30 dage' });
+  await expect(card).toContainText('0 / 12');
+  await expect(card).toContainText('30 dage tilbage');
+
+  await page.getByRole('button', { name: 'Start Push' }).click();
+  const bench = page.getByRole('article', { name: 'Bænkpres', exact: true });
+  await bench.getByLabel('Vægt sæt 1').fill('60');
+  await bench.getByLabel('Reps sæt 1').fill('5');
+  await bench.getByRole('button', { name: 'Udført sæt 1' }).click();
+  await page.getByRole('button', { name: 'Afslut' }).click();
+  await page.getByRole('button', { name: 'Bekræft' }).click();
+  await page.getByRole('region', { name: 'Opsummering' }).getByRole('button', { name: 'Luk' }).click();
+
+  await expect(card).toContainText('1 / 12');
+  await expect(card).toContainText('30 dage tilbage');
+  await expect(card.getByRole('progressbar', { name: '1 af 12 træninger' })).toBeVisible();
+
+  await card.getByText('🏁 12 træninger på 30 dage').click();
+  await expect(page.getByRole('navigation').getByRole('button', { name: /Profil/ })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('region', { name: 'Udfordringer' })).toBeInViewport();
+
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+  await card.getByRole('button', { name: 'Se udfordringer ›' }).click();
+  await expect(page.getByRole('region', { name: 'Udfordringer' })).toBeInViewport();
+});

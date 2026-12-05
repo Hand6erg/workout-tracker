@@ -619,6 +619,9 @@ p.feeling-line { margin: 4px 0 8px; }
 
 /* Udfordringer (#541) */
 .challenge-presets { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.challenge-cards { display: grid; gap: 8px; margin-top: 14px; }
+.challenge-card { display: grid; gap: 6px; cursor: pointer; border: 1px solid var(--line); }
+.challenge-card .challenge-open { justify-self: end; padding: 4px 8px; font-size: 0.85rem; }
 .challenge-preset { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin: 0; }
 
 /* Restitution (#287) */

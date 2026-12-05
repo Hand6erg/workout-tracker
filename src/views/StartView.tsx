@@ -9,6 +9,7 @@ import { SetTargetRings } from '../components/SetTargets';
 import { StallCard } from '../components/StallCard';
 import { StarterCard } from '../components/StarterCard';
 import { WeekPlanCard } from '../components/TrainingDays';
+import { ChallengeCard } from '../components/ChallengeCard';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
 import {
   ARCHIVE_FOLDER,
@@ -31,7 +32,7 @@ import { WorkoutDetail } from './HistoryView';
 import type { Template } from '../lib/types';
 import { useStore } from '../lib/store';
 
-export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
+export function StartView({ onOpenWorkout, onOpenChallenges }: { onOpenWorkout: () => void; onOpenChallenges?: () => void }) {
   const { state, dispatch, exerciseById } = useStore();
 
   const start = (templateId?: string) => {
@@ -156,6 +157,7 @@ export function StartView({ onOpenWorkout }: { onOpenWorkout: () => void }) {
       {!state.active && <IntervalButton />}
 
       <WeekPlanCard />
+      {onOpenChallenges && <ChallengeCard onOpen={onOpenChallenges} />}
       <SetTargetRings />
       {!state.active && <StallCard />}
       {!state.active && <BackupCard />}
