@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { challengesCompletedBy, formatDuration, formatWeight, milestonesUnlockedBy, RECORD_NAMES, repMaxLine, restSummary, workoutRepMaxes, shareCardLines, templateOrderFromWorkout, volumeChangeText, workoutSummary } from '../lib/logic';
+import { challengesCompletedBy, formatDuration, formatTimeUnderTension, formatWeight, milestonesUnlockedBy, RECORD_NAMES, repMaxLine, restSummary, workoutRepMaxes, shareCardLines, templateOrderFromWorkout, volumeChangeText, workoutSummary, workoutTimeUnderTension } from '../lib/logic';
 import { shareSummaryImage } from '../lib/shareImage';
 import { useStore, useUnit } from '../lib/store';
 import { formatRest } from '../components/RestPicker';
@@ -24,6 +24,8 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
   const w = state.history.find((h) => h.id === s.workoutId);
   const rest = w ? restSummary(w, state) : null;
   const repMaxes = workoutRepMaxes(state, s.workoutId);
+  // Tid under spænding (#563) for øvelser med tempo
+  const tut = w ? workoutTimeUnderTension(w) : [];
   // Ny rækkefølge i forhold til skabelonen (#377)
   const newOrder = w ? templateOrderFromWorkout(state, w) : null;
   const orderTemplate = w?.templateId ? state.templates.find((t) => t.id === w.templateId) : undefined;
@@ -94,6 +96,28 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
             Længst pause: {exerciseById(rest.longest.exerciseId)?.name ?? 'Ukendt øvelse'} ({formatRest(rest.longest.seconds)})
           </small>
         </p>
+      )}
+
+      {tut.length > 0 && (
+        <section className="card summary-tut" aria-label="Tid under spænding">
+          <p>
+            🐢 Tid under spænding: <strong>{formatTimeUnderTension(tut.reduce((a, t) => a + t.seconds, 0))}</strong>
+          </p>
+          {tut.length > 1 && (
+            <ul className="muted">
+              {tut.map((t) => (
+                <li key={t.weId}>
+                  {exerciseById(t.exerciseId)?.name ?? 'Ukendt øvelse'} @ {t.tempo}: {formatTimeUnderTension(t.seconds)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {tut.length === 1 && (
+            <small className="muted">
+              {exerciseById(tut[0].exerciseId)?.name ?? 'Ukendt øvelse'} @ {tut[0].tempo}
+            </small>
+          )}
+        </section>
       )}
 
       {!!w?.finishers?.length && (

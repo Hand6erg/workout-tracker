@@ -116,3 +116,47 @@ test('tempo-kortet og metronomen holder sig inden for skærmen med stor tekst (#
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('tempo i skabelonen Push følger med i træningen, Historik og opsummeringen (#563)', async ({ page }) => {
+  const card = page.getByRole('article', { name: 'Skabelon Push' });
+  await card.getByRole('button', { name: 'Rediger reps i Push' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Reps: Push' });
+  await sheet.getByLabel('Tempo Bænkpres').fill('langsomt');
+  await sheet.getByRole('button', { name: 'Gem' }).click();
+  await expect(sheet.getByRole('alert')).toContainText('ugyldigt tempo');
+  await sheet.getByLabel('Tempo Bænkpres').fill('3-1-1-0');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'test-results/tempo-template.png' });
+  await sheet.getByRole('button', { name: 'Gem' }).click();
+  await expect(sheet).toBeHidden();
+
+  await card.getByRole('button', { name: 'Start Push' }).click();
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  const bench = workout.getByRole('article', { name: 'Bænkpres', exact: true });
+  await expect(bench.getByRole('button', { name: 'Tempo for Bænkpres: 3-1-1-0' })).toHaveText('Tempo 3-1-1-0');
+
+  for (const n of [1, 2]) {
+    await bench.getByLabel(`Vægt sæt ${n}`).fill('60');
+    await bench.getByLabel(`Reps sæt ${n}`).fill('8');
+    await bench.getByRole('button', { name: `Udført sæt ${n}` }).click();
+  }
+  await workout.getByRole('button', { name: 'Afslut' }).click();
+  await workout.getByRole('button', { name: 'Bekræft' }).click();
+
+  // 2 sæt × 8 reps × 5 sek. = 80 sek.
+  const summary = page.getByRole('region', { name: 'Opsummering' });
+  await expect(summary.getByRole('region', { name: 'Tid under spænding' })).toContainText('Tid under spænding: 1:20');
+  await page.waitForTimeout(400);
+  await summary.getByRole('region', { name: 'Tid under spænding' }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/tempo-summary.png' });
+  await page.getByRole('button', { name: 'Luk', exact: true }).click();
+
+  await page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();
+  const hcard = page.getByRole('button', { name: 'Træning Push' });
+  await expect(hcard).toContainText('Bænkpres @ 3-1-1-0');
+  await hcard.click();
+  const detail = page.getByRole('dialog');
+  await expect(detail.getByRole('heading', { name: 'Bænkpres @ 3-1-1-0' })).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'test-results/tempo-history.png' });
+});

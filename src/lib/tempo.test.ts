@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatTempo, initialState, loadState, parseTempo, reducer, tempoFillSetId, tempoPhaseAt, tempoRepsDone, timeUnderTension, toCsv, workoutAsText, TEMPO_PHASE_LABEL } from './logic';
+import { formatTempo, initialState, loadState, parseTempo, reducer, tempoFillSetId, tempoPhaseAt, tempoRepsDone, timeUnderTension, toCsv, workoutAsText, TEMPO_PHASE_LABEL, workoutTimeUnderTension, formatTimeUnderTension, exerciseHistory } from './logic';
 import type { AppState, Workout } from './types';
 
 const T0 = new Date('2026-12-01T10:00:00').getTime();
@@ -173,5 +173,35 @@ describe('metronome reps and filling them in (#562)', () => {
     h = reducer(h, { type: 'FILL_TEMPO_REPS', weId: 'w1-e', reps: 7, edit: true });
     expect(h.editing!.exercises[0].sets[0].reps).toBe('5');
     expect(h.editing!.exercises[0].sets[1].reps).toBe('7');
+  });
+});
+
+describe('time under tension and tempo in History (#563)', () => {
+  it('sums tempo × reps over done working sets per exercise', () => {
+    const w: Workout = {
+      ...done('w1', '3-1-1-0'),
+      exercises: [
+        {
+          id: 'e1',
+          exerciseId: 'bench',
+          tempo: '3-1-1-0',
+          sets: [
+            { id: 'a', weight: '60', reps: '10', rpe: '', done: true, warmup: true },
+            { id: 'b', weight: '80', reps: '8', rpe: '', done: true },
+            { id: 'c', weight: '80', reps: '8', rpe: '', done: true },
+            { id: 'd', weight: '80', reps: '8', rpe: '', done: false },
+          ],
+        },
+        { id: 'e2', exerciseId: 'squat', sets: [{ id: 'x', weight: '100', reps: '5', rpe: '', done: true }] },
+      ],
+    };
+    expect(workoutTimeUnderTension(w)).toEqual([{ weId: 'e1', exerciseId: 'bench', tempo: '3-1-1-0', seconds: 80 }]);
+    expect(formatTimeUnderTension(160)).toBe('2:40');
+    expect(formatTimeUnderTension(5)).toBe('0:05');
+  });
+
+  it('carries the tempo into the exercise history', () => {
+    const h = exerciseHistory([done('w1', '3-1-1-0'), done('w2')], 'bench');
+    expect(h.map((x) => x.tempo)).toEqual(['3-1-1-0', undefined]);
   });
 });

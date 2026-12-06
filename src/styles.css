@@ -981,3 +981,10 @@ button.year-cell { cursor: pointer; }
 .tempo-left { font-variant-numeric: tabular-nums; }
 .tempo-rep { margin: 8px 0 4px; font-size: 1.4rem; font-weight: 700; }
 .tempo-actions { display: grid; gap: 8px; margin-top: 12px; }
+
+/* Tempo i skabeloner, Historik og opsummering (#563) */
+.rep-range-tempo { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--muted); }
+.rep-range-row .rep-range-tempo input { width: 7.5em; flex: none; }
+.detail-ex h3 .tempo-note { color: var(--muted); font-weight: 500; font-size: 0.85em; }
+.summary-tut p { margin: 0; }
+.summary-tut ul { margin: 6px 0 0; padding-left: 18px; }
