@@ -5,7 +5,10 @@ import {
   challengeProgress,
   challengeProgressLabel,
   challengeTitle,
+  challengesCompletedBy,
+  checkBackup,
   cleanChallenges,
+  finishedChallenges,
   initialState,
   loadState,
   mergeStates,
@@ -176,6 +179,26 @@ describe('starting, stopping and completing challenges (#540)', () => {
     expect(s.challenges![0].completedAt).toBeUndefined();
     expect(challengeProgress(s, s.challenges![0], day(5)).status).toBe('expired');
   });
+
+  it('an expired, unfinished challenge is neither running nor finished (#543)', () => {
+    let s = reducer(initialState(), { type: 'START_CHALLENGE', challenge: { kind: 'workouts', target: 2, days: 3 }, now: day(1, 8) });
+    s = logWorkout(s, day(2));
+    expect(runningChallenges(s, day(2, 20))).toHaveLength(1);
+    expect(runningChallenges(s, day(5))).toEqual([]);
+    expect(finishedChallenges(s)).toEqual([]);
+  });
+
+  it('lists finished challenges newest first and links them to the workout that finished them (#543)', () => {
+    let s = reducer(initialState(), { type: 'START_CHALLENGE', challenge: { kind: 'workouts', target: 1, days: 10 }, now: day(1, 8) });
+    s = reducer(s, { type: 'START_CHALLENGE', challenge: { kind: 'workouts', target: 2, days: 10 }, now: day(1, 8) });
+    s = reducer(s, { type: 'START_CHALLENGE', challenge: { kind: 'workouts', target: 5, days: 10 }, now: day(1, 8) });
+    s = reducer(s, { type: 'CANCEL_CHALLENGE', id: s.challenges![2].id, now: day(1, 9) });
+    s = logWorkout(s, day(2));
+    expect(challengesCompletedBy(s, s.lastFinishedId!).map((c) => c.target)).toEqual([1]);
+    s = logWorkout(s, day(3));
+    expect(challengesCompletedBy(s, s.lastFinishedId!).map((c) => c.target)).toEqual([2]);
+    expect(finishedChallenges(s).map((c) => c.target)).toEqual([2, 1]);
+  });
 });
 
 describe('saved challenges (#540)', () => {
@@ -190,6 +213,12 @@ describe('saved challenges (#540)', () => {
     const good = challenge();
     expect(cleanChallenges([good, { id: 'x', kind: 'nope' }, null, 'x'])).toEqual([good]);
     expect(loadState(JSON.stringify(withHistory([], [good])))!.challenges).toEqual([good]);
+  });
+
+  it('keeps challenges through backup and restore (#543)', () => {
+    const state = withHistory([workout(day(2))], [challenge({ completedAt: day(2) })]);
+    const check = checkBackup(JSON.stringify(state));
+    expect(check.ok && check.state.challenges).toEqual(state.challenges);
   });
 
   it('merges challenges from two devices', () => {

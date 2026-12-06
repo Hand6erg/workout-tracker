@@ -239,3 +239,22 @@ export function cleanChallenges(v: unknown): Challenge[] {
       c.days >= 1,
   );
 }
+
+/** Klarede udfordringer, nyeste først (#543). Udløbne og stoppede tæller ikke som klaret. */
+export function finishedChallenges(state: Pick<AppState, 'challenges'>): Challenge[] {
+  return (state.challenges ?? [])
+    .filter((c) => !!c.completedAt && !c.cancelledAt)
+    .sort((a, b) => b.completedAt! - a.completedAt!);
+}
+
+/** Udfordringer som en bestemt afsluttet træning bragte i mål – til fejringen på opsummeringen (#543) */
+export function challengesCompletedBy(state: Pick<AppState, 'challenges' | 'history'>, workoutId: string): Challenge[] {
+  const w = state.history.find((h) => h.id === workoutId);
+  if (!w?.finishedAt) return [];
+  return finishedChallenges(state).filter((c) => c.completedAt === w.finishedAt);
+}
+
+/** "12. dec. 2026" – datoen en udfordring blev klaret */
+export function challengeDateText(at: number): string {
+  return new Date(at).toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: 'numeric' });
+}

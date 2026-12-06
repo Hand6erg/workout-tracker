@@ -80,3 +80,44 @@ test('udfordringskort på startskærmen: fremskridt efter en træning og åbner 
   await card.getByRole('button', { name: 'Se udfordringer ›' }).click();
   await expect(page.getByRole('region', { name: 'Udfordringer' })).toBeInViewport();
 });
+
+test('en klaret udfordring fejres på opsummeringen og vises under "Klarede udfordringer" (#543)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  const section = page.getByRole('region', { name: 'Udfordringer' });
+  await section.getByRole('button', { name: '+ Lav din egen' }).click();
+  const form = section.getByRole('group', { name: 'Ny udfordring' });
+  await form.getByLabel(/Mål/).fill('1');
+  await form.getByLabel('Antal dage').fill('7');
+  await form.getByRole('button', { name: 'Start udfordring' }).click();
+  await expect(section.getByRole('list', { name: 'Klarede udfordringer' })).toHaveCount(0);
+
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+  await page.getByRole('button', { name: 'Start Push' }).click();
+  const bench = page.getByRole('article', { name: 'Bænkpres', exact: true });
+  await bench.getByLabel('Vægt sæt 1').fill('60');
+  await bench.getByLabel('Reps sæt 1').fill('5');
+  await bench.getByRole('button', { name: 'Udført sæt 1' }).click();
+  await page.getByRole('button', { name: 'Afslut' }).click();
+  await page.getByRole('button', { name: 'Bekræft' }).click();
+
+  const summary = page.getByRole('region', { name: 'Opsummering' });
+  await expect(summary.getByRole('region', { name: 'Udfordring klaret' })).toContainText('🏁 Udfordring klaret: 1 træning på 7 dage');
+  await page.screenshot({ path: 'test-results/challenge-summary.png' });
+  await summary.getByRole('button', { name: 'Luk' }).click();
+
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  await expect(section.getByRole('list', { name: 'Kørende udfordringer' })).toHaveCount(0);
+  const done = section.getByRole('list', { name: 'Klarede udfordringer' });
+  const today = await page.evaluate(() => new Date().toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: 'numeric' }));
+  await expect(done.getByRole('listitem')).toHaveCount(1);
+  await expect(done.getByRole('listitem')).toContainText('1 træning på 7 dage');
+  await expect(done.getByRole('listitem')).toContainText(today);
+  await done.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/challenge-done.png' });
+
+  // Overlever genindlæsning
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+  await expect(done.getByRole('listitem')).toHaveCount(1);
+});
