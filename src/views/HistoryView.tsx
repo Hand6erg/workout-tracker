@@ -35,6 +35,7 @@ import {
   feelingLine,
   ENERGY_NAMES,
   exerciseLabel,
+  tempoSuffix,
   gymTag,
   templateChanges,
 } from '../lib/logic';
@@ -161,7 +162,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
                 {w.exercises.map((e) => {
                   const b = bestSet(e.sets);
                   const hit = hits?.has(e.id);
-                  const name = exerciseLabel(exerciseById(e.exerciseId)?.name ?? '?', e.variation);
+                  const name = exerciseLabel(exerciseById(e.exerciseId)?.name ?? '?', e.variation) + tempoSuffix(e.tempo);
                   return (
                     <tr key={e.id} className={hit ? 'search-hit' : undefined}>
                       <td>
@@ -295,7 +296,10 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
       )}
       {w.exercises.map((e) => (
         <section key={e.id} className="detail-ex">
-          <h3>{exerciseLabel(exerciseById(e.exerciseId)?.name ?? '?', e.variation)}</h3>
+          <h3>
+            {exerciseLabel(exerciseById(e.exerciseId)?.name ?? '?', e.variation)}
+            {e.tempo && <span className="tempo-note">{tempoSuffix(e.tempo)}</span>}
+          </h3>
           {e.note && <p className="ex-note">📝 {e.note}</p>}
           <ol>
             {e.sets.map((s) => (

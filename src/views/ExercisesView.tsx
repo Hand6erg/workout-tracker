@@ -12,6 +12,7 @@ import {
   exerciseHistory,
   historyForVariation,
   variationsUsed,
+  tempoSuffix,
   formatRpe,
   exerciseKind,
   formatClock,
@@ -376,6 +377,7 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
                   <strong>
                     {shortDate.format(h.date)}
                     {h.variation && <span className="muted"> · {h.variation}</span>}
+                    {h.tempo && <span className="muted">{tempoSuffix(h.tempo)}</span>}
                   </strong>
                   <small>
                     {h.sets

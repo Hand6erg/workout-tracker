@@ -8,6 +8,7 @@ import { DAY_MS } from './calendar';
 import { loadedState, setLoad } from './milestones';
 import { dayStart } from './muscles';
 import { variationOf } from './variations';
+import { tempoOf } from './tempo';
 
 export interface ExerciseHistoryEntry {
   workoutId: string;
@@ -17,6 +18,8 @@ export interface ExerciseHistoryEntry {
   volume: number;
   /** Varianten (#482), fx "Pause" – mangler for standardudgaven */
   variation?: string;
+  /** Løftetempo (#563), fx "3-1-1-0" – mangler uden tempo */
+  tempo?: string;
 }
 
 /**
@@ -43,6 +46,7 @@ export function exerciseHistory(
         best1RM: Math.max(0, ...sets.filter(isMainSet).map((s) => estimate1RM(load(s), num(s.reps)))),
         volume: sets.reduce((a, s) => a + (isTimedSet(s) ? 0 : load(s) * totalReps(s)), 0),
         ...variationOf(ex),
+        ...tempoOf(ex),
       });
     }
   }

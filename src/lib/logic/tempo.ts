@@ -1,3 +1,6 @@
+import type { Workout } from '../types';
+import { isTimedSet, isWorkSet, totalReps } from './core';
+
 // Tempo training 1/3 (#561): a lifting tempo like "3-1-1-0" on an exercise and the metronome timing for it.
 // The four numbers are seconds: lowering – pause at the bottom – lifting – pause at the top. "X" = explosive (0 s).
 
@@ -135,4 +138,24 @@ export function tempoRepsDone(tempo: string, elapsedMs: number): number {
 /** Sættet, som metronomens reps udfyldes i: første ikke-afkrydsede arbejdssæt, ellers første ikke-afkrydsede sæt. */
 export function tempoFillSetId(sets: { id: string; done: boolean; warmup?: boolean }[]): string | null {
   return (sets.find((s) => !s.done && !s.warmup) ?? sets.find((s) => !s.done))?.id ?? null;
+}
+
+// Tempo training 3/3 (#563): time under tension for a finished workout.
+
+/** Tid under spænding (sek.) for hver øvelse med tempo i træningen – kun udførte arbejdssæt med reps tæller. */
+export function workoutTimeUnderTension(w: Pick<Workout, 'exercises'>): { weId: string; exerciseId: string; tempo: string; seconds: number }[] {
+  const out: { weId: string; exerciseId: string; tempo: string; seconds: number }[] = [];
+  for (const e of w.exercises) {
+    const tempo = parseTempo(e.tempo);
+    if (!tempo) continue;
+    const seconds = e.sets.filter((s) => isWorkSet(s) && !isTimedSet(s)).reduce((a, s) => a + timeUnderTension(tempo, totalReps(s)), 0);
+    if (seconds > 0) out.push({ weId: e.id, exerciseId: e.exerciseId, tempo, seconds });
+  }
+  return out;
+}
+
+/** "2:40" – samlet tid under spænding som minutter:sekunder */
+export function formatTimeUnderTension(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
