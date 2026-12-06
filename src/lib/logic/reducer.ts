@@ -36,6 +36,7 @@ import { addTemplateFolder, archiveTemplate, deleteTemplateFolder, moveTemplate,
 import type { ImportedWorkout } from './importCsv';
 import { resolveStartAction, type StartAction } from './shortcuts';
 import { CHALLENGE_PRESETS, markChallengesCompleted, newChallenge, type NewChallenge } from './challenges';
+import { addSharedTemplate, type SharedTemplate } from './shareTemplate';
 import { GYM_ACTIONS, reduceGym, withGymSync, type GymAction } from './gyms';
 
 export type Action =
@@ -121,6 +122,7 @@ export type Action =
   /** Én side ad gangen (#395) – for både egne og indbyggede øvelser */
   | { type: 'SET_EXERCISE_UNILATERAL'; exerciseId: string; on: boolean }
   | { type: 'SAVE_TEMPLATE_FROM_WORKOUT'; workoutId: string; name: string }
+  | { type: 'ADD_SHARED_TEMPLATE'; shared: SharedTemplate; now: number; id?: string }
   | { type: 'DELETE_TEMPLATE'; templateId: string }
   | { type: 'ADD_TEMPLATE_FOLDER'; name: string }
   | { type: 'MOVE_TEMPLATE_TO_FOLDER'; templateId: string; folder: string | null }
@@ -1083,6 +1085,9 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       };
       return { ...state, templates: [...state.templates, tpl] };
     }
+    case 'ADD_SHARED_TEMPLATE':
+      // Delt skabelon (#798): ny skabelon med nye id'er, egne øvelser genbruges eller oprettes
+      return addSharedTemplate(state, action.shared, action.now, action.id);
     case 'SWAP_IN_TEMPLATE': {
       // Byt øvelsen i skabelonen (#128): samme antal sæt og supersæt – den første forekomst af den gamle øvelse
       if (action.fromExerciseId === action.toExerciseId) return state;
