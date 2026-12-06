@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, parseSharedTemplate, reducer, shareCodeFromHash, sharedTemplateLink, sharedTemplateSize, templateShareCode, freeTemplateName } from './logic';
+import { sharedTemplatePreview, sharedTemplateSummary, initialState, parseSharedTemplate, reducer, shareCodeFromHash, sharedTemplateLink, sharedTemplateSize, templateShareCode, freeTemplateName } from './logic';
 import type { AppState, Template } from './types';
 
 const NOW = new Date('2026-12-06T10:00:00').getTime();
@@ -105,5 +105,17 @@ describe('Share a template (#798)', () => {
     expect(shareCodeFromHash('#del=abc')).toBe('abc');
     expect(shareCodeFromHash('#noget')).toBeNull();
     expect(templateShareCode(sender(), 'missing')).toBeNull();
+  });
+
+  it('summarises and previews a shared template (#799)', () => {
+    const shared = parseSharedTemplate(templateShareCode(sender(), 'tpl-mypush')!)!;
+    expect(sharedTemplateSummary(shared.name, sharedTemplateSize(shared))).toBe('Min push – 4 øvelser, 12 sæt');
+    expect(sharedTemplateSummary('Én', { exercises: 1, sets: 1 })).toBe('Én – 1 øvelse, 1 sæt');
+    expect(sharedTemplatePreview(initialState(), shared)).toEqual([
+      { name: 'Bænkpres', sets: 4, isNew: false },
+      { name: 'Skrå bænkpres', sets: 3, isNew: false },
+      { name: 'Landmine press', sets: 3, isNew: true },
+      { name: 'Dips', sets: 2, isNew: false },
+    ]);
   });
 });
