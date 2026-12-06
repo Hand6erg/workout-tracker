@@ -1,13 +1,18 @@
+import { GymTag } from '../components/GymPicker';
 import { useMemo, useState } from 'react';
 import { MonthCalendar } from '../components/MonthCalendar';
 import { MonthRecapCard } from '../components/MonthRecap';
 import { YearReviewSection } from '../components/YearReview';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
 import { CopyWorkoutTextButton } from '../components/CopyTextButton';
+import { TemplateUpdateCard } from '../components/TemplateUpdateCard';
 import { FinisherList } from '../components/IntervalTimer';
 import {
   bestSet,
   formatDuration,
+  clockOfDay,
+  durationWords,
+  overlongWorkout,
   formatWeight,
   formatSet,
   setTagSuffix,
@@ -29,6 +34,10 @@ import {
   finisherLabel,
   feelingLine,
   ENERGY_NAMES,
+  exerciseLabel,
+  tempoSuffix,
+  gymTag,
+  templateChanges,
 } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import type { Workout } from '../lib/types';
@@ -133,6 +142,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
             <h3>
               {w.name}
               {w.deload && <span className="deload-tag">Let uge</span>}
+              <GymTag name={gymTag(state, w.gymId)} />
             </h3>
             <p className="muted cap">{dateFmt.format(w.startedAt)}</p>
             <p className="stats">
@@ -152,7 +162,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
                 {w.exercises.map((e) => {
                   const b = bestSet(e.sets);
                   const hit = hits?.has(e.id);
-                  const name = exerciseById(e.exerciseId)?.name;
+                  const name = exerciseLabel(exerciseById(e.exerciseId)?.name ?? '?', e.variation) + tempoSuffix(e.tempo);
                   return (
                     <tr key={e.id} className={hit ? 'search-hit' : undefined}>
                       <td>
@@ -179,7 +189,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
               .filter((g) => g.length > 1)
               .map((g) => (
                 <p key={g[0].supersetId} className="superset-note">
-                  Supersæt: {g.map((e) => exerciseById(e.exerciseId)?.name ?? '?').join(' + ')}
+                  Supersæt: {g.map((e) => exerciseLabel(exerciseById(e.exerciseId)?.name ?? '?', e.variation)).join(' + ')}
                 </p>
               ))}
             {w.note && <p className="workout-note-line">📝 {w.note}</p>}
@@ -204,7 +214,12 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
     onOpenWorkout?.();
   };
   const [saved, setSaved] = useState(false);
+  // Opdatér skabelonen fra en tidligere træning (#490)
+  const [showUpdate, setShowUpdate] = useState(false);
+  const canUpdate = useMemo(() => templateChanges(state, w.id).length > 0, [state, w.id]);
   const repMaxes = workoutRepMaxes(state, w.id);
+  // "Varede den virkelig 9 t?" (#528): a workout that ran far past its last set
+  const overlong = overlongWorkout(w);
 
   return (
     <Modal
@@ -245,7 +260,18 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
       <p className="muted cap">
         {dateFmt.format(w.startedAt)}
         {w.deload && <span className="deload-tag">Let uge</span>}
+        <GymTag name={gymTag(state, w.gymId)} />
       </p>
+      {overlong && (
+        <div className="card overlong-hint" role="group" aria-label="For lang træning">
+          <p>
+            Varede den virkelig {durationWords(workoutDuration(w, w.startedAt))}? Sidste sæt kl. {clockOfDay(overlong.lastSetAt!)}
+          </p>
+          <button className="btn-secondary small" onClick={() => dispatch({ type: 'FIX_WORKOUT_END', workoutId: w.id, now: Date.now() })}>
+            Ret til {clockOfDay(overlong.endAt)}
+          </button>
+        </div>
+      )}
       {state.active ? (
         <ConfirmButton className="btn-primary wide repeat-btn" confirmText="Erstat igangværende træning?" onConfirm={repeat}>
           <span aria-hidden>🔁</span> Gentag
@@ -270,7 +296,10 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
       )}
       {w.exercises.map((e) => (
         <section key={e.id} className="detail-ex">
-          <h3>{exerciseById(e.exerciseId)?.name}</h3>
+          <h3>
+            {exerciseLabel(exerciseById(e.exerciseId)?.name ?? '?', e.variation)}
+            {e.tempo && <span className="tempo-note">{tempoSuffix(e.tempo)}</span>}
+          </h3>
           {e.note && <p className="ex-note">📝 {e.note}</p>}
           <ol>
             {e.sets.map((s) => (
@@ -289,6 +318,15 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
         finishers={w.finishers}
         onRemove={(finisherId) => dispatch({ type: 'REMOVE_FINISHER', workoutId: w.id, finisherId })}
       />
+      {showUpdate ? (
+        <TemplateUpdateCard workoutId={w.id} />
+      ) : (
+        canUpdate && (
+          <button className="btn-secondary wide" onClick={() => setShowUpdate(true)}>
+            Opdatér skabelon fra denne træning
+          </button>
+        )
+      )}
       <CopyWorkoutTextButton workoutId={w.id} />
     </Modal>
   );

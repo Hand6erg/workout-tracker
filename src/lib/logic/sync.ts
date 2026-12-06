@@ -59,6 +59,8 @@ const SETTINGS = [
   'restSeconds',
   'barWeight',
   'plates',
+  'gyms',
+  'activeGymId',
   'barWeightLb',
   'platesLb',
   'weeklyGoal',
@@ -75,6 +77,7 @@ const SETTINGS = [
   'favorites',
   'droppedExercises',
   'program',
+  'templateFolders',
   'programSkip',
   'bodyWeight',
   'targetWeight',
@@ -102,6 +105,7 @@ export function stampChanges(prev: AppState, next: AppState, now: number): AppSt
   if (prev.bodyLog !== next.bodyLog) gone(prev.bodyLog, next.bodyLog);
   if (prev.goals !== next.goals) gone(prev.goals ?? [], next.goals ?? []);
   if (prev.breaks !== next.breaks) gone(prev.breaks ?? [], next.breaks ?? []);
+  if (prev.challenges !== next.challenges) gone(prev.challenges ?? [], next.challenges ?? []);
   if (Object.keys(deleted).length) out = { ...out, deleted: { ...out.deleted, ...deleted } };
 
   const touch = <T extends Stamped>(before: T[], after: T[]): T[] => {
@@ -124,6 +128,7 @@ export function stampChanges(prev: AppState, next: AppState, now: number): AppSt
   if (prev.exercises !== next.exercises) out = { ...out, exercises: touch(prev.exercises, out.exercises) };
   if (prev.goals !== next.goals) out = { ...out, goals: touch(prev.goals ?? [], out.goals ?? []) };
   if (prev.breaks !== next.breaks) out = { ...out, breaks: touch(prev.breaks ?? [], out.breaks ?? []) };
+  if (prev.challenges !== next.challenges) out = { ...out, challenges: touch(prev.challenges ?? [], out.challenges ?? []) };
   if (SETTINGS.some((k) => prev[k] !== next[k])) out = { ...out, settingsAt: now };
   return out;
 }
@@ -161,11 +166,18 @@ export function mergeStates(local: AppState, remote: AppState): AppState {
     ...settings,
     favorites,
     droppedExercises: ((settings as Partial<AppState>).droppedExercises ?? local.droppedExercises ?? []).filter((id) => !(id in deleted)),
+    // Huskede importnavne (#473) samles fra begge enheder; den lokale vinder ved samme navn
+    importMatches: Object.fromEntries(
+      Object.entries({ ...(remote.importMatches ?? {}), ...(local.importMatches ?? {}) }).filter(([, id]) => !(id in deleted)),
+    ),
     deleted,
     exercises: mergeById(local.exercises, remote.exercises ?? [], deleted),
     templates: mergeById(local.templates, remote.templates ?? [], deleted),
     goals: mergeById(local.goals ?? [], remote.goals ?? [], deleted),
     breaks: mergeById(local.breaks ?? [], remote.breaks ?? [], deleted).sort((a, b) => a.from - b.from),
+    ...(local.challenges || remote.challenges
+      ? { challenges: mergeById(local.challenges ?? [], remote.challenges ?? [], deleted) }
+      : {}),
     history: mergeById(local.history, remote.history ?? [], deleted).sort((a, b) => b.startedAt - a.startedAt),
     active: active && active.id in deleted ? null : active,
     editing: local.editing && local.editing.id in deleted ? null : (local.editing ?? null),
@@ -187,9 +199,24 @@ export function trackedReducer(state: AppState, action: Action & { at?: number }
 }
 
 /** Det, der sendes til serveren (pausetimeren og en kladde under redigering hører kun til denne enhed). */
-export function syncPayload(state: AppState): Omit<AppState, 'rest' | 'editing' | 'lastFinishedId' | 'interval'> {
-  const { rest: _rest, editing: _editing, lastFinishedId: _last, interval: _interval, ...rest } = state;
+export function syncPayload(state: AppState): Omit<AppState, 'rest' | 'editing' | 'lastFinishedId' | 'interval' | 'installPrompt' | 'collapsedFolders'> {
+  const { rest: _rest, editing: _editing, lastFinishedId: _last, interval: _interval, installPrompt: _install, collapsedFolders: _collapsed, ...rest } =
+    state;
   return rest;
+}
+
+/** Felter, der kun hører til denne enhed og aldrig sendes online (#511) */
+const DEVICE_ONLY: (keyof AppState)[] = ['installPrompt', 'collapsedFolders'];
+
+/** Er kun enhedsfelter (fx "Installér Løft"-kortet) ændret? Så skal intet sendes online (#511). */
+export function onlyDeviceChange(prev: AppState, next: AppState): boolean {
+  if (prev === next) return true;
+  const keys = new Set([...Object.keys(prev), ...Object.keys(next)] as (keyof AppState)[]);
+  for (const k of keys) {
+    if (DEVICE_ONLY.includes(k)) continue;
+    if (prev[k] !== next[k]) return false;
+  }
+  return true;
 }
 
 /** Har enheden data, der er værd at beholde? (træninger, egne øvelser eller en igangværende træning) */

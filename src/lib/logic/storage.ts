@@ -11,6 +11,14 @@ import { INTERVAL_DEFAULTS, cleanIntervalConfig, finisherLabel } from './interva
 import { cleanStallDismissed } from './repMax';
 import { cleanTargetWeight } from './bodyTrend';
 import { cleanDroppedExercises, cleanForgottenSnoozed } from './forgotten';
+import { cleanImportMatches } from './importMatch';
+import { cleanVariation, cleanWorkoutVariations } from './variations';
+import { formatTempo } from './tempo';
+import { cleanGyms } from './gyms';
+import { cleanCollapsedFolders, cleanTemplateFolder, cleanTemplateFolders } from './templateFolders';
+import { cleanInstallPrompt } from './install';
+import { cleanChallenges } from './challenges';
+import { cleanCalcInput } from './oneRmCalc';
 
 /* ---------- Gem/indlæs ---------- */
 
@@ -93,7 +101,7 @@ function readState(raw: string | null): AppState | null {
       .map((e) => (!e.custom && e.unilateral === undefined && seedUnilateral.has(e.id) ? { ...e, unilateral: true } : e));
     const exercises = [...own, ...base.exercises.filter((e) => !known.has(e.id))];
     const ids = new Set(exercises.map((e) => e.id));
-    return {
+    const loaded = {
       ...base,
       ...parsed,
       exercises,
@@ -101,12 +109,19 @@ function readState(raw: string | null): AppState | null {
       favorites: Array.isArray(parsed.favorites) ? [...new Set(parsed.favorites)].filter((id) => ids.has(id)) : [],
       // Droppede øvelser fra før #450 findes ikke; ukendte øvelser fjernes
       droppedExercises: cleanDroppedExercises(parsed.droppedExercises, ids),
+      // Varianter fra før #479 findes ikke; ugyldige varianter fjernes
+      history: Array.isArray(parsed.history) ? parsed.history.map(cleanWorkoutVariations) : base.history,
+      active: parsed.active ? cleanWorkoutVariations(parsed.active) : (parsed.active ?? base.active),
+      // Huskede importnavne fra før #473 findes ikke
+      importMatches: cleanImportMatches(parsed.importMatches, ids),
       // Skjulte "ikke lavet længe"-påmindelser fra før #452 findes ikke
       forgottenSnoozed: cleanForgottenSnoozed(parsed.forgottenSnoozed, ids),
       // Kropsvægt-indstillingen fra før #206 findes ikke
       bodyWeight: typeof parsed.bodyWeight === 'number' && parsed.bodyWeight > 0 ? parsed.bodyWeight : null,
       // Målvægten fra før #458 findes ikke
       targetWeight: cleanTargetWeight(parsed.targetWeight),
+      // 1RM-beregnerens indtastning fra før #547 findes ikke
+      calcInput: cleanCalcInput(parsed.calcInput),
       // RPE-indstillingen fra før #237 findes ikke – feltet var altid vist
       showRpe: typeof parsed.showRpe === 'boolean' ? parsed.showRpe : true,
       // Vægtenheden fra før #344 findes ikke – alt var i kg
@@ -134,6 +149,8 @@ function readState(raw: string | null): AppState | null {
       stallDismissed: cleanStallDismissed(parsed.stallDismissed),
       // Løftemål fra før #197 findes ikke
       goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+      // Udfordringer fra før #540 findes ikke
+      challenges: cleanChallenges(parsed.challenges),
       // Pauser fra før #430 findes ikke
       breaks: Array.isArray(parsed.breaks) ? parsed.breaks.map(cleanBreak).filter((b): b is TrainingBreak => !!b) : [],
       // Ugeplanen fra før #322 findes ikke – ingen planlagte dage
@@ -151,9 +168,18 @@ function readState(raw: string | null): AppState | null {
       backupSnoozeUntil: validTime(parsed.backupSnoozeUntil),
       // "Nej tak" til færdige programmer fra før #425 findes ikke – kortet er ikke lukket
       starterCardDismissed: parsed.starterCardDismissed === true,
+      // Skabelonmapper fra før #517 findes ikke – alle skabeloner er uden mappe
+      templates: Array.isArray(parsed.templates) ? parsed.templates.map(cleanTemplateFolder) : base.templates,
+      templateFolders: cleanTemplateFolders(parsed.templateFolders, Array.isArray(parsed.templates) ? parsed.templates : []),
+      // Sammenfoldede mapper fra før #518 findes ikke – kun "Arkiv" er foldet sammen
+      collapsedFolders: cleanCollapsedFolders(parsed.collapsedFolders),
+      // "Installér Løft" fra før #510 findes ikke – ikke afvist
+      installPrompt: cleanInstallPrompt(parsed.installPrompt),
       // Opsummeringen hører kun til øjeblikket efter "Afslut" – den lukkes ved genindlæsning (#142)
       lastFinishedId: null,
     } as AppState;
+    // Træningssteder fra før #502 findes ikke: ét "Mit gym" med den gamle stang og skiver
+    return { ...loaded, ...cleanGyms({ ...loaded, gyms: parsed.gyms, activeGymId: parsed.activeGymId }) };
   } catch {
     return null;
   }
@@ -290,7 +316,9 @@ export function toCsv(state: AppState): string {
   // "Mærke" (#245): Opvarmning, Drop-sæt, Til failure eller AMRAP – tom for almindelige sæt
   // "Følelse" og "Energi" (#383): træningens vurdering 1–5 og energi før – gentages på hver række i træningen
   // "Reps V" og "Reps H" (#395): venstre og højre side for øvelser, der tages én side ad gangen
-  const rows = [['Dato', 'Træning', 'Øvelse', 'Sæt', 'Vægt (kg)', 'Reps', 'RPE', 'Sek.', 'Meter', 'Belastning (kg)', 'Mærke', 'Følelse', 'Energi', 'Reps V', 'Reps H']];
+  // "Variation" (#482): fx "Pause" – tom for standardudgaven
+  // "Tempo" (#561): fx "3-1-1-0" – tom uden tempo
+  const rows = [['Dato', 'Træning', 'Øvelse', 'Sæt', 'Vægt (kg)', 'Reps', 'RPE', 'Sek.', 'Meter', 'Belastning (kg)', 'Mærke', 'Følelse', 'Energi', 'Reps V', 'Reps H', 'Variation', 'Tempo']];
   for (const w of [...state.history].reverse()) {
     const date = new Date(w.startedAt).toISOString();
     const feel = [isFeeling(w.feeling) ? String(w.feeling) : '', isEnergy(w.energy) ? ENERGY_NAMES[w.energy] : ''];
@@ -299,12 +327,12 @@ export function toCsv(state: AppState): string {
       ex.sets.forEach((s, i) => {
         const load = bw && !isTimedSet(s) ? String(setLoad(state, w, ex.exerciseId, s)) : '';
         const mark = s.warmup ? 'Opvarmning' : (setTagInfo(s.tag)?.name ?? '');
-        rows.push([date, w.name, name.get(ex.exerciseId) ?? ex.exerciseId, String(i + 1), s.weight, s.reps, s.rpe, s.seconds ?? '', (s.meters ?? '').replace(',', '.'), load, mark, ...feel, s.repsLeft ?? '', s.repsRight ?? '']);
+        rows.push([date, w.name, name.get(ex.exerciseId) ?? ex.exerciseId, String(i + 1), s.weight, s.reps, s.rpe, s.seconds ?? '', (s.meters ?? '').replace(',', '.'), load, mark, ...feel, s.repsLeft ?? '', s.repsRight ?? '', cleanVariation(ex.variation), formatTempo(ex.tempo)]);
       });
     }
     // Finishers (#331): én række hver, med beskrivelsen som "Øvelse" og tiden i "Sek."
     (w.finishers ?? []).forEach((f, i) => {
-      rows.push([date, w.name, finisherLabel(f), String(i + 1), '', f.rounds != null ? String(f.rounds) : '', '', String(f.seconds), '', '', 'Finisher', ...feel, '', '']);
+      rows.push([date, w.name, finisherLabel(f), String(i + 1), '', f.rounds != null ? String(f.rounds) : '', '', String(f.seconds), '', '', 'Finisher', ...feel, '', '', '', '']);
     });
   }
   return rows.map((r) => r.map(esc).join(',')).join('\n');

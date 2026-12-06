@@ -236,7 +236,7 @@ test('tilføjer opvarmningssæt ud fra første arbejdssæt (#25)', async ({ page
 
 test('ingen skiveknap i træningen, og stangvægten bruges til opvarmning (#113)', async ({ page }) => {
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
-  await page.getByRole('region', { name: 'Stang' }).getByLabel('Stangvægt').selectOption('15');
+  await page.getByRole('region', { name: 'Træningssted Mit gym' }).getByLabel('Stangvægt').selectOption('15');
 
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   await page.getByRole('button', { name: 'Start Push' }).click();
@@ -300,7 +300,7 @@ test('kropsmål kommer med i backup og gendannelse (#31)', async ({ page }) => {
   await page.getByRole('button', { name: 'Tryk igen for at bekræfte' }).click();
   await expect(body).toContainText('Ingen målinger endnu.');
 
-  await page.locator('input[type="file"]').setInputFiles(backup!);
+  await page.locator('input[type="file"][accept="application/json"]').setInputFiles(backup!);
   await expect(page.getByRole('status').filter({ hasText: 'Gendannet' })).toHaveText('Gendannet 0 træninger og 1 kropsmål.');
   await expect(body.getByRole('list', { name: 'Målinger' })).toContainText('81 kg');
 });

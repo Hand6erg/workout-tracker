@@ -26,7 +26,7 @@ test('"Lys" tema giver lys baggrund og huskes efter genindlæsning (#293)', asyn
   await page.getByRole('button', { name: 'Profil' }).click();
   await page.getByRole('group', { name: 'Tema' }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/theme-light-profile.png' });
-  await page.getByRole('button', { name: 'Træning' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   await page.screenshot({ path: 'test-results/theme-light-start.png' });
 });
 

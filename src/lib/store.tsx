@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type Dispatch, type ReactNode } from 'react';
 import { ACCOUNT_KEY, API_URL_OVERRIDE_KEY, parseAccount, resolveApiUrl, type Account } from './account';
-import { hasOwnData, isUnreadableState, lastDeletion, loadState, reducer, STORAGE_KEY, trackedReducer, unreadableKey, unreadableKeys, type Action, type Deletion } from './logic';
+import { hasOwnData, onlyDeviceChange, isUnreadableState, lastDeletion, loadState, reducer, STORAGE_KEY, trackedReducer, unreadableKey, unreadableKeys, type Action, type Deletion } from './logic';
 import { parseMeta, shouldAutoSync, SYNC_KEY, SyncEngine, type Choice, type SyncStatus } from './sync';
 import type { AppState, Exercise, WeightUnit } from './types';
 
@@ -117,8 +117,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     // Gemt lokalt – nu må ændringen sendes online
     if (prevState.current !== state) {
+      const deviceOnly = onlyDeviceChange(prevState.current, state);
       prevState.current = state;
-      engineRef.current?.notifyChange();
+      if (!deviceOnly) engineRef.current?.notifyChange();
     }
   }, [state, blockSave]);
 

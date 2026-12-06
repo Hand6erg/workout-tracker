@@ -26,6 +26,7 @@
   --break-soft: rgba(96, 165, 250, 0.18);
   --staging: #f5c400;
   --staging-text: #111;
+  --qr-bg: #fff;
   --radius: 14px;
   --tabbar-h: 64px;
   color-scheme: dark;
@@ -61,6 +62,7 @@
   --undo-accent: #ff8a5c;
   --break: #2563eb;
   --break-soft: rgba(37, 99, 235, 0.12);
+  --qr-bg: #fff;
   color-scheme: light;
 }
 
@@ -143,6 +145,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .list-row small { color: var(--muted); }
 .list-row.picked { background: var(--accent-soft); border-radius: 10px; padding-inline: 10px; }
 .list-row .check { color: var(--accent); font-weight: 700; }
+/* Udstyr mangler på det valgte træningssted (#505) */
+.list-row.gym-lacks strong { color: var(--muted); font-weight: 500; }
+.list-row.gym-lacks .gym-lacks-tag { font-style: italic; }
 .field { display: grid; gap: 6px; margin-bottom: 14px; color: var(--muted); font-size: 0.9rem; }
 
 .error { color: var(--danger); margin: 0 0 8px; }
@@ -219,6 +224,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .ex-block header .small { padding-left: 7px; padding-right: 7px; }
 .ex-block header h3 { min-width: 0; }
 .ex-block h3 { color: var(--accent); }
+.ex-block h3 .variation-btn { display: block; margin: 0 0 0 -4px; padding: 2px 4px; background: none; color: var(--muted); font-size: 0.8em; font-weight: 500; vertical-align: 1px; border-radius: 6px; }
+.ex-block h3 .variation-btn.on { color: var(--accent); font-weight: 600; }
+.variation-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.variation-own { display: flex; gap: 8px; margin-bottom: 12px; }
+.variation-own input { flex: 1; min-width: 0; }
 .ex-block h3 .vs-mark { margin-left: 8px; font-size: 0.8em; vertical-align: 1px; }
 .vs-mark.up { color: var(--ok); }
 .vs-mark.same, .vs-mark.down { color: var(--muted); }
@@ -387,6 +397,31 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .body-trend { margin: 6px 0 0; }
 .target-weight .target-line { margin: 8px 0 0; font-weight: 600; }
 .target-weight .pace-hint { margin: 6px 0 0; font-size: 0.9rem; }
+/* Fremskridtsfotos (#496) */
+.photos { margin-top: 10px; }
+.photos .photos-note { margin: 4px 0 0; font-size: 0.85rem; }
+.photos .photos-empty { margin-top: 10px; }
+.photos .photos-error { color: var(--danger); }
+.photos .seg { margin: 10px 0; }
+.photos .seg button { background: var(--surface-2); }
+.photo-new { margin-top: 10px; }
+.photo-preview { display: block; max-width: 100%; max-height: 260px; margin: 0 auto; border-radius: 10px; }
+.photo-new-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.photo-day h4 { margin: 14px 0 6px; font-size: 0.9rem; color: var(--muted); font-weight: 600; }
+.photo-thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.photo-thumb { width: 100%; padding: 0; display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 0.8rem; }
+.photo-thumb img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; background: var(--surface-2); display: block; }
+.photo-large { display: block; width: 100%; max-height: 65vh; object-fit: contain; border-radius: 10px; }
+.photo-meta { margin: 10px 0 0; }
+.photo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.photo-actions > * { flex: 1 1 auto; }
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.compare-side { margin: 0; min-width: 0; }
+.compare-side img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; display: block; background: var(--surface); }
+.compare-side figcaption { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.compare-side select { width: 100%; min-width: 0; }
+.compare-side small { color: var(--muted); }
+.compare-diff { text-align: center; font-weight: 600; margin: 14px 0 4px; font-size: 1.05rem; }
 .line-chart .dot { fill: var(--bg); stroke: var(--accent); stroke-width: 2; }
 .line-chart .dot.record, .line-chart .dot.selected { fill: var(--accent); }
 .line-chart .dot.selected { stroke: var(--text); }
@@ -583,6 +618,19 @@ p.feeling-line { margin: 4px 0 8px; }
 .goal-link { width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
 .profile-goals .goal-list { margin-top: 0; }
 .goal-form-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* Udfordringer (#541) */
+.challenge-presets { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.challenge-cards { display: grid; gap: 8px; margin-top: 14px; }
+.challenge-card { display: grid; gap: 6px; cursor: pointer; border: 1px solid var(--line); }
+.challenge-card .challenge-open { justify-self: end; padding: 4px 8px; font-size: 0.85rem; }
+.challenge-preset { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin: 0; }
+.challenge-done-title { font-size: 0.95rem; margin: 16px 0 6px; }
+.challenge-done-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.challenge-done { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--ok-soft); }
+.summary-challenges { border-color: var(--ok); background: var(--ok-soft); }
+.summary-challenge { margin: 0; color: var(--ok); }
+.summary-challenge + .summary-challenge { margin-top: 6px; }
 
 /* Restitution (#287) */
 .recovery { margin-top: 14px; }
@@ -797,11 +845,18 @@ button.year-cell { cursor: pointer; }
 .unreadable-wrap { padding: calc(12px + env(safe-area-inset-top)) 16px 0; }
 .unreadable-card { margin: 0 0 10px; border-left: 3px solid var(--warn); }
 .unreadable-card h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.install-hint { margin: 8px 0 0; font-size: 0.9rem; }
 .backup-actions { display: flex; gap: 8px; margin-top: 10px; }
 .backup-actions button { flex: 1; }
 .forgotten-card { margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .forgotten-card p { margin: 0; flex: 1 1 180px; }
 .forgotten-actions { display: flex; gap: 6px; }
+.unfinished-card { border-color: var(--gold); margin-bottom: 12px; }
+.unfinished-card h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.unfinished-card p { margin: 0 0 10px; }
+.overlong-hint { border-color: var(--gold); margin: 8px 0 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.overlong-hint p { margin: 0; flex: 1 1 180px; }
+.unfinished-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .stall-list { list-style: none; margin: 0; padding: 0; }
 .stall-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
 .stall-list li:first-child { border-top: 0; }
@@ -844,3 +899,109 @@ button.year-cell { cursor: pointer; }
 .typo-item .typo-actions { margin-top: 4px; }
 .typo-empty { text-align: center; padding: 24px 0; }
 .typo-meta { font-size: 0.8rem; }
+
+/* Importér fra anden app (#474) */
+.import-hint { font-size: 0.85rem; margin: -4px 0 4px; }
+.backup-photo-note { font-size: 0.85rem; margin: -4px 0 4px; }
+.import-summary { margin: 4px 0 8px; overflow-wrap: anywhere; }
+.import-facts { margin: 0 0 8px; padding-left: 20px; display: grid; gap: 4px; color: var(--muted); }
+.import-empty { padding: 12px 0; }
+
+/* Træningssteder (#503) */
+.gyms > .card { margin-bottom: 12px; }
+.gym-card.active { box-shadow: inset 0 0 0 2px var(--accent); }
+.gym-head { display: flex; align-items: flex-end; gap: 10px; }
+.gym-head .gym-name { flex: 1; min-width: 0; }
+.gym-badge { color: var(--accent); font-weight: 600; font-size: 0.9rem; margin-bottom: 26px; white-space: nowrap; }
+.gym-head .gym-select { width: auto; padding: 8px 14px; margin-bottom: 14px; }
+.gym-label { color: var(--muted); font-size: 0.9rem; margin: 0 0 6px !important; }
+.gym-chips { flex-wrap: wrap; }
+.gym-delete { margin-top: 4px; }
+.gym-add .row { display: flex; gap: 8px; }
+.gym-add .row > * { flex: 1; }
+/* Vælg træningssted (#504) */
+.gym-picker { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; margin: 0 0 12px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 0.9rem; }
+.gym-picker select { background: transparent; border: 0; color: inherit; font: inherit; font-weight: 600; padding: 4px 8px 4px 0; width: auto; }
+.workout > .gym-picker { margin: 4px 16px 8px; align-self: flex-start; }
+.gym-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; vertical-align: middle; color: var(--muted); background: var(--surface-2); }
+
+/* Opdatér skabelonen (#489) */
+.tpl-update h2 { margin: 0 0 4px; font-size: 1rem; }
+.tpl-update p { margin: 0 0 6px; font-size: 0.9rem; }
+.tpl-update-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.tpl-change { font-weight: 600; }
+.tpl-change.add { color: var(--ok); }
+.tpl-change.remove { color: var(--muted); }
+.tpl-update-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.tpl-update-list label { display: flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; }
+.tpl-update-list input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.install-steps { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 12px; }
+.install-steps li { display: flex; gap: 12px; align-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.install-steps li > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.install-step-icon { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.install-done { color: var(--muted); }
+.install-tip { font-size: 0.85rem; margin: 4px 0 0; }
+
+/* Skabelonmapper på startskærmen (#518) */
+.tpl-folder { margin-top: 12px; }
+.cards + .tpl-folder { margin-top: 16px; }
+.tpl-folder-head {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 14px;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius);
+  font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.tpl-folder-head[aria-expanded='true'] { margin-bottom: 10px; }
+.tpl-folder-head > span[aria-hidden] { color: var(--muted); width: 1em; }
+.tpl-folder-empty { margin: 0 0 0 14px; }
+
+/* Flyt til mappe, arkivér, omdøb og slet mappe (#519) */
+.tpl-folder-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
+.tpl-folder-actions .btn-ghost, .tpl-folder-tools .btn-ghost { font-size: 0.9rem; }
+.tpl-folder-tools { display: flex; justify-content: flex-end; gap: 8px; margin: -4px 0 8px; }
+.folder-choices { display: grid; gap: 10px; }
+.folder-choices [aria-pressed='true'] { outline: 2px solid var(--accent); }
+.folder-choices form { margin-top: 6px; }
+
+/* Sortér skabeloner og mapper (#520) */
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 28px 0 12px; }
+.section-head .section { margin: 0; }
+.sort-list { gap: 6px; }
+.sort-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
+.sort-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sort-buttons { display: flex; gap: 4px; flex-shrink: 0; }
+.sort-buttons .btn-ghost { min-width: 40px; font-size: 1.1rem; }
+.sort-buttons .btn-ghost:disabled { opacity: 0.3; }
+.sort-folder-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-weight: 600; }
+
+/* Løftetempo (#562) */
+.ex-block h3 .tempo-btn { margin-top: 0; }
+.tempo-play { margin: 0 0 8px; }
+.tempo-explain { margin: 0 0 12px; }
+.tempo-metronome { text-align: center; padding: 16px 0 8px; }
+.tempo-phase { margin: 0; font-size: 3rem; font-weight: 800; line-height: 1.1; color: var(--accent); }
+.tempo-metronome.phase-bund .tempo-phase, .tempo-metronome.phase-top .tempo-phase { color: var(--muted); }
+.tempo-left { font-variant-numeric: tabular-nums; }
+.tempo-rep { margin: 8px 0 4px; font-size: 1.4rem; font-weight: 700; }
+.tempo-actions { display: grid; gap: 8px; margin-top: 12px; }
+
+/* Tempo i skabeloner, Historik og opsummering (#563) */
+.rep-range-tempo { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--muted); }
+.rep-range-row .rep-range-tempo input { width: 7.5em; flex: none; }
+.detail-ex h3 .tempo-note { color: var(--muted); font-weight: 500; font-size: 0.85em; }
+.summary-tut p { margin: 0; }
+.summary-tut ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* Del en skabelon (#799) */
+.share-tpl p { margin: 0 0 8px; }
+.share-tpl .wide + .wide { margin-top: 8px; }
+.share-tpl-name { margin: 0 0 4px; }
+.share-tpl-list { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
+.share-tpl-list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.share-tpl-list li > span:first-child { flex: 1; }
+.share-tpl-new { font-size: 0.75rem; padding: 2px 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+.share-tpl-foot { display: flex; gap: 10px; }
+.share-tpl-foot > * { flex: 1; }
+.share-tpl .share-qr, .share-tpl .share-qr-too-big { margin: 12px 0 0; }
+.share-qr { display: grid; justify-items: center; gap: 8px; }
+.share-qr svg { width: min(100%, 280px); height: auto; border-radius: 8px; background: var(--qr-bg); }
+.share-qr figcaption { font-size: 0.85rem; text-align: center; }
