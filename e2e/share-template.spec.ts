@@ -61,3 +61,19 @@ test('et ødelagt delelink viser "Linket kunne ikke læses" og tilføjer intet (
   await expect(sheet).toHaveCount(0);
   await expect(page.getByRole('article', { name: /^Skabelon / })).toHaveCount(before);
 });
+
+test('"Vis QR-kode" viser delelinket som en QR-kode (#800)', async ({ page }) => {
+  const push = page.getByRole('article', { name: 'Skabelon Push' });
+  await push.getByRole('button', { name: 'Del Push' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Del skabelon' });
+  await sheet.getByRole('button', { name: 'Vis QR-kode' }).click();
+  const qr = sheet.getByRole('img', { name: 'QR-kode til skabelonen' });
+  await expect(qr).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Vis QR-kode' })).toHaveCount(0);
+  // Kvadratisk med hvid baggrund og mørke felter
+  const box = await qr.boundingBox();
+  expect(box && Math.abs(box.width - box.height)).toBeLessThan(1);
+  expect(await qr.locator('rect').getAttribute('fill')).toBe('#fff');
+  expect((await qr.locator('path').getAttribute('d'))?.length).toBeGreaterThan(100);
+  await page.screenshot({ path: 'test-results/share-template-qr.png' });
+});
