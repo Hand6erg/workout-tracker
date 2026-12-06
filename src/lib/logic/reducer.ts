@@ -2,7 +2,7 @@
 
 import { STARTER_PROGRAMS } from '../starterPrograms';
 import { MAX_TEMPLATE_REPS, MUSCLES } from '../types';
-import type { AppState, BodyMeasurement, BreakKind, Equipment, Exercise, ExerciseKind, IntervalConfig, LiftGoal, MovementPattern, Muscle, SetEntry, Template, TemplateExercise, Theme, WeightUnit, Workout, WorkoutExercise } from '../types';
+import type { AppState, BodyMeasurement, BreakKind, Equipment, Exercise, ExerciseKind, IntervalConfig, LiftGoal, MovementPattern, Muscle, OneRmCalcInput, SetEntry, Template, TemplateExercise, Theme, WeightUnit, Workout, WorkoutExercise } from '../types';
 import { DEFAULT_PLATES, DEFAULT_PLATES_LB, dropSetWeight, exerciseKind, isDropSet, isSetFilled, num, uid, withSideReps } from './core';
 import { suspectFixPatch, suspectSet } from './typos';
 import { fromDisplay, isWeightUnit, previousSetsFor, stopTimer, toDisplay } from './format';
@@ -37,6 +37,7 @@ import type { ImportedWorkout } from './importCsv';
 import { resolveStartAction, type StartAction } from './shortcuts';
 import { CHALLENGE_PRESETS, markChallengesCompleted, newChallenge, type NewChallenge } from './challenges';
 import { addSharedTemplate, type SharedTemplate } from './shareTemplate';
+import { cleanCalcInput } from './oneRmCalc';
 import { GYM_ACTIONS, reduceGym, withGymSync, type GymAction } from './gyms';
 
 export type Action =
@@ -104,6 +105,8 @@ export type Action =
   /** Kropsvægt i kg (#206). 0, negativ eller ugyldig = ikke angivet. */
   | { type: 'SET_BODY_WEIGHT'; kg: number }
   | { type: 'SET_TARGET_WEIGHT'; kg: number | null }
+  /** Husk sidste vægt (kg) × reps i 1RM-beregneren (#547). null = glem */
+  | { type: 'SET_CALC_INPUT'; input: OneRmCalcInput | null }
   | { type: 'SET_TRAINING_DAYS'; days: number[] }
   | { type: 'TOGGLE_FAVORITE'; exerciseId: string }
   | { type: 'DROP_EXERCISE'; exerciseId: string }
@@ -936,6 +939,12 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
     case 'SET_BODY_WEIGHT': {
       const kg = Number.isFinite(action.kg) && action.kg > 0 && action.kg <= 400 ? Math.round(action.kg * 10000) / 10000 : null;
       return kg === (state.bodyWeight ?? null) ? state : { ...state, bodyWeight: kg };
+    }
+    case 'SET_CALC_INPUT': {
+      const input = cleanCalcInput(action.input);
+      const old = state.calcInput ?? null;
+      if (input?.weight === old?.weight && input?.reps === old?.reps) return state;
+      return { ...state, calcInput: input };
     }
     case 'SET_TARGET_WEIGHT': {
       const kg = cleanTargetWeight(action.kg);
