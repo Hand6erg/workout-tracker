@@ -13,6 +13,7 @@ import { cleanTargetWeight } from './bodyTrend';
 import { cleanDroppedExercises, cleanForgottenSnoozed } from './forgotten';
 import { cleanImportMatches } from './importMatch';
 import { cleanVariation, cleanWorkoutVariations } from './variations';
+import { formatTempo } from './tempo';
 import { cleanGyms } from './gyms';
 import { cleanCollapsedFolders, cleanTemplateFolder, cleanTemplateFolders } from './templateFolders';
 import { cleanInstallPrompt } from './install';
@@ -313,7 +314,8 @@ export function toCsv(state: AppState): string {
   // "Følelse" og "Energi" (#383): træningens vurdering 1–5 og energi før – gentages på hver række i træningen
   // "Reps V" og "Reps H" (#395): venstre og højre side for øvelser, der tages én side ad gangen
   // "Variation" (#482): fx "Pause" – tom for standardudgaven
-  const rows = [['Dato', 'Træning', 'Øvelse', 'Sæt', 'Vægt (kg)', 'Reps', 'RPE', 'Sek.', 'Meter', 'Belastning (kg)', 'Mærke', 'Følelse', 'Energi', 'Reps V', 'Reps H', 'Variation']];
+  // "Tempo" (#561): fx "3-1-1-0" – tom uden tempo
+  const rows = [['Dato', 'Træning', 'Øvelse', 'Sæt', 'Vægt (kg)', 'Reps', 'RPE', 'Sek.', 'Meter', 'Belastning (kg)', 'Mærke', 'Følelse', 'Energi', 'Reps V', 'Reps H', 'Variation', 'Tempo']];
   for (const w of [...state.history].reverse()) {
     const date = new Date(w.startedAt).toISOString();
     const feel = [isFeeling(w.feeling) ? String(w.feeling) : '', isEnergy(w.energy) ? ENERGY_NAMES[w.energy] : ''];
@@ -322,12 +324,12 @@ export function toCsv(state: AppState): string {
       ex.sets.forEach((s, i) => {
         const load = bw && !isTimedSet(s) ? String(setLoad(state, w, ex.exerciseId, s)) : '';
         const mark = s.warmup ? 'Opvarmning' : (setTagInfo(s.tag)?.name ?? '');
-        rows.push([date, w.name, name.get(ex.exerciseId) ?? ex.exerciseId, String(i + 1), s.weight, s.reps, s.rpe, s.seconds ?? '', (s.meters ?? '').replace(',', '.'), load, mark, ...feel, s.repsLeft ?? '', s.repsRight ?? '', cleanVariation(ex.variation)]);
+        rows.push([date, w.name, name.get(ex.exerciseId) ?? ex.exerciseId, String(i + 1), s.weight, s.reps, s.rpe, s.seconds ?? '', (s.meters ?? '').replace(',', '.'), load, mark, ...feel, s.repsLeft ?? '', s.repsRight ?? '', cleanVariation(ex.variation), formatTempo(ex.tempo)]);
       });
     }
     // Finishers (#331): én række hver, med beskrivelsen som "Øvelse" og tiden i "Sek."
     (w.finishers ?? []).forEach((f, i) => {
-      rows.push([date, w.name, finisherLabel(f), String(i + 1), '', f.rounds != null ? String(f.rounds) : '', '', String(f.seconds), '', '', 'Finisher', ...feel, '', '', '']);
+      rows.push([date, w.name, finisherLabel(f), String(i + 1), '', f.rounds != null ? String(f.rounds) : '', '', String(f.seconds), '', '', 'Finisher', ...feel, '', '', '', '']);
     });
   }
   return rows.map((r) => r.map(esc).join(',')).join('\n');

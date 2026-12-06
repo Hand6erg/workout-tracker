@@ -83,6 +83,8 @@ export interface WorkoutExercise {
   backOff?: boolean;
   /** Variant af øvelsen i denne træning (#479), fx "Pause" eller "Smalt greb". Mangler = standardudgaven. */
   variation?: string;
+  /** Løftetempo (#561), fx "3-1-1-0" (ned – bund – op – top i sekunder, X = eksplosivt). Mangler = intet tempo. */
+  tempo?: string;
 }
 
 export interface Workout {
@@ -132,6 +134,8 @@ export interface TemplateExercise {
   backOff?: boolean;
   /** Variant (#480), fx "Pause". Mangler = standardudgaven. */
   variation?: string;
+  /** Løftetempo (#561), fx "3-1-1-0". Mangler = intet tempo. */
+  tempo?: string;
 }
 
 /** Største tilladte rep-tal i et rep-interval (#257) */

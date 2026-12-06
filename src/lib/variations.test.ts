@@ -249,7 +249,7 @@ describe('variant-filter på øvelsessiden og i eksport (#482)', () => {
 
   it('CSV har en "Variation"-kolonne – tom for standardudgaven', () => {
     const lines = toCsv(s).split('\n');
-    expect(lines[0].split(',').at(-1)).toBe('Variation');
-    expect(lines.slice(1).map((l) => l.split(',').at(-1))).toEqual(['pause', '', 'Pause']);
+    expect(lines[0].split(',').at(-2)).toBe('Variation');
+    expect(lines.slice(1).map((l) => l.split(',').at(-2))).toEqual(['pause', '', 'Pause']);
   });
 });

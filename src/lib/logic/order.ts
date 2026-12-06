@@ -136,6 +136,8 @@ export type WorkoutChange =
   | { type: 'SET_EXERCISE_NOTE'; weId: string; note: string }
   /** Variant af en øvelse i træningen (#479); tom tekst = ingen variant */
   | { type: 'SET_EXERCISE_VARIATION'; weId: string; variation: string }
+  /** Løftetempo på en øvelse i træningen (#561), fx "3-1-1-0"; null = intet tempo. Ugyldigt tempo ignoreres. */
+  | { type: 'SET_EXERCISE_TEMPO'; weId: string; tempo: string | null }
   | { type: 'SET_WORKOUT_NOTE'; note: string }
   | { type: 'ADD_EXERCISES'; exerciseIds: string[] }
   | { type: 'REMOVE_EXERCISE'; weId: string }
@@ -172,6 +174,7 @@ export const WORKOUT_CHANGES = new Set<string>([
   'RENAME_WORKOUT',
   'SET_EXERCISE_NOTE',
   'SET_EXERCISE_VARIATION',
+  'SET_EXERCISE_TEMPO',
   'SET_WORKOUT_NOTE',
   'ADD_EXERCISES',
   'REMOVE_EXERCISE',

@@ -10,6 +10,7 @@ import { supersetGroups } from './rest';
 import { workoutDuration } from './reducer';
 import { finisherLabel } from './interval';
 import { weightStep } from './weightStep';
+import { tempoSuffix } from './tempo';
 
 /* ---------- Kopiér træning som tekst (#409) ---------- */
 
@@ -63,7 +64,7 @@ export function workoutAsText(state: AppState, workoutId: string): string | null
       }
     }
     flush();
-    return parts.length ? `${nameOf(we.exerciseId)}: ${parts.join(', ')}` : null;
+    return parts.length ? `${nameOf(we.exerciseId)}: ${parts.join(', ')}${tempoSuffix(we.tempo)}` : null;
   };
 
   const body: string[] = [];

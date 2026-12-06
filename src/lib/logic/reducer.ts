@@ -27,6 +27,7 @@ import { cleanTargetWeight } from './bodyTrend';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
 import { exerciseLabel, variationOf, withVariation } from './variations';
+import { tempoOf, withTempo } from './tempo';
 import type { ImportChoice } from './importMatch';
 import { dismissInstall, noteAppOpened } from './install';
 import { applyTemplateChanges } from './templateUpdate';
@@ -132,6 +133,8 @@ export type Action =
   | { type: 'SET_TEMPLATE_REPS'; templateId: string; index: number; min: number | null; max: number | null }
   /** "1 topsæt + back-off" på en øvelse i en skabelon (#467) */
   | { type: 'SET_TEMPLATE_BACK_OFF'; templateId: string; index: number; on: boolean }
+  /** Løftetempo på en øvelse i en skabelon (#561); null = intet tempo. Ugyldigt tempo ignoreres. */
+  | { type: 'SET_TEMPLATE_TEMPO'; templateId: string; index: number; tempo: string | null }
   | { type: 'SWAP_IN_TEMPLATE'; templateId: string; fromExerciseId: string; toExerciseId: string }
   /** Ny rækkefølge for skabelonens øvelser (#375): alle øvelsernes exerciseId i den nye rækkefølge */
   | { type: 'REORDER_TEMPLATE'; templateId: string; exerciseIds: string[] }
@@ -326,7 +329,7 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
         startedAt: action.now,
         ...(tpl ? { templateId: tpl.id } : {}),
         exercises: tpl
-          ? withFreshSupersetIds(tpl.exercises, (e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e), ...backOffFlagOf(e), ...variationOf(e) }))
+          ? withFreshSupersetIds(tpl.exercises, (e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e), ...backOffFlagOf(e), ...variationOf(e), ...tempoOf(e) }))
           : (action.exerciseIds ?? []).filter((id) => state.exercises.some((e) => e.id === id)).map((id) => newWorkoutExercise(id)),
       };
       return { ...state, active, rest: null, lastFinishedId: null };
@@ -351,6 +354,7 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
           ...repRangeOf(e),
           ...backOffFlagOf(e),
           ...variationOf(e),
+          ...tempoOf(e),
         })),
       };
       return { ...state, active, rest: null, lastFinishedId: null };
@@ -439,6 +443,8 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       return mapActive(state, (w) => mapExercise(w, action.weId, (e) => withNote(e, action.note)));
     case 'SET_EXERCISE_VARIATION':
       return mapActive(state, (w) => mapExercise(w, action.weId, (e) => withVariation(e, action.variation)));
+    case 'SET_EXERCISE_TEMPO':
+      return mapActive(state, (w) => mapExercise(w, action.weId, (e) => withTempo(e, action.tempo)));
     case 'SET_WORKOUT_NOTE':
       return mapActive(state, (w) => withNote(w, action.note));
     case 'SET_WORKOUT_FEELING': {
@@ -1064,6 +1070,7 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
             ...repRangeOf(e),
             ...backOffFlagOf(e),
             ...variationOf(e),
+            ...tempoOf(e),
           })),
         ),
       };
@@ -1127,6 +1134,15 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       if (!tpl || !cur || (cur.backOff === true) === action.on) return state;
       const { backOff: _old, ...rest } = cur;
       const next: TemplateExercise = action.on ? { ...rest, backOff: true } : rest;
+      const exercises = tpl.exercises.map((e, k) => (k === action.index ? next : e));
+      return { ...state, templates: state.templates.map((t) => (t === tpl ? { ...t, exercises } : t)) };
+    }
+    case 'SET_TEMPLATE_TEMPO': {
+      const tpl = state.templates.find((t) => t.id === action.templateId);
+      const cur = tpl?.exercises[action.index];
+      if (!tpl || !cur) return state;
+      const next = withTempo(cur, action.tempo);
+      if (next === cur) return state;
       const exercises = tpl.exercises.map((e, k) => (k === action.index ? next : e));
       return { ...state, templates: state.templates.map((t) => (t === tpl ? { ...t, exercises } : t)) };
     }
