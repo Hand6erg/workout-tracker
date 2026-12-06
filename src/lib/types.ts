@@ -85,6 +85,8 @@ export interface WorkoutExercise {
   variation?: string;
   /** Løftetempo (#561), fx "3-1-1-0" (ned – bund – op – top i sekunder, X = eksplosivt). Mangler = intet tempo. */
   tempo?: string;
+  /** Måltid i sekunder for tidssæt (#553), fra skabelonen. Mangler = intet mål (så bruges sidste gang). */
+  targetSeconds?: number;
 }
 
 export interface Workout {
@@ -136,6 +138,8 @@ export interface TemplateExercise {
   variation?: string;
   /** Løftetempo (#561), fx "3-1-1-0". Mangler = intet tempo. */
   tempo?: string;
+  /** Måltid i sekunder for tidssæt (#553), fx 60 for planke. Mangler = intet mål. */
+  targetSeconds?: number;
 }
 
 /** Største tilladte rep-tal i et rep-interval (#257) */

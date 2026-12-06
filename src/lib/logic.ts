@@ -45,3 +45,4 @@ export * from './logic/tempo';
 export * from './logic/shareTemplate';
 export * from './logic/qr';
 export * from './logic/oneRmCalc';
+export * from './logic/countdown';
