@@ -41,3 +41,4 @@ export * from './logic/templateFolders';
 export * from './logic/unfinished';
 export * from './logic/shortcuts';
 export * from './logic/challenges';
+export * from './logic/tempo';
