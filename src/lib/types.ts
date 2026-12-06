@@ -249,6 +249,12 @@ export interface Gym {
   missingEquipment: Equipment[];
 }
 
+/** En indtastning i 1RM-beregneren (#547): vægt i kg × reps */
+export interface OneRmCalcInput {
+  weight: number;
+  reps: number;
+}
+
 export interface AppState {
   version: 1;
   exercises: Exercise[];
@@ -323,6 +329,8 @@ export interface AppState {
   bodyWeight: number | null;
   /** Målvægt i kg (#458). null = intet mål. */
   targetWeight: number | null;
+  /** Sidste vægt × reps i 1RM-beregneren (#547), så den er udfyldt næste gang. Mangler i data fra før. */
+  calcInput?: OneRmCalcInput | null;
   /** Ugentligt mål for arbejdssæt pr. muskelgruppe (#300). null = slået fra for den muskel. */
   setTargets: Record<Muscle, number | null>;
   /** Planlagte træningsdage (#322): 0 = mandag … 6 = søndag. Tom = ingen ugeplan. */

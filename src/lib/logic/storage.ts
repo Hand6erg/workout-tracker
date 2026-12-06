@@ -18,6 +18,7 @@ import { cleanGyms } from './gyms';
 import { cleanCollapsedFolders, cleanTemplateFolder, cleanTemplateFolders } from './templateFolders';
 import { cleanInstallPrompt } from './install';
 import { cleanChallenges } from './challenges';
+import { cleanCalcInput } from './oneRmCalc';
 
 /* ---------- Gem/indlæs ---------- */
 
@@ -119,6 +120,8 @@ function readState(raw: string | null): AppState | null {
       bodyWeight: typeof parsed.bodyWeight === 'number' && parsed.bodyWeight > 0 ? parsed.bodyWeight : null,
       // Målvægten fra før #458 findes ikke
       targetWeight: cleanTargetWeight(parsed.targetWeight),
+      // 1RM-beregnerens indtastning fra før #547 findes ikke
+      calcInput: cleanCalcInput(parsed.calcInput),
       // RPE-indstillingen fra før #237 findes ikke – feltet var altid vist
       showRpe: typeof parsed.showRpe === 'boolean' ? parsed.showRpe : true,
       // Vægtenheden fra før #344 findes ikke – alt var i kg
