@@ -118,3 +118,21 @@ export function tempoPhaseAt(tempo: string, elapsedMs: number, prevMs?: number):
   }
   return { rep: now.rep, phase: TEMPO_PHASES[now.idx], secondsLeft: Math.ceil(now.leftMs / 1000), beep };
 }
+
+// Tempo training 2/3 (#562): metronome texts and filling the counted reps into a set.
+
+/** Fasernes danske navne i metronomen */
+export const TEMPO_PHASE_LABEL: Record<TempoPhase, string> = { ned: 'Ned', bund: 'Bund', op: 'Op', top: 'Top' };
+
+/** Hele reps, der er gennemført efter `elapsedMs` med dette tempo. Ugyldigt tempo → 0. */
+export function tempoRepsDone(tempo: string, elapsedMs: number): number {
+  const t = parseTempo(tempo);
+  if (!t) return 0;
+  const repMs = tempoSeconds(t).reduce((a, b) => a + b, 0) * 1000;
+  return Math.max(0, Math.floor(elapsedMs / repMs));
+}
+
+/** Sættet, som metronomens reps udfyldes i: første ikke-afkrydsede arbejdssæt, ellers første ikke-afkrydsede sæt. */
+export function tempoFillSetId(sets: { id: string; done: boolean; warmup?: boolean }[]): string | null {
+  return (sets.find((s) => !s.done && !s.warmup) ?? sets.find((s) => !s.done))?.id ?? null;
+}
