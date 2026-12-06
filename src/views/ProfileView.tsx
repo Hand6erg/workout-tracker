@@ -20,6 +20,7 @@ import { TypoCheckSheet } from '../components/TypoCheckSheet';
 import { ImportSheet } from '../components/ImportSheet';
 import { GymsSection } from '../components/GymsSection';
 import { ChallengesSection } from '../components/ChallengesSection';
+import { OneRmCalcSection } from '../components/OneRmCalc';
 import { ConfirmButton, Empty } from '../components/ui';
 import {
   BAR_OPTIONS_KG,
@@ -99,6 +100,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
       <ChallengesSection />
       <ProfileGoals />
       <RecordsWall />
+      <OneRmCalcSection />
       <MostLifted />
       <MilestonesSection />
       <BodySection />

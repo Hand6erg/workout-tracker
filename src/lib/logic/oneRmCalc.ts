@@ -2,8 +2,8 @@
 // logged set. Uses the same Epley estimate as logged sets and rounds every row to a weight that
 // can actually be loaded with the user's bar and plates (like the percentage table).
 
-import type { AppState, OneRmCalcInput, WeightUnit } from '../types';
-import { estimate1RM } from './core';
+import type { AppState, OneRmCalcInput, WeightUnit, Workout } from '../types';
+import { estimate1RM, isMainSet, isTimedSet, num } from './core';
 import { nearestLoadableKg } from './plates';
 
 /** Rækkerne i tabellen (antal reps) */
@@ -56,4 +56,25 @@ export function cleanCalcInput(v: unknown): OneRmCalcInput | null {
   const { weight, reps } = v as Record<string, unknown>;
   if (typeof weight !== 'number' || typeof reps !== 'number' || !validCalcInput(weight, reps)) return null;
   return { weight: Math.round(weight * 100) / 100, reps };
+}
+
+/**
+ * Forudfyldning fra øvelsessiden (#548): det bedste sæt (højeste e1RM) fra seneste træning med
+ * øvelsen. Opvarmning, drop-sæt, tidssæt og sæt uden for 1–20 reps springes over. `null` = intet at bruge.
+ */
+export function calcPrefill(history: Workout[], exerciseId: string): OneRmCalcInput | null {
+  const latest = [...history]
+    .sort((a, b) => b.startedAt - a.startedAt)
+    .map((w) =>
+      w.exercises
+        .filter((e) => e.exerciseId === exerciseId)
+        .flatMap((e) => e.sets)
+        .filter((s) => isMainSet(s) && !isTimedSet(s))
+        .map((s) => ({ weight: num(s.weight), reps: num(s.reps) }))
+        .filter((s) => validCalcInput(s.weight, s.reps)),
+    )
+    .find((sets) => sets.length > 0);
+  if (!latest) return null;
+  const best = latest.reduce((a, s) => (estimate1RM(s.weight, s.reps) > estimate1RM(a.weight, a.reps) ? s : a));
+  return { weight: Math.round(best.weight * 100) / 100, reps: best.reps };
 }

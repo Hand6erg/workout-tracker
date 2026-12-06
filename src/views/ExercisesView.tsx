@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { GoalsSection } from '../components/GoalsSection';
 import { LifetimeCard } from '../components/LifetimeCard';
 import { PercentTable } from '../components/PercentTable';
+import { OneRmCalcButton } from '../components/OneRmCalc';
 import { RepMaxTable } from '../components/RepMaxTable';
 import { RestControls } from '../components/RestPicker';
 import { WeightStepSection } from '../components/WeightStepSection';
@@ -328,6 +329,7 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
       {kind === 'reps' && <WeightStepSection exerciseId={ex.id} />}
       {kind === 'reps' && <GoalsSection exerciseId={ex.id} />}
       <PercentTable exerciseId={ex.id} />
+      {kind === 'reps' && <OneRmCalcButton exerciseId={ex.id} />}
       {used.length > 0 && (
         <div className="chips variation-filter" role="group" aria-label="Vis variant">
           {[

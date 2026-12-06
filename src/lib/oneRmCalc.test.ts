@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CALC_REPS, estimate1RM, fromDisplay, initialState, loadState, oneRmCalculator, reducer } from './logic';
+import type { SetEntry, Workout } from './types';
+import { CALC_REPS, calcPrefill, estimate1RM, fromDisplay, initialState, loadState, oneRmCalculator, reducer } from './logic';
 
 describe('1RM calculator (#547)', () => {
   const state = initialState();
@@ -64,5 +65,38 @@ describe('1RM calculator (#547)', () => {
     expect(loaded.calcInput).toBeNull();
     expect(loaded.history).toEqual(state.history);
     expect(loadState(JSON.stringify({ ...old, calcInput: { weight: 'x', reps: 5 } }))!.calcInput).toBeNull();
+  });
+});
+
+describe('1RM calculator prefill from the exercise page (#548)', () => {
+  let n = 0;
+  const set = (weight: string, reps: string, extra: Partial<SetEntry> = {}): SetEntry => ({ id: `s${n++}`, weight, reps, rpe: '', done: true, ...extra });
+  const workout = (at: number, exerciseId: string, sets: SetEntry[]): Workout => ({
+    id: `w${n++}`,
+    name: 'Push',
+    startedAt: at,
+    finishedAt: at + 1,
+    exercises: [{ id: `e${n++}`, exerciseId, sets }],
+  });
+
+  it('takes the best set of the most recent workout with the exercise', () => {
+    const history = [
+      workout(100, 'bench', [set('60', '10', { warmup: true }), set('90', '6'), set('95', '3'), set('130', '12', { tag: 'drop' })]),
+      workout(300, 'squat', [set('140', '5')]),
+      workout(50, 'bench', [set('120', '5')]),
+    ];
+    // 90 × 6 (e1RM 108) beats 95 × 3 (e1RM 104.5); the older 120 × 5 is ignored
+    expect(calcPrefill(history, 'bench')).toEqual({ weight: 90, reps: 6 });
+    expect(calcPrefill(history, 'squat')).toEqual({ weight: 140, reps: 5 });
+  });
+
+  it('skips undone, timed and out-of-range sets, and gives null without usable sets', () => {
+    const history = [
+      workout(200, 'bench', [set('100', '5', { done: false }), set('', '', { seconds: '60' }), set('80', '25')]),
+      workout(100, 'bench', [set('80', '8')]),
+    ];
+    expect(calcPrefill(history, 'bench')).toEqual({ weight: 80, reps: 8 });
+    expect(calcPrefill(history, 'deadlift')).toBeNull();
+    expect(calcPrefill([], 'bench')).toBeNull();
   });
 });
