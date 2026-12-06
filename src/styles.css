@@ -26,6 +26,7 @@
   --break-soft: rgba(96, 165, 250, 0.18);
   --staging: #f5c400;
   --staging-text: #111;
+  --qr-bg: #fff;
   --radius: 14px;
   --tabbar-h: 64px;
   color-scheme: dark;
@@ -61,6 +62,7 @@
   --undo-accent: #ff8a5c;
   --break: #2563eb;
   --break-soft: rgba(37, 99, 235, 0.12);
+  --qr-bg: #fff;
   color-scheme: light;
 }
 
@@ -999,3 +1001,7 @@ button.year-cell { cursor: pointer; }
 .share-tpl-new { font-size: 0.75rem; padding: 2px 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
 .share-tpl-foot { display: flex; gap: 10px; }
 .share-tpl-foot > * { flex: 1; }
+.share-tpl .share-qr, .share-tpl .share-qr-too-big { margin: 12px 0 0; }
+.share-qr { display: grid; justify-items: center; gap: 8px; }
+.share-qr svg { width: min(100%, 280px); height: auto; border-radius: 8px; background: var(--qr-bg); }
+.share-qr figcaption { font-size: 0.85rem; text-align: center; }

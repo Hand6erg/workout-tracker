@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
+  encodeQr,
   parseSharedTemplate,
+  QR_SHARE_MAX_VERSION,
+  qrSvgPath,
   sharedTemplateLink,
   sharedTemplatePreview,
   sharedTemplateSize,
@@ -21,6 +24,7 @@ function appBaseUrl(): string {
 export function ShareTemplateSheet({ template, onClose }: { template: Template; onClose: () => void }) {
   const { state } = useStore();
   const [status, setStatus] = useState<'idle' | 'copied' | 'shared' | 'failed'>('idle');
+  const [showQr, setShowQr] = useState(false);
   const code = templateShareCode(state, template.id);
   const shared = code ? parseSharedTemplate(code) : null;
   const link = code ? sharedTemplateLink(appBaseUrl(), code) : '';
@@ -78,9 +82,33 @@ export function ShareTemplateSheet({ template, onClose }: { template: Template; 
               <textarea readOnly value={link} rows={3} onFocus={(e) => e.currentTarget.select()} aria-label="Delelink" />
             </label>
           )}
+          {showQr ? (
+            <ShareQr link={link} />
+          ) : (
+            <button className="btn-secondary wide" onClick={() => setShowQr(true)}>
+              ▦ Vis QR-kode
+            </button>
+          )}
         </div>
       )}
     </Modal>
+  );
+}
+
+/** Delelinket som QR-kode (#800), som en ven kan scanne med telefonens kamera */
+function ShareQr({ link }: { link: string }) {
+  const qr = useMemo(() => encodeQr(link, { maxVersion: QR_SHARE_MAX_VERSION }), [link]);
+  if (!qr) return <p className="muted share-qr-too-big">Skabelonen er for stor til en QR-kode – del linket i stedet.</p>;
+  const quiet = 4;
+  const dim = qr.size + quiet * 2;
+  return (
+    <figure className="share-qr">
+      <svg role="img" aria-label="QR-kode til skabelonen" viewBox={`0 0 ${dim} ${dim}`} shapeRendering="crispEdges">
+        <rect width={dim} height={dim} fill="#fff" />
+        <path d={qrSvgPath(qr, quiet)} fill="#000" />
+      </svg>
+      <figcaption className="muted">Scan koden med kameraet på en anden telefon for at åbne linket.</figcaption>
+    </figure>
   );
 }
 
