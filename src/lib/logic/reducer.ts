@@ -28,6 +28,7 @@ import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
 import { exerciseLabel, variationOf, withVariation } from './variations';
 import { tempoFillSetId, tempoOf, withTempo } from './tempo';
+import { targetSecondsOf } from './countdown';
 import type { ImportChoice } from './importMatch';
 import { dismissInstall, noteAppOpened } from './install';
 import { applyTemplateChanges } from './templateUpdate';
@@ -334,7 +335,7 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
         startedAt: action.now,
         ...(tpl ? { templateId: tpl.id } : {}),
         exercises: tpl
-          ? withFreshSupersetIds(tpl.exercises, (e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e), ...backOffFlagOf(e), ...variationOf(e), ...tempoOf(e) }))
+          ? withFreshSupersetIds(tpl.exercises, (e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e), ...backOffFlagOf(e), ...variationOf(e), ...tempoOf(e), ...targetSecondsOf(e) }))
           : (action.exerciseIds ?? []).filter((id) => state.exercises.some((e) => e.id === id)).map((id) => newWorkoutExercise(id)),
       };
       return { ...state, active, rest: null, lastFinishedId: null };
@@ -359,7 +360,7 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
           ...repRangeOf(e),
           ...backOffFlagOf(e),
           ...variationOf(e),
-          ...tempoOf(e),
+          ...tempoOf(e), ...targetSecondsOf(e),
         })),
       };
       return { ...state, active, rest: null, lastFinishedId: null };
@@ -597,13 +598,18 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
           ),
         })),
       }));
-    case 'STOP_SET_TIMER':
-      return mapActive(state, (w) =>
+    case 'STOP_SET_TIMER': {
+      // Nedtælling (#553): stop gemmer hele den holdte tid (også ud over målet), krydser sættet af og starter pausen
+      const running = state.active?.exercises.find((e) => e.id === action.weId)?.sets.find((s) => s.id === action.setId);
+      const stopped = mapActive(state, (w) =>
         mapExercise(w, action.weId, (e) => ({
           ...e,
           sets: e.sets.map((s) => (s.id === action.setId ? stopTimer(s, action.now) : s)),
         })),
       );
+      if (!running?.timerStartedAt || running.done) return stopped;
+      return reducer(stopped, { type: 'TOGGLE_SET', weId: action.weId, setId: action.setId, now: action.now });
+    }
     case 'SET_SET_TAG':
       return mapActive(state, (w) =>
         mapExercise(w, action.weId, (e) => ({
@@ -1088,7 +1094,7 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
             ...repRangeOf(e),
             ...backOffFlagOf(e),
             ...variationOf(e),
-            ...tempoOf(e),
+            ...tempoOf(e), ...targetSecondsOf(e),
           })),
         ),
       };

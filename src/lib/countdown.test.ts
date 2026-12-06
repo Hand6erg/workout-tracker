@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { cleanTargetSeconds, countdown, initialState, loadState, reducer, setTargetSeconds } from './logic';
+import type { AppState, SetEntry, Template, Workout } from './types';
+
+const T0 = new Date(2026, 10, 1, 17).getTime();
+const set = (extra: Partial<SetEntry> = {}): SetEntry => ({ id: 'x', weight: '', reps: '', rpe: '', done: false, ...extra });
+
+function past(seconds: string[]): Workout {
+  return {
+    id: 'old',
+    name: 'Core',
+    startedAt: T0 - 86_400_000,
+    finishedAt: T0 - 86_000_000,
+    exercises: [{ id: 'oe', exerciseId: 'plank', sets: seconds.map((s, i) => set({ id: `o${i}`, seconds: s, done: true })) }],
+  };
+}
+
+function start(base: AppState, tpl?: Template): AppState {
+  const s = tpl ? { ...base, templates: [...base.templates, tpl] } : base;
+  return tpl
+    ? reducer(s, { type: 'START_WORKOUT', templateId: tpl.id, now: T0 })
+    : reducer(s, { type: 'START_WORKOUT', exerciseIds: ['plank'], now: T0 });
+}
+
+describe('timed-set countdown (#553)', () => {
+  const tpl: Template = { id: 'core', name: 'Core', exercises: [{ exerciseId: 'plank', sets: 2, targetSeconds: 60 }] };
+
+  it('takes the target from the template, then from last time, and none for a new exercise', () => {
+    let s = start({ ...initialState(), history: [past(['45', '40'])] }, tpl);
+    let we = s.active!.exercises[0];
+    expect(we.targetSeconds).toBe(60);
+    expect(setTargetSeconds(s, we, we.sets[1].id)).toBe(60);
+
+    s = start({ ...initialState(), history: [past(['45', '40'])] });
+    we = s.active!.exercises[0];
+    expect(we.targetSeconds).toBeUndefined();
+    expect(setTargetSeconds(s, we, we.sets[0].id)).toBe(45);
+
+    s = start(initialState());
+    we = s.active!.exercises[0];
+    expect(setTargetSeconds(s, we, we.sets[0].id)).toBeNull();
+    expect(setTargetSeconds(s, we, 'missing')).toBeNull();
+  });
+
+  it('gives no target for warm-up sets and ignores invalid targets', () => {
+    const s = start({ ...initialState(), history: [past(['45'])] });
+    const we = { ...s.active!.exercises[0], sets: [set({ id: 'w', warmup: true }), ...s.active!.exercises[0].sets] };
+    expect(setTargetSeconds(s, we, 'w')).toBeNull();
+    for (const bad of [0, -5, 2.5, 4000, 'abc', null, undefined]) expect(cleanTargetSeconds(bad)).toBeNull();
+    expect(cleanTargetSeconds('90')).toBe(90);
+    const bad = start(initialState(), { ...tpl, id: 'bad', exercises: [{ exerciseId: 'plank', sets: 1, targetSeconds: -3 }] });
+    expect(bad.active!.exercises[0].targetSeconds).toBeUndefined();
+  });
+
+  it('counts down before, at and after the target with 3-2-1-0 cues', () => {
+    const running = set({ timerStartedAt: T0 });
+    const at = (s: number) => countdown(running, 60, T0 + s * 1000);
+    expect(at(10)).toEqual({ held: 10, left: 50, over: 0, cue: null });
+    expect(at(57)?.cue).toBe(3);
+    expect(at(58)?.cue).toBe(2);
+    expect(at(59)?.cue).toBe(1);
+    expect(at(60)).toEqual({ held: 60, left: 0, over: 0, cue: 0 });
+    expect(at(68)).toEqual({ held: 68, left: 0, over: 8, cue: null });
+    expect(countdown(set(), 60, T0)).toBeNull();
+    expect(countdown(running, null, T0)).toBeNull();
+  });
+
+  it('stopping saves the time held over target, ticks the set off and starts rest', () => {
+    let s = start(initialState(), tpl);
+    const we = s.active!.exercises[0];
+    const id = we.sets[0].id;
+    s = reducer(s, { type: 'START_SET_TIMER', weId: we.id, setId: id, now: T0 });
+    s = reducer(s, { type: 'STOP_SET_TIMER', weId: we.id, setId: id, now: T0 + 68_000 });
+    const done = s.active!.exercises[0].sets[0];
+    expect(done.seconds).toBe('68');
+    expect(done.done).toBe(true);
+    expect(done.timerStartedAt).toBeUndefined();
+    expect(s.rest?.endsAt).toBeGreaterThan(T0 + 68_000);
+
+    // Stopping a timer that isn't running changes nothing; an already ticked set is not unticked
+    expect(reducer(s, { type: 'STOP_SET_TIMER', weId: we.id, setId: id, now: T0 + 70_000 }).active!.exercises[0].sets[0].done).toBe(true);
+  });
+
+  it('loads old state without targets unchanged', () => {
+    const old = { ...initialState(), templates: [{ id: 't', name: 'Gammel', exercises: [{ exerciseId: 'plank', sets: 3 }] }], history: [past(['30'])] };
+    const loaded = loadState(JSON.stringify(old))!;
+    expect(loaded.templates.find((t) => t.id === 't')!.exercises[0]).toEqual({ exerciseId: 'plank', sets: 3 });
+    expect(loaded.history).toEqual(old.history);
+    const s = start(loaded, loaded.templates.find((t) => t.id === 't'));
+    expect(s.active!.exercises[0].targetSeconds).toBeUndefined();
+  });
+});

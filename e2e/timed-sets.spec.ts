@@ -42,8 +42,9 @@ test('Planke: stopuret tæller op og udfylder sekunderne (#134)', async ({ page 
   await card.getByRole('button', { name: 'Stop stopur sæt 1' }).click();
   // Uret kører også i virkelig tid under skærmbilledet, så et sekund ekstra er ok
   await expect(card.getByLabel('Sekunder sæt 1')).toHaveValue(/^3[01]$/);
-  await card.getByRole('button', { name: 'Udført sæt 1' }).click();
+  // Stop krydser sættet af og starter pausen (#553)
   await expect(card.getByRole('button', { name: 'Udført sæt 1' })).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: 'test-results/timed-set-stopped.png' });
 
   await finishAndOpenHistory(page);
   await expect(page.getByRole('dialog')).toContainText(/3[01] sek\./);
