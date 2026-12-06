@@ -988,3 +988,14 @@ button.year-cell { cursor: pointer; }
 .detail-ex h3 .tempo-note { color: var(--muted); font-weight: 500; font-size: 0.85em; }
 .summary-tut p { margin: 0; }
 .summary-tut ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* Del en skabelon (#799) */
+.share-tpl p { margin: 0 0 8px; }
+.share-tpl .wide + .wide { margin-top: 8px; }
+.share-tpl-name { margin: 0 0 4px; }
+.share-tpl-list { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
+.share-tpl-list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.share-tpl-list li > span:first-child { flex: 1; }
+.share-tpl-new { font-size: 0.75rem; padding: 2px 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+.share-tpl-foot { display: flex; gap: 10px; }
+.share-tpl-foot > * { flex: 1; }

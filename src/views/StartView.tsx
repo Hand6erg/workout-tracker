@@ -27,6 +27,7 @@ import {
 import type { AppState } from '../lib/types';
 import { RepRangeSheet } from '../components/RepRangeSheet';
 import { MoveToFolderSheet, RenameFolderSheet } from '../components/TemplateFolderSheets';
+import { ShareTemplateSheet } from '../components/ShareTemplateSheet';
 import { useMemo, useState } from 'react';
 import { WorkoutDetail } from './HistoryView';
 import type { Template } from '../lib/types';
@@ -47,6 +48,9 @@ export function StartView({ onOpenWorkout, onOpenChallenges }: { onOpenWorkout: 
   const [folderFor, setFolderFor] = useState<string | null>(null);
   const folderTemplate = state.templates.find((t) => t.id === folderFor);
   const [renaming, setRenaming] = useState<string | null>(null);
+  // "🔗 Del" (#799)
+  const [shareFor, setShareFor] = useState<string | null>(null);
+  const shareTemplate = state.templates.find((t) => t.id === shareFor);
   // "Sortér"-tilstand med Flyt op / Flyt ned (#520)
   const [sorting, setSorting] = useState(false);
   const openWorkout = state.history.find((w) => w.id === openId);
@@ -77,7 +81,7 @@ export function StartView({ onOpenWorkout, onOpenChallenges }: { onOpenWorkout: 
     </article>
   );
   const templateCard = (t: Template) => (
-    <article key={t.id} className="card" aria-label={`Skabelon ${t.name}`}>
+    <article key={t.id} className="card" aria-label={`Skabelon ${t.name}`} data-template-id={t.id}>
       <header>
         <h3>
           {t.name}
@@ -113,6 +117,9 @@ export function StartView({ onOpenWorkout, onOpenChallenges }: { onOpenWorkout: 
           onClick={() => dispatch({ type: 'ARCHIVE_TEMPLATE', templateId: t.id, archived: !t.archived })}
         >
           {t.archived ? 'Hent fra arkiv' : '🗄 Arkivér'}
+        </button>
+        <button className="btn-ghost small" aria-label={`Del ${t.name}`} onClick={() => setShareFor(t.id)}>
+          🔗 Del
         </button>
       </div>
     </article>
@@ -253,6 +260,7 @@ export function StartView({ onOpenWorkout, onOpenChallenges }: { onOpenWorkout: 
 
       {!state.active && hasHistory && <RecoveryCard state={state} onOpenWorkout={setOpenId} />}
       {folderTemplate && <MoveToFolderSheet template={folderTemplate} onClose={() => setFolderFor(null)} />}
+      {shareTemplate && <ShareTemplateSheet template={shareTemplate} onClose={() => setShareFor(null)} />}
       {renaming && <RenameFolderSheet folder={renaming} onClose={() => setRenaming(null)} />}
       {repsTemplate && <RepRangeSheet template={repsTemplate} onClose={() => setRepsFor(null)} />}
       {openWorkout && <WorkoutDetail w={openWorkout} onClose={() => setOpenId(null)} onOpenWorkout={onOpenWorkout} />}

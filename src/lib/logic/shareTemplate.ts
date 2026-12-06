@@ -270,3 +270,23 @@ export function addSharedTemplate(state: AppState, shared: SharedTemplate, now: 
   const tpl: Template = { id: templateId, name: freeTemplateName(state.templates, shared.name), exercises: normalizeSupersets(lines), updatedAt: now };
   return { ...state, exercises, templates: [...state.templates, tpl] };
 }
+
+/** "Push – 5 øvelser, 15 sæt" (#799) – til del-teksten og forhåndsvisningen */
+export function sharedTemplateSummary(name: string, size: { exercises: number; sets: number }): string {
+  return `${name} – ${size.exercises} ${size.exercises === 1 ? 'øvelse' : 'øvelser'}, ${size.sets} sæt`;
+}
+
+/** Linjerne i en delt skabelon med navn til forhåndsvisningen (#799). `isNew` = en egen øvelse, modtageren ikke har. */
+export function sharedTemplatePreview(state: Pick<AppState, 'exercises'>, t: SharedTemplate): { name: string; sets: number; isNew: boolean }[] {
+  const out: { name: string; sets: number; isNew: boolean }[] = [];
+  for (const l of t.lines) {
+    if (l.custom) {
+      const c = l.custom;
+      out.push({ name: c.name, sets: l.sets, isNew: !state.exercises.some((e) => sameName(e.name, c.name)) });
+    } else {
+      const ex = state.exercises.find((e) => e.id === l.exerciseId);
+      if (ex) out.push({ name: ex.name, sets: l.sets, isNew: false });
+    }
+  }
+  return out;
+}
