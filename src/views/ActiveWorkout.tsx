@@ -7,6 +7,8 @@ import { RestPicker, formatRest } from '../components/RestPicker';
 import { FinisherList, IntervalBar, IntervalButton } from '../components/IntervalTimer';
 import { SwapPicker } from '../components/SwapPicker';
 import { VariationSheet } from '../components/VariationSheet';
+import { TempoMetronome, TempoSheet } from '../components/TempoSheet';
+import { unlockAudio } from '../lib/alerts';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
 import {
   canMoveExercise,
@@ -77,6 +79,7 @@ import {
   backOffPct,
   BACK_OFF_PCTS,
   cleanVariation,
+  formatTempo,
 } from '../lib/logic';
 import type { SetTag, WeightUnit } from '../lib/types';
 import { useNow, useStore, useUnit } from '../lib/store';
@@ -820,6 +823,11 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   // Variant (#480): "Bænkpres · Pause"
   const [variationOpen, setVariationOpen] = useState(false);
   const variation = cleanVariation(we.variation);
+  // Løftetempo (#562): "Tempo 3-1-1-0" og metronomen "▶ Tempo"
+  const [tempoOpen, setTempoOpen] = useState(false);
+  const [metronomeOpen, setMetronomeOpen] = useState(false);
+  const tempo = formatTempo(we.tempo);
+  const showTempo = !!tempo || kind === 'reps';
   // Teknik-tips (#339): "?" vises kun når øvelsen har tips
   const cues = exerciseCues(state, we.exerciseId);
   const [cuesOpen, setCuesOpen] = useState(false);
@@ -847,6 +855,15 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
           >
             {variation ? `· ${variation}` : '+ variant'}
           </button>
+          {showTempo && (
+            <button
+              className={`variation-btn tempo-btn${tempo ? ' on' : ''}`}
+              aria-label={tempo ? `Tempo for ${name}: ${tempo}` : `Tempo for ${name}`}
+              onClick={() => setTempoOpen(true)}
+            >
+              {tempo ? `Tempo ${tempo}` : '+ tempo'}
+            </button>
+          )}
         </h3>
         {cues.length > 0 && (
           <button className="btn-ghost small cues-btn" aria-label={`Teknik for ${name}`} onClick={() => setCuesOpen(true)}>
@@ -891,6 +908,33 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
           onPick={(v) => {
             dispatch({ type: 'SET_EXERCISE_VARIATION', weId: we.id, variation: v });
             setVariationOpen(false);
+          }}
+        />
+      )}
+      {tempo && !edit && (
+        <button className="btn-secondary small tempo-play" onClick={() => { unlockAudio(); setMetronomeOpen(true); }}>
+          ▶ Tempo
+        </button>
+      )}
+      {tempoOpen && (
+        <TempoSheet
+          name={name}
+          current={tempo}
+          onClose={() => setTempoOpen(false)}
+          onSave={(t) => {
+            dispatch({ type: 'SET_EXERCISE_TEMPO', weId: we.id, tempo: t });
+            setTempoOpen(false);
+          }}
+        />
+      )}
+      {metronomeOpen && tempo && (
+        <TempoMetronome
+          name={name}
+          tempo={tempo}
+          onClose={() => setMetronomeOpen(false)}
+          onFill={(reps) => {
+            dispatch({ type: 'FILL_TEMPO_REPS', weId: we.id, reps });
+            setMetronomeOpen(false);
           }}
         />
       )}

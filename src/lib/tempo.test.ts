@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatTempo, initialState, loadState, parseTempo, reducer, tempoPhaseAt, timeUnderTension, toCsv, workoutAsText } from './logic';
+import { formatTempo, initialState, loadState, parseTempo, reducer, tempoFillSetId, tempoPhaseAt, tempoRepsDone, timeUnderTension, toCsv, workoutAsText, TEMPO_PHASE_LABEL } from './logic';
 import type { AppState, Workout } from './types';
 
 const T0 = new Date('2026-12-01T10:00:00').getTime();
@@ -140,5 +140,38 @@ describe('tempo in the data (#561)', () => {
   it('appends "@ 3-1-1-0" to the exercise in the workout text', () => {
     const s = { ...initialState(), history: [done('w1', '3-1-1-0')] };
     expect(workoutAsText(s, 'w1')).toContain('Bænkpres: 80×5 @ 3-1-1-0');
+  });
+});
+
+describe('metronome reps and filling them in (#562)', () => {
+  it('counts whole reps done and names the phases in Danish', () => {
+    expect(tempoRepsDone('3-1-1-0', 0)).toBe(0);
+    expect(tempoRepsDone('3-1-1-0', 4_999)).toBe(0);
+    expect(tempoRepsDone('3-1-1-0', 5_000)).toBe(1);
+    expect(tempoRepsDone('3-1-1-0', 26_000)).toBe(5);
+    expect(tempoRepsDone('nope', 26_000)).toBe(0);
+    expect(TEMPO_PHASE_LABEL.ned).toBe('Ned');
+  });
+
+  it('picks the first unticked working set, else the first unticked set', () => {
+    expect(tempoFillSetId([{ id: 'w', done: false, warmup: true }, { id: 'a', done: true }, { id: 'b', done: false }])).toBe('b');
+    expect(tempoFillSetId([{ id: 'w', done: false, warmup: true }, { id: 'a', done: true }])).toBe('w');
+    expect(tempoFillSetId([{ id: 'a', done: true }])).toBeNull();
+  });
+
+  it('fills the counted reps into the next unticked set, also when editing History', () => {
+    let s = reducer(initialState(), { type: 'START_WORKOUT', now: T0 });
+    s = reducer(s, { type: 'ADD_EXERCISES', exerciseIds: ['bench'] });
+    const we = s.active!.exercises[0];
+    s = reducer(s, { type: 'FILL_TEMPO_REPS', weId: we.id, reps: 5 });
+    expect(s.active!.exercises[0].sets[0].reps).toBe('5');
+    expect(reducer(s, { type: 'FILL_TEMPO_REPS', weId: we.id, reps: 0 })).toBe(s);
+
+    let h: AppState = { ...initialState(), history: [done('w1')] };
+    h = reducer(h, { type: 'EDIT_WORKOUT', workoutId: 'w1' });
+    h = reducer(h, { type: 'ADD_SET', weId: 'w1-e', edit: true });
+    h = reducer(h, { type: 'FILL_TEMPO_REPS', weId: 'w1-e', reps: 7, edit: true });
+    expect(h.editing!.exercises[0].sets[0].reps).toBe('5');
+    expect(h.editing!.exercises[0].sets[1].reps).toBe('7');
   });
 });

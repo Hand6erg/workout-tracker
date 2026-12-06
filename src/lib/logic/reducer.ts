@@ -27,7 +27,7 @@ import { cleanTargetWeight } from './bodyTrend';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
 import { exerciseLabel, variationOf, withVariation } from './variations';
-import { tempoOf, withTempo } from './tempo';
+import { tempoFillSetId, tempoOf, withTempo } from './tempo';
 import type { ImportChoice } from './importMatch';
 import { dismissInstall, noteAppOpened } from './install';
 import { applyTemplateChanges } from './templateUpdate';
@@ -445,6 +445,13 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       return mapActive(state, (w) => mapExercise(w, action.weId, (e) => withVariation(e, action.variation)));
     case 'SET_EXERCISE_TEMPO':
       return mapActive(state, (w) => mapExercise(w, action.weId, (e) => withTempo(e, action.tempo)));
+    case 'FILL_TEMPO_REPS': {
+      if (!(action.reps > 0)) return state;
+      const we = state.active?.exercises.find((e) => e.id === action.weId);
+      const setId = we && tempoFillSetId(we.sets);
+      if (!setId) return state;
+      return reducer(state, { type: 'UPDATE_SET', weId: action.weId, setId, patch: { reps: String(Math.floor(action.reps)) } });
+    }
     case 'SET_WORKOUT_NOTE':
       return mapActive(state, (w) => withNote(w, action.note));
     case 'SET_WORKOUT_FEELING': {
