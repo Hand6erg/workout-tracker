@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatDuration, formatWeight, milestonesUnlockedBy, RECORD_NAMES, repMaxLine, restSummary, workoutRepMaxes, shareCardLines, templateOrderFromWorkout, volumeChangeText, workoutSummary } from '../lib/logic';
+import { challengesCompletedBy, formatDuration, formatWeight, milestonesUnlockedBy, RECORD_NAMES, repMaxLine, restSummary, workoutRepMaxes, shareCardLines, templateOrderFromWorkout, volumeChangeText, workoutSummary } from '../lib/logic';
 import { shareSummaryImage } from '../lib/shareImage';
 import { useStore, useUnit } from '../lib/store';
 import { formatRest } from '../components/RestPicker';
@@ -7,6 +7,7 @@ import { FinisherList } from '../components/IntervalTimer';
 import { FeelingPicker } from '../components/FeelingPicker';
 import { CopyWorkoutTextButton } from '../components/CopyTextButton';
 import { TemplateUpdateCard } from '../components/TemplateUpdateCard';
+import { challengeName } from '../components/ChallengesSection';
 
 /** Opsummering lige efter "Afslut" (#143) */
 export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void; onOpenMilestones: () => void }) {
@@ -18,6 +19,8 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
   if (!s) return null;
   const pct = s.volumeChangePct;
   const newBadges = milestonesUnlockedBy(state, s.workoutId);
+  // Udfordringer som denne træning bragte i mål (#543)
+  const wonChallenges = challengesCompletedBy(state, s.workoutId);
   const w = state.history.find((h) => h.id === s.workoutId);
   const rest = w ? restSummary(w, state) : null;
   const repMaxes = workoutRepMaxes(state, s.workoutId);
@@ -97,6 +100,16 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
         <section className="card summary-finishers" aria-label="Finisher">
           <h2>⏱ Finisher</h2>
           <FinisherList finishers={w.finishers} />
+        </section>
+      )}
+
+      {wonChallenges.length > 0 && (
+        <section className="card summary-challenges" aria-label="Udfordring klaret">
+          {wonChallenges.map((c) => (
+            <p key={c.id} className="summary-challenge" role="status">
+              🏁 <strong>Udfordring klaret: {challengeName(state, c)}</strong> 🎉
+            </p>
+          ))}
         </section>
       )}
 

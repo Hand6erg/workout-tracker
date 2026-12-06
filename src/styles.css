@@ -623,6 +623,12 @@ p.feeling-line { margin: 4px 0 8px; }
 .challenge-card { display: grid; gap: 6px; cursor: pointer; border: 1px solid var(--line); }
 .challenge-card .challenge-open { justify-self: end; padding: 4px 8px; font-size: 0.85rem; }
 .challenge-preset { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin: 0; }
+.challenge-done-title { font-size: 0.95rem; margin: 16px 0 6px; }
+.challenge-done-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.challenge-done { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--ok-soft); }
+.summary-challenges { border-color: var(--ok); background: var(--ok-soft); }
+.summary-challenge { margin: 0; color: var(--ok); }
+.summary-challenge + .summary-challenge { margin-top: 6px; }
 
 /* Restitution (#287) */
 .recovery { margin-top: 14px; }

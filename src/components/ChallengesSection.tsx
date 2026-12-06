@@ -3,9 +3,11 @@ import {
   CHALLENGE_PRESETS,
   MAX_CHALLENGE_DAYS,
   challengeAmount,
+  challengeDateText,
   challengePace,
   challengeProgress,
   challengeTitle,
+  finishedChallenges,
   runningChallenges,
 } from '../lib/logic';
 import type { AppState, Challenge, ChallengeKind } from '../lib/types';
@@ -37,6 +39,7 @@ export function ChallengesSection() {
   const [making, setMaking] = useState(false);
   const now = Date.now();
   const running = runningChallenges(state, now);
+  const finished = finishedChallenges(state);
   const runningNames = new Set(running.map((c) => c.name).filter(Boolean));
   return (
     <section aria-label="Udfordringer" id="udfordringer">
@@ -104,6 +107,19 @@ export function ChallengesSection() {
         <button className="btn-secondary" onClick={() => setMaking(true)}>
           + Lav din egen
         </button>
+      )}
+      {finished.length > 0 && (
+        <>
+          <h3 className="challenge-done-title">Klarede udfordringer</h3>
+          <ul className="challenge-done-list" aria-label="Klarede udfordringer">
+            {finished.map((c) => (
+              <li key={c.id} className="challenge-done">
+                <span>🏁 {challengeName(state, c)}</span>
+                <small className="muted">{challengeDateText(c.completedAt!)}</small>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );
