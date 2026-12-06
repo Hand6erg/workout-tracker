@@ -667,6 +667,12 @@ p.feeling-line { margin: 4px 0 8px; }
 
 /* Procenttabel (#251) */
 .pct-table { margin-top: 8px; }
+.calc-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.calc-fields .field { margin-bottom: 8px; min-width: 0; }
+.calc-hint, .calc-note { margin: 4px 0 10px; font-size: 0.9rem; }
+.calc-result { margin: 4px 0 10px; font-size: 1.1rem; }
+.calc-open { margin-top: 10px; }
+.calc-sheet .modal-backdrop { z-index: 40; }
 .pct-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0; text-align: left; }
 .pct-toggle .section { margin: 20px 0 10px; }
 .pct-base { margin: 0 0 10px; font-size: 0.9rem; }
