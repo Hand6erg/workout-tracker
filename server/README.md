@@ -15,6 +15,20 @@ Data lives in the `db-data` Docker volume and survives restarts. `docker compose
 Settings (see `.env.example` in the repo root): copy to `.env` to change the database password,
 `JWT_SECRET` (at least 32 random characters on a real server) and `CORS_ORIGINS`.
 
+## Run on a server (production, HTTPS)
+`docker-compose.prod.yml` adds [Caddy](https://caddyserver.com) in front of the API. Caddy gets and renews
+an HTTPS certificate for `SITE_DOMAIN` by itself. Only ports 80 and 443 are published; the API and
+PostgreSQL are only reachable inside the compose network. Memory limits fit a ~1 GB RAM VM.
+
+```sh
+cp .env.example .env   # then set real values – all four are required, there are no defaults
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+curl https://$SITE_DOMAIN/health   # → {"ok":true}
+```
+
+A missing value stops `docker compose` with a message naming it. Try it locally with `SITE_DOMAIN=localhost`
+(Caddy then uses its own local certificate: `curl -k https://localhost/health`).
+
 ## Develop / test
 ```sh
 docker run -d --name loeft-testdb -e POSTGRES_USER=loeft -e POSTGRES_PASSWORD=loeft \
