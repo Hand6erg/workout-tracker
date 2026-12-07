@@ -1022,3 +1022,15 @@ button.year-cell { cursor: pointer; }
 .countdown-sub { display: block; font-size: 0.8rem; color: var(--muted); }
 .over-target { color: var(--ok); font-weight: 600; }
 .summary-targets ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* Fremskridt i træningen (#576) */
+.progress-bar {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 16px; margin: 0;
+  background: var(--surface); border: none; border-bottom: 1px solid var(--line); border-radius: 0;
+  color: var(--muted); font-size: 0.8rem; font-weight: 600; text-align: left; cursor: pointer;
+}
+.progress-text { white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 84px; }
+.progress-track { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.progress-fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.25s ease; }
+.progress-bar.complete { color: var(--ok); }
+.progress-bar.complete .progress-fill { background: var(--ok); }

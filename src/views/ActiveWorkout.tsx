@@ -13,6 +13,8 @@ import { ConfirmButton, Empty, Modal } from '../components/ui';
 import {
   canMoveExercise,
   nextUnfinishedSet,
+  workoutProgress,
+  firstUnfinishedSet,
   type SetRef,
   exerciseCues,
   canSwapInTemplate,
@@ -157,6 +159,8 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
         )}
       </header>
 
+      <ProgressBar w={w} onJump={setJump} />
+
       <UnfinishedCard />
 
       <GymPicker />
@@ -202,6 +206,36 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
       )}
     </section>
     </WorkoutCtx.Provider>
+  );
+}
+
+/** Fremskridt (#576): "12 af 20 sæt" under hovedet – et tryk ruller til og fremhæver det første ufærdige sæt */
+function ProgressBar({ w, onJump }: { w: Workout; onJump: (r: SetRef | null) => void }) {
+  const { done, total } = workoutProgress(w);
+  if (total === 0) return null;
+  const complete = done >= total;
+  const text = complete ? `Alle ${total} sæt klaret ✓` : `${done} af ${total} sæt`;
+  const go = () => {
+    const first = firstUnfinishedSet(w);
+    if (!first) return;
+    onJump(first);
+    setTimeout(
+      () => document.getElementById(`set-${first.weId}-${first.setId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+      30,
+    );
+  };
+  return (
+    <button
+      type="button"
+      className={`progress-bar ${complete ? 'complete' : ''}`}
+      aria-label={complete ? `Fremskridt: alle ${total} sæt klaret` : `Fremskridt: ${done} af ${total} sæt – gå til næste sæt`}
+      onClick={go}
+    >
+      <span className="progress-text">{text}</span>
+      <span className="progress-track" aria-hidden="true">
+        <span className="progress-fill" style={{ width: `${Math.round((done / total) * 100)}%` }} />
+      </span>
+    </button>
   );
 }
 
