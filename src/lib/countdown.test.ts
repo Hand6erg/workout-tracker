@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanTargetSeconds, countdown, initialState, loadState, reducer, setTargetSeconds } from './logic';
+import { cleanTargetSeconds, countdown, countdownCuesBetween, countdownText, initialState, loadState, reducer, setTargetSeconds } from './logic';
 import type { AppState, SetEntry, Template, Workout } from './types';
 
 const T0 = new Date(2026, 10, 1, 17).getTime();
@@ -88,5 +88,28 @@ describe('timed-set countdown (#553)', () => {
     expect(loaded.history).toEqual(old.history);
     const s = start(loaded, loaded.templates.find((t) => t.id === 't'));
     expect(s.active!.exercises[0].targetSeconds).toBeUndefined();
+  });
+});
+
+describe('countdown cues and text (#554)', () => {
+  it('gives each 3-2-1-0 cue once, also when a reading skips a second', () => {
+    expect(countdownCuesBetween(60, 56, 57)).toEqual([3]);
+    expect(countdownCuesBetween(60, 57, 59)).toEqual([2, 1]);
+    expect(countdownCuesBetween(60, 59, 60)).toEqual([0]);
+    expect(countdownCuesBetween(60, 60, 61)).toEqual([]);
+    expect(countdownCuesBetween(60, 10, 11)).toEqual([]);
+    // Same reading twice → nothing new
+    expect(countdownCuesBetween(60, 57, 57)).toEqual([]);
+    // Reopened long after the cues → stale cues are skipped
+    expect(countdownCuesBetween(60, 0, 90)).toEqual([]);
+    expect(countdownCuesBetween(null, 56, 60)).toEqual([]);
+  });
+
+  it('shows time left, then the extra time with a plus', () => {
+    const running = set({ timerStartedAt: T0 });
+    expect(countdownText(countdown(running, 60, T0 + 18_000)!)).toBe('0:42');
+    expect(countdownText(countdown(running, 60, T0 + 60_000)!)).toBe('0:00');
+    expect(countdownText(countdown(running, 60, T0 + 68_000)!)).toBe('+0:08');
+    expect(countdownText(countdown(running, 30, T0 + 95_000)!)).toBe('+1:05');
   });
 });

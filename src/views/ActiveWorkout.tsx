@@ -1,14 +1,14 @@
 import { UnfinishedCard } from '../components/UnfinishedCard';
 import { GymPicker } from '../components/GymPicker';
 import { SetTargetRings } from '../components/SetTargets';
-import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ExercisePicker } from '../components/ExercisePicker';
 import { RestPicker, formatRest } from '../components/RestPicker';
 import { FinisherList, IntervalBar, IntervalButton } from '../components/IntervalTimer';
 import { SwapPicker } from '../components/SwapPicker';
 import { VariationSheet } from '../components/VariationSheet';
 import { TempoMetronome, TempoSheet } from '../components/TempoSheet';
-import { unlockAudio } from '../lib/alerts';
+import { playCountdownCue, unlockAudio } from '../lib/alerts';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
 import {
   canMoveExercise,
@@ -25,6 +25,10 @@ import {
   timeLeftEstimate,
   parseClock,
   stopwatchSeconds,
+  countdown,
+  countdownCuesBetween,
+  countdownText,
+  setTargetSeconds,
   lastExerciseNote,
   NOTE_MAX,
   num,
@@ -764,6 +768,23 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   const prev = previousSetsFor(state.history, w, we.exerciseId, we.variation);
   const kind = exerciseKind(state, we.exerciseId);
   const now = useNow(we.sets.some((x) => !!x.timerStartedAt));
+  // Nedtælling for tidssæt (#554): 3-2-1-bip og et langt bip ved målet, med pausealarmens lyd- og vibrationsvalg
+  const heldRef = useRef<Record<string, number>>({});
+  const cueSettings = useRef({ sound: state.restSound, vibrate: state.restVibrate });
+  cueSettings.current = { sound: state.restSound, vibrate: state.restVibrate };
+  useEffect(() => {
+    if (kind !== 'time' || edit) return;
+    for (const s of we.sets) {
+      if (!s.timerStartedAt) {
+        delete heldRef.current[s.id];
+        continue;
+      }
+      const held = stopwatchSeconds(s, now);
+      const before = heldRef.current[s.id] ?? held - 1;
+      heldRef.current[s.id] = held;
+      for (const c of countdownCuesBetween(setTargetSeconds(state, we, s.id), before, held)) playCountdownCue(c, cueSettings.current);
+    }
+  }, [now, kind, edit, we]);
   const hint = state.showHints && !edit ? progressionHint(state, we.exerciseId, we) : null;
   // "Vis RPE-felt" i Profil (#238): slået fra → ingen RPE-kolonne; loggede værdier beholdes
   const showRpe = state.showRpe !== false;
@@ -1038,6 +1059,9 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
             // Tastefejl-tjek (#444): "Mente du 80 kg?" under et afkrydset sæt, der ligner en tastefejl
             const typo = s.done && kind === 'reps' ? suspectSet(state, we.exerciseId, s, w.startedAt) : null;
             const isNext = !s.done && jump?.weId === we.id && jump.setId === s.id;
+            // Nedtælling (#554): målet for tidssæt (skabelon eller sidste gang) og den kørende nedtælling
+            const target = kind === 'time' && !edit && !s.done ? setTargetSeconds(state, we, s.id) : null;
+            const cd = countdown(s, target, now);
             return (
               <Fragment key={s.id}>
               <tr
@@ -1083,8 +1107,9 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                       <input
                         inputMode="numeric"
                         aria-label={`Sekunder ${what} ${i + 1}`}
-                        placeholder={p?.seconds || ''}
-                        value={s.timerStartedAt ? String(stopwatchSeconds(s, now)) : (s.seconds ?? '')}
+                        placeholder={target !== null ? `Mål ${target} s` : p?.seconds || ''}
+                        className={cd ? `countdown-field ${cd.over > 0 ? 'over' : ''}` : undefined}
+                        value={cd ? countdownText(cd) : s.timerStartedAt ? String(stopwatchSeconds(s, now)) : (s.seconds ?? '')}
                         readOnly={!!s.timerStartedAt}
                         onChange={(e) => dispatch({ type: 'UPDATE_SET', weId: we.id, setId: s.id, patch: { seconds: e.target.value } })}
                       />
@@ -1216,6 +1241,20 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                   </button>
                 </td>
               </tr>
+              {cd && (
+                <tr className="countdown-row">
+                  <td colSpan={5}>
+                    <span
+                      role="timer"
+                      aria-label={`Nedtælling ${what} ${i + 1}`}
+                      className={`countdown-big ${cd.over > 0 ? 'over' : ''}`}
+                    >
+                      {countdownText(cd)}
+                    </span>
+                    <span className="countdown-sub">{cd.over > 0 ? `Mål ${target} s nået – hold ud!` : `af ${target} s`}</span>
+                  </td>
+                </tr>
+              )}
               {s.done && restBefore.has(s.id) && (
                 <tr className="rest-row">
                   <td colSpan={showRpe && kind === 'reps' ? 6 : 5}>hvilede {formatClock(restBefore.get(s.id)!)}</td>

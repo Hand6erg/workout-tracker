@@ -156,3 +156,41 @@ test('Planke gemt som skabelon starter med et sekundfelt, og CSV har "Sek." (#13
   await page.clock.runFor(1000);
   await page.screenshot({ path: 'test-results/137-template-plank.png' });
 });
+
+test('nedtælling: en planke med mål 30 s tæller ned og viser tiden over målet i grønt (#554)', async ({ page }) => {
+  // Første gang: 30 sek. bliver målet næste gang
+  const first = await startWith(page, 'plank', 'Planke');
+  await first.card.getByLabel('Sekunder sæt 1').fill('30');
+  await first.card.getByRole('button', { name: 'Udført sæt 1' }).click();
+  await finishAndOpenHistory(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+
+  const { card } = await startWith(page, 'plank', 'Planke');
+  await expect(card.getByLabel('Sekunder sæt 1')).toHaveAttribute('placeholder', 'Mål 30 s');
+  await card.getByRole('button', { name: 'Start stopur sæt 1' }).click();
+  const timer = card.getByRole('timer', { name: 'Nedtælling sæt 1' });
+  await page.clock.runFor(8_000);
+  await expect(timer).toHaveText('0:22');
+  await expect(card.getByLabel('Sekunder sæt 1')).toHaveValue('0:22');
+  await page.screenshot({ path: 'test-results/countdown-running.png' });
+  await page.clock.runFor(30_000);
+  await expect(timer).toHaveText(/^\+0:0[89]$/);
+  await expect(timer).toHaveClass(/over/);
+  await page.screenshot({ path: 'test-results/countdown-over.png' });
+
+  await card.getByRole('button', { name: 'Stop stopur sæt 1' }).click();
+  await expect(timer).toBeHidden();
+  await expect(card.getByLabel('Sekunder sæt 1')).toHaveValue(/^3[89]$/);
+  await expect(card.getByRole('button', { name: 'Udført sæt 1' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('status', { name: 'Pausetimer' })).toBeVisible();
+});
+
+test('nedtælling: uden mål tæller stopuret op som før (#554)', async ({ page }) => {
+  const { card } = await startWith(page, 'plank', 'Planke');
+  await expect(card.getByLabel('Sekunder sæt 1')).not.toHaveAttribute('placeholder', /Mål/);
+  await card.getByRole('button', { name: 'Start stopur sæt 1' }).click();
+  await page.clock.runFor(5_000);
+  await expect(card.getByLabel('Sekunder sæt 1')).toHaveValue('5');
+  await expect(card.getByRole('timer')).toHaveCount(0);
+});

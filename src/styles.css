@@ -1011,3 +1011,10 @@ button.year-cell { cursor: pointer; }
 .share-qr { display: grid; justify-items: center; gap: 8px; }
 .share-qr svg { width: min(100%, 280px); height: auto; border-radius: 8px; background: var(--qr-bg); }
 .share-qr figcaption { font-size: 0.85rem; text-align: center; }
+/* Nedtælling for tidssæt (#554) */
+.sets input.countdown-field { font-weight: 700; color: var(--accent); }
+.sets input.countdown-field.over { color: var(--ok); }
+.sets tr.countdown-row td { text-align: center; padding: 4px 8px 10px; }
+.countdown-big { display: block; font-size: 3.2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--accent); }
+.countdown-big.over { color: var(--ok); }
+.countdown-sub { display: block; font-size: 0.8rem; color: var(--muted); }
