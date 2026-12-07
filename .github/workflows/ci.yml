@@ -86,6 +86,9 @@ jobs:
           if docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file /dev/null config -q 2>/dev/null; then
             echo "Production compose must fail without secrets"; exit 1
           fi
+      - name: Test database backup and restore
+        working-directory: .
+        run: server/scripts/test-backup.sh
 
   # Når staging er grøn, startes en main-kørsel, som udgiver både main og staging.
   udgiv-staging:

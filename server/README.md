@@ -29,6 +29,19 @@ curl https://$SITE_DOMAIN/health   # → {"ok":true}
 A missing value stops `docker compose` with a message naming it. Try it locally with `SITE_DOMAIN=localhost`
 (Caddy then uses its own local certificate: `curl -k https://localhost/health`).
 
+## Backups
+`server/scripts/backup.sh` saves the database (`pg_dump`) as `backups/loeft-YYYY-MM-DD.sql.gz` and keeps
+the newest 7. `server/scripts/restore.sh <file>` puts a backup back (replaces the current data) –
+also the way to move to another server. Both stop with an error message and a non-zero exit code on failure.
+
+Nightly at 03:30 on the server (`crontab -e`; adjust the path):
+
+```sh
+30 3 * * * cd /home/azureuser/workout-tracker && COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml server/scripts/backup.sh >> $HOME/loeft-backup.log 2>&1
+```
+
+Optional settings: `BACKUP_DIR` (folder), `KEEP` (number of backups), `COMPOSE_FILE` (as above).
+
 ## Develop / test
 ```sh
 docker run -d --name loeft-testdb -e POSTGRES_USER=loeft -e POSTGRES_PASSWORD=loeft \
