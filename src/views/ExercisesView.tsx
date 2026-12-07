@@ -29,6 +29,8 @@ import {
   defaultPattern,
   exercisePattern,
   forgottenExercises,
+  musclesOf,
+  musclesText,
   MOVEMENT_PATTERNS,
   PATTERN_NAMES,
   type PersonalRecords,
@@ -195,10 +197,13 @@ function NewExercise({ onClose }: { onClose: () => void }) {
   // Bevægelse (#369): følger muskelgruppen, indtil brugeren selv vælger
   const [pickedPattern, setPickedPattern] = useState<MovementPattern | null>(null);
   const pattern = pickedPattern ?? defaultPattern(muscle, name);
+  // Sekundære muskler (#570): den primære kan aldrig også være sekundær
+  const [secondary, setSecondary] = useState<Muscle[]>([]);
+  const helpers = secondary.filter((m) => m !== muscle);
 
   const save = () => {
     if (!name.trim()) return;
-    dispatch({ type: 'ADD_CUSTOM_EXERCISE', id: uid(), name, muscle, equipment, kind, pattern });
+    dispatch({ type: 'ADD_CUSTOM_EXERCISE', id: uid(), name, muscle, equipment, kind, pattern, secondaryMuscles: helpers });
     onClose();
   };
 
@@ -224,6 +229,7 @@ function NewExercise({ onClose }: { onClose: () => void }) {
           ))}
         </select>
       </label>
+      <SecondaryMusclesField primary={muscle} value={helpers} onChange={setSecondary} />
       <PatternField value={pattern} onChange={setPickedPattern} />
       <label className="field">
         Udstyr
@@ -244,6 +250,23 @@ function NewExercise({ onClose }: { onClose: () => void }) {
         </select>
       </label>
     </Modal>
+  );
+}
+
+/** "Sekundære muskler": slå hjælpemuskler til og fra – alle muskler undtagen den primære (#570) */
+function SecondaryMusclesField({ primary, value, onChange }: { primary: Muscle; value: Muscle[]; onChange: (m: Muscle[]) => void }) {
+  const toggle = (m: Muscle) => onChange(value.includes(m) ? value.filter((x) => x !== m) : [...value, m]);
+  return (
+    <div className="field secondary-muscles">
+      <span id="secondary-muscles-label">Sekundære muskler</span>
+      <div className="chips" role="group" aria-labelledby="secondary-muscles-label">
+        {MUSCLES.filter((m) => m !== primary).map((m) => (
+          <button key={m} type="button" className={`chip${value.includes(m) ? ' on' : ''}`} aria-pressed={value.includes(m)} onClick={() => toggle(m)}>
+            {m}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -307,6 +330,14 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
         </p>
         <FavoriteButton exerciseId={ex.id} big />
       </div>
+      <p className="muscles-line">{musclesText(ex)}</p>
+      {ex.custom && (
+        <SecondaryMusclesField
+          primary={ex.muscle}
+          value={musclesOf(ex).secondary}
+          onChange={(muscles) => dispatch({ type: 'SET_SECONDARY_MUSCLES', exerciseId: ex.id, muscles, now: Date.now() })}
+        />
+      )}
       {ex.custom && (
         <PatternField value={pattern} onChange={(p) => dispatch({ type: 'SET_EXERCISE_PATTERN', exerciseId: ex.id, pattern: p })} />
       )}
