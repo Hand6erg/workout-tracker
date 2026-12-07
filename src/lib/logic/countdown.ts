@@ -1,7 +1,7 @@
 // Timed-set countdown 1/3 (#553): a target time for timed sets (fx planke 60 s) and the countdown
 // state while the stopwatch runs – seconds left, seconds held over target and the 3-2-1 cues.
 
-import type { AppState, SetEntry, WorkoutExercise } from '../types';
+import type { AppState, SetEntry, Workout, WorkoutExercise } from '../types';
 import { isDropSet } from './core';
 import { formatClock, previousSetsFor, stopwatchSeconds } from './format';
 import { workIdxOf } from './rest';
@@ -78,4 +78,41 @@ export function countdownCuesBetween(target: number | null, prevHeld: number, he
 /** Nedtællingen som tekst (#554): "0:42" før målet, "+0:08" efter */
 export function countdownText(c: Countdown): string {
   return c.over > 0 ? `+${formatClock(c.over)}` : formatClock(c.left);
+}
+
+/** Sætter (eller fjerner) måltiden på en skabelonøvelse (#555). Samme objekt tilbage, når intet ændres. */
+export function withTargetSeconds<T extends { targetSeconds?: number }>(e: T, seconds: number | null): T {
+  const t = cleanTargetSeconds(seconds);
+  if ((e.targetSeconds ?? null) === t) return e;
+  const { targetSeconds: _old, ...rest } = e;
+  return (t === null ? rest : { ...rest, targetSeconds: t }) as T;
+}
+
+/**
+ * Sekunder et afsluttet tidssæt blev holdt ud over skabelonens mål (#555), fx 5 for 50 s mod et mål på 45 s.
+ * `null` uden mål, for opvarmning/drop-sæt, eller når målet ikke blev slået.
+ */
+export function secondsOverTarget(we: Pick<WorkoutExercise, 'targetSeconds'>, s: SetEntry): number | null {
+  const target = cleanTargetSeconds(we.targetSeconds);
+  if (target === null || !s.done || s.warmup || isDropSet(s)) return null;
+  const held = Number((s.seconds ?? '').trim());
+  if (!Number.isFinite(held) || held <= target) return null;
+  return Math.round(held - target);
+}
+
+/** "+5 s over mål" (#555) */
+export function overTargetText(over: number): string {
+  return `+${over} s over mål`;
+}
+
+/** Tidssæt i en træning, der slog skabelonens mål (#555) – til opsummeringen */
+export function targetsBeaten(w: Pick<Workout, 'exercises'>): { weId: string; exerciseId: string; held: number; target: number; over: number }[] {
+  const out: { weId: string; exerciseId: string; held: number; target: number; over: number }[] = [];
+  for (const we of w.exercises) {
+    for (const s of we.sets) {
+      const over = secondsOverTarget(we, s);
+      if (over !== null) out.push({ weId: we.id, exerciseId: we.exerciseId, held: Number(s.seconds), target: we.targetSeconds!, over });
+    }
+  }
+  return out;
 }

@@ -16,6 +16,8 @@ import {
   formatWeight,
   formatSet,
   setTagSuffix,
+  secondsOverTarget,
+  overTargetText,
   historyTemplates,
   isBodyweightReps,
   recapToShow,
@@ -308,6 +310,7 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
                 {formatRpe(s.rpe) && <span className="muted"> @ RPE {formatRpe(s.rpe)}</span>}
                 {s.warmup && <span className="muted"> (opvarmning)</span>}
                 {setTagSuffix(s) && <span className="set-tag-note"> {setTagSuffix(s).trim()}</span>}
+                {secondsOverTarget(e, s) !== null && <span className="over-target"> ({overTargetText(secondsOverTarget(e, s)!)})</span>}
                 {restBefore.has(s.id) && <span className="rest-note"> · hvilede {formatClock(restBefore.get(s.id)!)}</span>}
               </li>
             ))}

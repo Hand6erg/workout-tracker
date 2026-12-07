@@ -1018,3 +1018,5 @@ button.year-cell { cursor: pointer; }
 .countdown-big { display: block; font-size: 3.2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--accent); }
 .countdown-big.over { color: var(--ok); }
 .countdown-sub { display: block; font-size: 0.8rem; color: var(--muted); }
+.over-target { color: var(--ok); font-weight: 600; }
+.summary-targets ul { margin: 4px 0 0; padding-left: 18px; }
