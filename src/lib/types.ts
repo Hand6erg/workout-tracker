@@ -32,6 +32,8 @@ export interface Exercise {
   weightStep?: number;
   /** Back-off-procent (#465), 5–30 i spring af 5. Mangler = 10 % */
   backOffPct?: number;
+  /** Hjælpemuskler for en egen øvelse (#568), tæller som ½ sæt. Mangler = ingen */
+  secondaryMuscles?: Muscle[];
 }
 
 /** Bevægelsesmønster: pres, træk, ben eller mave (#367) */

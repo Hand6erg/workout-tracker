@@ -22,6 +22,7 @@ import { BACKUP_SNOOZE_DAYS, cleanBreak, isTheme } from './storage';
 import { cleanIntervalConfig, finisherFromRun, finisherWorkout, withFinisher } from './interval';
 import { stallSessions } from './repMax';
 import { isPattern } from './balance';
+import { cleanSecondaryMuscles } from './secondaryMuscles';
 import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
 import { cleanTargetWeight } from './bodyTrend';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
@@ -120,9 +121,11 @@ export type Action =
   | { type: 'ADD_MEASUREMENT'; id: string; date: number; weight?: number; bodyFat?: number; waist?: number }
   | { type: 'DELETE_MEASUREMENT'; id: string }
   | { type: 'TOGGLE_PLATE'; plate: number }
-  | { type: 'ADD_CUSTOM_EXERCISE'; id: string; name: string; muscle: Muscle; equipment: Equipment; kind?: ExerciseKind; pattern?: MovementPattern }
+  | { type: 'ADD_CUSTOM_EXERCISE'; id: string; name: string; muscle: Muscle; equipment: Equipment; kind?: ExerciseKind; pattern?: MovementPattern; secondaryMuscles?: Muscle[] }
   /** Vælg bevægelsesmønster for en egen øvelse (#369) */
   | { type: 'SET_EXERCISE_PATTERN'; exerciseId: string; pattern: MovementPattern }
+  /** Hjælpemuskler for en egen øvelse (#568) */
+  | { type: 'SET_SECONDARY_MUSCLES'; exerciseId: string; muscles: Muscle[]; now: number }
   /** Én side ad gangen (#395) – for både egne og indbyggede øvelser */
   | { type: 'SET_EXERCISE_UNILATERAL'; exerciseId: string; on: boolean }
   | { type: 'SAVE_TEMPLATE_FROM_WORKOUT'; workoutId: string; name: string }
@@ -845,6 +848,15 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       if (!ex || !ex.custom || !isPattern(action.pattern) || ex.pattern === action.pattern) return state;
       return { ...state, exercises: state.exercises.map((e) => (e.id === ex.id ? { ...e, pattern: action.pattern } : e)) };
     }
+    case 'SET_SECONDARY_MUSCLES': {
+      const ex = state.exercises.find((e) => e.id === action.exerciseId);
+      if (!ex || !ex.custom) return state;
+      const muscles = cleanSecondaryMuscles(action.muscles, ex.muscle);
+      if (muscles.join() === (ex.secondaryMuscles ?? []).join()) return state;
+      const { secondaryMuscles: _old, ...base } = ex;
+      const updated: Exercise = { ...base, ...(muscles.length ? { secondaryMuscles: muscles } : {}), updatedAt: action.now };
+      return { ...state, exercises: state.exercises.map((e) => (e.id === ex.id ? updated : e)) };
+    }
     case 'SET_EXERCISE_UNILATERAL': {
       const ex = state.exercises.find((e) => e.id === action.exerciseId);
       if (!ex || (ex.unilateral === true) === !!action.on) return state;
@@ -1064,6 +1076,7 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
     case 'ADD_CUSTOM_EXERCISE': {
       const name = action.name.trim();
       if (!name) return state;
+      const secondary = cleanSecondaryMuscles(action.secondaryMuscles, action.muscle);
       return {
         ...state,
         exercises: [
@@ -1077,6 +1090,7 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
             // Kun tid og distance gemmes; alt andet er vægt × reps (#135)
             ...(action.kind === 'time' || action.kind === 'distance' ? { kind: action.kind } : {}),
             ...(isPattern(action.pattern) ? { pattern: action.pattern } : {}),
+            ...(secondary.length ? { secondaryMuscles: secondary } : {}),
           },
         ],
       };
