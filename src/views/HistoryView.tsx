@@ -40,6 +40,7 @@ import {
   tempoSuffix,
   gymTag,
   templateChanges,
+  progressSummaryText,
 } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import type { Workout } from '../lib/types';
@@ -286,6 +287,11 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
       {feelingLine(w) && (
         <p className="feeling-line" aria-label={feelingLabel(w)}>
           {feelingLine(w)}
+        </p>
+      )}
+      {progressSummaryText(w) && (
+        <p className="summary-planned" aria-label="Planlagte sæt">
+          {progressSummaryText(w)}
         </p>
       )}
       {w.note && <p className="workout-note-full">📝 {w.note}</p>}

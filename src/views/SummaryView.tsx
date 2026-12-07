@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { challengesCompletedBy, formatDuration, formatTimeUnderTension, formatWeight, milestonesUnlockedBy, RECORD_NAMES, repMaxLine, restSummary, workoutRepMaxes, shareCardLines, templateOrderFromWorkout, volumeChangeText, workoutSummary, workoutTimeUnderTension, overTargetText, targetsBeaten } from '../lib/logic';
+import { challengesCompletedBy, formatDuration, formatTimeUnderTension, formatWeight, milestonesUnlockedBy, RECORD_NAMES, repMaxLine, restSummary, workoutRepMaxes, shareCardLines, templateOrderFromWorkout, volumeChangeText, workoutSummary, workoutTimeUnderTension, overTargetText, targetsBeaten, progressSummaryText } from '../lib/logic';
 import { shareSummaryImage } from '../lib/shareImage';
 import { useStore, useUnit } from '../lib/store';
 import { formatRest } from '../components/RestPicker';
@@ -30,6 +30,8 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
   const beaten = w ? targetsBeaten(w) : [];
   // Ny rækkefølge i forhold til skabelonen (#377)
   const newOrder = w ? templateOrderFromWorkout(state, w) : null;
+  // "Du nåede 18 af 20 planlagte sæt" (#577) – kun træninger med planlagte sæt
+  const planned = w ? progressSummaryText(w) : null;
   const orderTemplate = w?.templateId ? state.templates.find((t) => t.id === w.templateId) : undefined;
 
   return (
@@ -55,6 +57,13 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
           <strong>🏆 {s.recordCount}</strong>
         </div>
       </div>
+
+      {/* Planlagte sæt (#577) */}
+      {planned && (
+        <p className={`summary-planned ${planned.startsWith('Du nåede alle') ? 'all' : ''}`} aria-label="Planlagte sæt">
+          {planned}
+        </p>
+      )}
 
       {pct !== null && (
         <p className={`summary-change ${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}`} role="status">
