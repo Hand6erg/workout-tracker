@@ -1034,6 +1034,7 @@ button.year-cell { cursor: pointer; }
 .progress-fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.25s ease; }
 .progress-bar.complete { color: var(--ok); }
 .progress-bar.complete .progress-fill { background: var(--ok); }
+
 /* Planlagte sæt på opsummeringen og i Historik (#577) */
 .summary-planned { background: var(--surface-2); border-radius: var(--radius); padding: 10px 16px; margin: 0 0 14px; font-weight: 600; }
 .summary-planned.all { color: var(--ok); background: var(--ok-soft); }
