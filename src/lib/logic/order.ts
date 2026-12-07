@@ -58,6 +58,20 @@ function blockSetOrder(block: WorkoutExercise[]): (SetRef & { done: boolean })[]
   return out;
 }
 
+/** Det første sæt i træningens rækkefølge (blok for blok, supersæt runde for runde), der opfylder `match` (#575) */
+export function firstSetInOrder(workout: Pick<Workout, 'exercises'>, match: (s: SetEntry) => boolean): SetRef | null {
+  for (const bl of exerciseBlocks(workout.exercises)) {
+    const rounds = Math.max(0, ...bl.map((e) => e.sets.length));
+    for (let k = 0; k < rounds; k++) {
+      for (const e of bl) {
+        const set = e.sets[k];
+        if (set && match(set)) return { weId: e.id, setId: set.id };
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * Næste ufærdige sæt efter det sæt, der lige er krydset af (#389): først resten af øvelsen (i et supersæt
  * skiftes der mellem øvelserne runde for runde), så den næste øvelse med ufærdige sæt, og til sidst evt.

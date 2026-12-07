@@ -47,3 +47,4 @@ export * from './logic/qr';
 export * from './logic/oneRmCalc';
 export * from './logic/countdown';
 export * from './logic/secondaryMuscles';
+export * from './logic/progress';

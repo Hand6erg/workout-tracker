@@ -23,6 +23,7 @@ import { cleanIntervalConfig, finisherFromRun, finisherWorkout, withFinisher } f
 import { stallSessions } from './repMax';
 import { isPattern } from './balance';
 import { cleanSecondaryMuscles } from './secondaryMuscles';
+import { workoutProgress } from './progress';
 import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
 import { cleanTargetWeight } from './bodyTrend';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
@@ -407,6 +408,8 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
         ...(paused.pausedMs !== undefined ? { pausedMs: Math.min(paused.pausedMs, end - active.startedAt) } : {}),
         exercises: normalizeSupersets(exercises),
         finishedAt: end,
+        // Planlagte sæt (#575) tælles, før uafkrydsede sæt droppes
+        plannedSets: workoutProgress(active).total,
       };
       // Udfordringer, som træningen bragte i mål (#540)
       return markChallengesCompleted(
