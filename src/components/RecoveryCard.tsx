@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { STORAGE_KEY, muscleRecovery, type MuscleRecovery, type RecoveryStatus } from '../lib/logic';
+import { STORAGE_KEY, displayNumber, muscleRecovery, type MuscleRecovery, type RecoveryStatus } from '../lib/logic';
 import type { AppState } from '../lib/types';
 
 /** Om kortet er klappet sammen – huskes kun på denne enhed (#287) */
@@ -27,7 +27,7 @@ export function daysSinceText(days: number | null): string {
 }
 
 export function recoveryLabel(r: MuscleRecovery): string {
-  return `${r.muscle}: ${RECOVERY_TEXT[r.status]}, ${daysSinceText(r.daysSince)}, ${r.hardSets7d} sæt de sidste 7 dage`;
+  return `${r.muscle}: ${RECOVERY_TEXT[r.status]}, ${daysSinceText(r.daysSince)}, ${displayNumber(r.hardSets7d)} sæt de sidste 7 dage`;
 }
 
 export function RecoveryCard({
@@ -92,7 +92,7 @@ function RecoveryRowContent({ r }: { r: MuscleRecovery }) {
       </span>
       <span className="recovery-meta muted">
         <span>{daysSinceText(r.daysSince)}</span>
-        <small>{r.hardSets7d} sæt / 7 dage</small>
+        <small>{displayNumber(r.hardSets7d)} sæt / 7 dage</small>
       </span>
     </>
   );

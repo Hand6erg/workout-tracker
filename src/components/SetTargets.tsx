@@ -3,6 +3,7 @@ import {
   DEFAULT_SET_TARGETS,
   SET_TARGET_MAX,
   SET_TARGET_MIN,
+  displayNumber,
   setTargetsOf,
   weeklySetProgress,
 } from "../lib/logic";
@@ -18,7 +19,8 @@ export function SetTargetsSection() {
       <h2 className="section">Ugentlige sæt</h2>
       <p className="muted small-print">
         Hvor mange hårde sæt du vil nå pr. muskelgruppe hver uge. 10–20 er et
-        godt udgangspunkt.
+        godt udgangspunkt. Hjælpemuskler tæller som et halvt sæt (fx Arme ved
+        bænkpres).
       </p>
       <ul className="card set-targets">
         {MUSCLES.map((m) => (
@@ -100,7 +102,7 @@ export function SetTargetRings({ compact = false }: { compact?: boolean }) {
         {rows.map((r) => {
           const target = r.target!;
           const frac = Math.min(1, r.done / target);
-          const label = `${r.muscle}: ${r.done} af ${target} sæt denne uge${r.reached ? ", mål nået" : ""}`;
+          const label = `${r.muscle}: ${displayNumber(r.done)} af ${target} sæt denne uge${r.reached ? ", mål nået" : ""}`;
           return (
             <li
               key={r.muscle}
@@ -125,7 +127,7 @@ export function SetTargetRings({ compact = false }: { compact?: boolean }) {
               <span className="ring-text" aria-hidden>
                 <strong>{r.muscle}</strong>
                 <small>
-                  {r.done}/{target}
+                  {displayNumber(r.done)}/{target}
                   {r.reached ? " ✓" : ""}
                 </small>
               </span>
