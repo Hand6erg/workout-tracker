@@ -113,6 +113,17 @@ export function playIntervalCue(kind: IntervalCueKind, opts: { sound: boolean; v
   }
 }
 
+/** Nedtællingens bip for tidssæt (#554): korte bip ved 3, 2, 1 og et langt ved målet */
+export function playCountdownCue(cue: 3 | 2 | 1 | 0, opts: { sound: boolean; vibrate: boolean }) {
+  if (cue > 0) {
+    if (opts.vibrate) vibrate(80);
+    if (opts.sound) beep(660, 0.15);
+  } else {
+    if (opts.vibrate) vibrate(DONE_VIBRATION);
+    if (opts.sound) beep(880, 0.8);
+  }
+}
+
 /** Giver intervaltimerens bip (3-2-1, faseskift, slut), mens den kører. Gamle bip (fx efter skærm slukket) springes over. */
 export function useIntervalCues() {
   const { state } = useStore();

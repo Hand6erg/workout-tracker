@@ -3,7 +3,7 @@
 
 import type { AppState, SetEntry, WorkoutExercise } from '../types';
 import { isDropSet } from './core';
-import { previousSetsFor, stopwatchSeconds } from './format';
+import { formatClock, previousSetsFor, stopwatchSeconds } from './format';
 import { workIdxOf } from './rest';
 
 /** Længste måltid i sekunder (1 time) */
@@ -58,4 +58,24 @@ export function countdown(set: SetEntry, target: number | null, now: number): Co
     over: Math.max(0, -diff),
     cue: diff === 3 || diff === 2 || diff === 1 || diff === 0 ? diff : null,
   };
+}
+
+/**
+ * Nedtællingssignaler (#554), der er passeret mellem to aflæsninger af stopuret (`prevHeld` → `held` sekunder).
+ * Tager højde for, at en aflæsning kan springe et sekund over. Signaler mere end 2 s gamle springes over
+ * (fx når appen genåbnes midt i en planke).
+ */
+export function countdownCuesBetween(target: number | null, prevHeld: number, held: number): (3 | 2 | 1 | 0)[] {
+  if (target === null || cleanTargetSeconds(target) === null || held <= prevHeld) return [];
+  const cues: (3 | 2 | 1 | 0)[] = [];
+  for (const c of [3, 2, 1, 0] as const) {
+    const at = target - c;
+    if (at > prevHeld && at <= held && held - at <= 2) cues.push(c);
+  }
+  return cues;
+}
+
+/** Nedtællingen som tekst (#554): "0:42" før målet, "+0:08" efter */
+export function countdownText(c: Countdown): string {
+  return c.over > 0 ? `+${formatClock(c.over)}` : formatClock(c.left);
 }
