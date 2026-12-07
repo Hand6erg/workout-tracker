@@ -194,3 +194,47 @@ test('nedtælling: uden mål tæller stopuret op som før (#554)', async ({ page
   await expect(card.getByLabel('Sekunder sæt 1')).toHaveValue('5');
   await expect(card.getByRole('timer')).toHaveCount(0);
 });
+
+test('mål 45 s på skabelonens planke: nedtællingen starter fra 0:45, og 50 s giver "+5 s over mål" (#555)', async ({ page }) => {
+  // En planke-skabelon fra en træning på 20 sek.
+  const first = await startWith(page, 'plank', 'Planke');
+  await first.card.getByLabel('Sekunder sæt 1').fill('20');
+  await first.card.getByRole('button', { name: 'Udført sæt 1' }).click();
+  await finishAndOpenHistory(page);
+  await page.getByRole('button', { name: 'Gem som skabelon' }).click();
+  await expect(page.getByRole('button', { name: 'Gemt som skabelon ✓' })).toBeVisible();
+  await page.getByRole('button', { name: 'Luk' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+
+  const tpl = page.getByRole('article', { name: /^Skabelon / }).last();
+  const name = ((await tpl.getAttribute('aria-label')) ?? '').replace(/^Skabelon /, '');
+  await tpl.getByRole('button', { name: `Rediger reps i ${name}` }).click();
+  const sheet = page.getByRole('dialog', { name: `Reps: ${name}` });
+  await expect(sheet.getByLabel('Fra Planke')).toHaveCount(0);
+  await sheet.getByLabel('Mål (sek.) Planke').fill('0');
+  await sheet.getByRole('button', { name: 'Gem' }).click();
+  await expect(sheet.getByRole('alert')).toContainText('hele sekunder');
+  await sheet.getByLabel('Mål (sek.) Planke').fill('45');
+  await page.screenshot({ path: 'test-results/555-template-target.png' });
+  await sheet.getByRole('button', { name: 'Gem' }).click();
+  await expect(sheet).toBeHidden();
+
+  await tpl.getByRole('button', { name: /^Start/ }).click();
+  const planke = page.getByRole('region', { name: 'Aktiv træning' }).getByRole('article', { name: 'Planke', exact: true });
+  await expect(planke.getByLabel('Sekunder sæt 1')).toHaveAttribute('placeholder', 'Mål 45 s');
+  await planke.getByRole('button', { name: 'Start stopur sæt 1' }).click();
+  await expect(planke.getByRole('timer', { name: 'Nedtælling sæt 1' })).toHaveText('0:45');
+  await page.clock.runFor(50_000);
+  await planke.getByRole('button', { name: 'Stop stopur sæt 1' }).click();
+  await expect(planke.getByLabel('Sekunder sæt 1')).toHaveValue(/^5[01]$/);
+
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  await workout.getByRole('button', { name: 'Afslut' }).click();
+  await workout.getByRole('button', { name: 'Bekræft' }).click();
+  await expect(page.getByRole('region', { name: 'Over målet' })).toContainText(/\+[56] s over mål/);
+  await page.screenshot({ path: 'test-results/555-summary.png' });
+  await page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();
+  await page.getByRole('button', { name: /^Træning / }).first().click();
+  await expect(page.getByRole('dialog')).toContainText(/5[01] sek\. \(\+[56] s over mål\)/);
+  await page.screenshot({ path: 'test-results/555-history.png' });
+});

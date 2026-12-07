@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanTargetSeconds, countdown, countdownCuesBetween, countdownText, initialState, loadState, reducer, setTargetSeconds } from './logic';
+import { cleanTargetSeconds, countdown, countdownCuesBetween, countdownText, initialState, overTargetText, secondsOverTarget, targetsBeaten, loadState, reducer, setTargetSeconds } from './logic';
 import type { AppState, SetEntry, Template, Workout } from './types';
 
 const T0 = new Date(2026, 10, 1, 17).getTime();
@@ -111,5 +111,35 @@ describe('countdown cues and text (#554)', () => {
     expect(countdownText(countdown(running, 60, T0 + 60_000)!)).toBe('0:00');
     expect(countdownText(countdown(running, 60, T0 + 68_000)!)).toBe('+0:08');
     expect(countdownText(countdown(running, 30, T0 + 95_000)!)).toBe('+1:05');
+  });
+});
+
+describe('template target time and "+ s over target" (#555)', () => {
+  const tpl: Template = { id: 'core', name: 'Core', exercises: [{ exerciseId: 'plank', sets: 2 }] };
+
+  it('sets, changes and clears the target on a template exercise', () => {
+    let s: AppState = { ...initialState(), templates: [tpl] };
+    s = reducer(s, { type: 'SET_TEMPLATE_TARGET_SECONDS', templateId: 'core', index: 0, seconds: 45 });
+    expect(s.templates[0].exercises[0].targetSeconds).toBe(45);
+    // Invalid values clear the target; unchanged values keep the same state object
+    expect(reducer(s, { type: 'SET_TEMPLATE_TARGET_SECONDS', templateId: 'core', index: 0, seconds: 45 })).toBe(s);
+    const cleared = reducer(s, { type: 'SET_TEMPLATE_TARGET_SECONDS', templateId: 'core', index: 0, seconds: null });
+    expect(cleared.templates[0].exercises[0]).toEqual({ exerciseId: 'plank', sets: 2 });
+    expect(reducer(s, { type: 'SET_TEMPLATE_TARGET_SECONDS', templateId: 'core', index: 0, seconds: 0 }).templates[0].exercises[0].targetSeconds).toBeUndefined();
+    // The workout started from the template carries the target
+    const started = reducer(s, { type: 'START_WORKOUT', templateId: 'core', now: T0 });
+    expect(started.active!.exercises[0].targetSeconds).toBe(45);
+  });
+
+  it('finds sets held over the target', () => {
+    const we = { targetSeconds: 45 };
+    expect(secondsOverTarget(we, set({ seconds: '50', done: true }))).toBe(5);
+    expect(secondsOverTarget(we, set({ seconds: '45', done: true }))).toBeNull();
+    expect(secondsOverTarget(we, set({ seconds: '50' }))).toBeNull();
+    expect(secondsOverTarget(we, set({ seconds: '50', done: true, warmup: true }))).toBeNull();
+    expect(secondsOverTarget({}, set({ seconds: '50', done: true }))).toBeNull();
+    expect(overTargetText(5)).toBe('+5 s over mål');
+    const w = { exercises: [{ id: 'e', exerciseId: 'plank', targetSeconds: 45, sets: [set({ id: 'a', seconds: '50', done: true }), set({ id: 'b', seconds: '40', done: true })] }] };
+    expect(targetsBeaten(w)).toEqual([{ weId: 'e', exerciseId: 'plank', held: 50, target: 45, over: 5 }]);
   });
 });

@@ -28,7 +28,7 @@ import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
 import { exerciseLabel, variationOf, withVariation } from './variations';
 import { tempoFillSetId, tempoOf, withTempo } from './tempo';
-import { targetSecondsOf } from './countdown';
+import { targetSecondsOf, withTargetSeconds } from './countdown';
 import type { ImportChoice } from './importMatch';
 import { dismissInstall, noteAppOpened } from './install';
 import { applyTemplateChanges } from './templateUpdate';
@@ -141,6 +141,7 @@ export type Action =
   | { type: 'SET_TEMPLATE_BACK_OFF'; templateId: string; index: number; on: boolean }
   /** Løftetempo på en øvelse i en skabelon (#561); null = intet tempo. Ugyldigt tempo ignoreres. */
   | { type: 'SET_TEMPLATE_TEMPO'; templateId: string; index: number; tempo: string | null }
+  | { type: 'SET_TEMPLATE_TARGET_SECONDS'; templateId: string; index: number; seconds: number | null }
   | { type: 'SWAP_IN_TEMPLATE'; templateId: string; fromExerciseId: string; toExerciseId: string }
   /** Ny rækkefølge for skabelonens øvelser (#375): alle øvelsernes exerciseId i den nye rækkefølge */
   | { type: 'REORDER_TEMPLATE'; templateId: string; exerciseIds: string[] }
@@ -1169,6 +1170,16 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       const cur = tpl?.exercises[action.index];
       if (!tpl || !cur) return state;
       const next = withTempo(cur, action.tempo);
+      if (next === cur) return state;
+      const exercises = tpl.exercises.map((e, k) => (k === action.index ? next : e));
+      return { ...state, templates: state.templates.map((t) => (t === tpl ? { ...t, exercises } : t)) };
+    }
+    case 'SET_TEMPLATE_TARGET_SECONDS': {
+      // Måltid for tidssæt i en skabelon (#555): ugyldigt eller tomt = intet mål
+      const tpl = state.templates.find((t) => t.id === action.templateId);
+      const cur = tpl?.exercises[action.index];
+      if (!tpl || !cur) return state;
+      const next = withTargetSeconds(cur, action.seconds);
       if (next === cur) return state;
       const exercises = tpl.exercises.map((e, k) => (k === action.index ? next : e));
       return { ...state, templates: state.templates.map((t) => (t === tpl ? { ...t, exercises } : t)) };

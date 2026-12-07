@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { challengesCompletedBy, formatDuration, formatTimeUnderTension, formatWeight, milestonesUnlockedBy, RECORD_NAMES, repMaxLine, restSummary, workoutRepMaxes, shareCardLines, templateOrderFromWorkout, volumeChangeText, workoutSummary, workoutTimeUnderTension } from '../lib/logic';
+import { challengesCompletedBy, formatDuration, formatTimeUnderTension, formatWeight, milestonesUnlockedBy, RECORD_NAMES, repMaxLine, restSummary, workoutRepMaxes, shareCardLines, templateOrderFromWorkout, volumeChangeText, workoutSummary, workoutTimeUnderTension, overTargetText, targetsBeaten } from '../lib/logic';
 import { shareSummaryImage } from '../lib/shareImage';
 import { useStore, useUnit } from '../lib/store';
 import { formatRest } from '../components/RestPicker';
@@ -26,6 +26,8 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
   const repMaxes = workoutRepMaxes(state, s.workoutId);
   // Tid under spænding (#563) for øvelser med tempo
   const tut = w ? workoutTimeUnderTension(w) : [];
+  // Tidssæt over skabelonens mål (#555)
+  const beaten = w ? targetsBeaten(w) : [];
   // Ny rækkefølge i forhold til skabelonen (#377)
   const newOrder = w ? templateOrderFromWorkout(state, w) : null;
   const orderTemplate = w?.templateId ? state.templates.find((t) => t.id === w.templateId) : undefined;
@@ -98,6 +100,18 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
         </p>
       )}
 
+      {beaten.length > 0 && (
+        <section className="card summary-targets" aria-label="Over målet">
+          <p>⏱ Over målet</p>
+          <ul>
+            {beaten.map((b, k) => (
+              <li key={`${b.weId}-${k}`}>
+                {exerciseById(b.exerciseId)?.name ?? 'Ukendt øvelse'}: {b.held} sek. <span className="over-target">({overTargetText(b.over)})</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {tut.length > 0 && (
         <section className="card summary-tut" aria-label="Tid under spænding">
           <p>
