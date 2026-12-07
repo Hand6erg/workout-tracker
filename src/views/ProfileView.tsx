@@ -41,6 +41,7 @@ import {
   restoreNeedsConfirm,
   restoredState,
   lastBackupText,
+  displayNumber,
   muscleDistribution,
   THEMES,
   toCsv,
@@ -436,14 +437,18 @@ function MuscleSplit() {
                   <span className="fill" style={{ width: `${(100 * m.sets) / max}%` }} />
                 </span>
                 <span className="num">
-                  {m.sets} sæt{low && <small> · lidt</small>}
+                  {displayNumber(m.sets)} sæt{low && <small> · lidt</small>}
                 </span>
               </li>
             );
           })}
         </ul>
       )}
-      {total > 0 && <p className="muted small-print">"Lidt" = under halvdelen af gennemsnittet for dine muskelgrupper.</p>}
+      {total > 0 && (
+        <p className="muted small-print">
+          "Lidt" = under halvdelen af gennemsnittet for dine muskelgrupper. Hjælpemuskler tæller som et halvt sæt.
+        </p>
+      )}
     </section>
   );
 }

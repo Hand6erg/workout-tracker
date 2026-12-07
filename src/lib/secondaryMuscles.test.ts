@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanSecondaryMuscles, initialState, loadState, musclesOf, musclesText, reducer } from './logic';
+import { cleanSecondaryMuscles, displayNumber, initialState, loadState, muscleDistribution, muscleRecovery, musclesOf, musclesText, reducer, trainingBalance, weeklySetProgress } from './logic';
 import { SEED_EXERCISES } from './seed';
 import type { AppState, Muscle } from './types';
 import { MUSCLES } from './types';
@@ -77,5 +77,55 @@ describe('secondary muscles (#568)', () => {
   it('drops a broken saved list safely', () => {
     const own = { ...withOwn().exercises.find((e) => e.id === 'own')!, secondaryMuscles: 'Mave' as unknown as Muscle[] };
     expect(musclesOf(own).secondary).toEqual([]);
+  });
+});
+
+describe('helper muscles count half a set (#569)', () => {
+  const NOW = new Date(2026, 11, 3, 18).getTime(); // torsdag
+  const done = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `s${i}`, weight: '60', reps: '8', rpe: '', done: true }));
+  const benchDay = (startedAt: number, n: number) => ({
+    id: `w${startedAt}`,
+    name: 'Push',
+    startedAt,
+    finishedAt: startedAt + 3_600_000,
+    exercises: [{ id: 'e', exerciseId: 'bench', sets: done(n) }],
+  });
+
+  it('one set of Bænkpres gives Bryst 1, Arme 0,5 and Skuldre 0,5 in the weekly progress', () => {
+    const s: AppState = { ...initialState(), history: [benchDay(NOW - 3_600_000, 1)] };
+    const by = new Map(weeklySetProgress(s, NOW).map((r) => [r.muscle, r.done]));
+    expect(by.get('Bryst')).toBe(1);
+    expect(by.get('Arme')).toBe(0.5);
+    expect(by.get('Skuldre')).toBe(0.5);
+    expect(by.get('Ryg')).toBe(0);
+    expect(displayNumber(by.get('Arme')! * 15)).toBe('7,5');
+  });
+
+  it('recovery marks Arme as recently trained after a bench-only workout, with half the load', () => {
+    const s: AppState = { ...initialState(), history: [benchDay(NOW - 86_400_000, 6)] };
+    const by = new Map(muscleRecovery(s, NOW).map((r) => [r.muscle, r]));
+    expect(by.get('Bryst')!.status).toBe('hard');
+    expect(by.get('Arme')).toMatchObject({ status: 'recent', hardSets7d: 3, daysSince: 1 });
+    expect(by.get('Skuldre')!.status).toBe('recent');
+    expect(by.get('Ben')!.status).toBe('rested');
+  });
+
+  it('the muscle distribution counts helper muscles at ½ in sets and volume', () => {
+    const s: AppState = { ...initialState(), history: [benchDay(NOW - 3_600_000, 2)] };
+    const by = new Map(muscleDistribution(s, 0).map((r) => [r.muscle, r]));
+    expect(by.get('Bryst')).toMatchObject({ sets: 2, volume: 960 });
+    expect(by.get('Arme')).toMatchObject({ sets: 1, volume: 480 });
+  });
+
+  it('own exercises count their chosen helper muscles; push/pull balance is unchanged', () => {
+    let s = reducer(initialState(), { type: 'ADD_CUSTOM_EXERCISE', id: 'own', name: 'Hip thrust', muscle: 'Ben', equipment: 'Stang', secondaryMuscles: ['Mave'] });
+    s = { ...s, history: [{ ...benchDay(NOW - 3_600_000, 2), exercises: [{ id: 'e', exerciseId: 'own', sets: done(2) }] }] };
+    const by = new Map(weeklySetProgress(s, NOW).map((r) => [r.muscle, r.done]));
+    expect(by.get('Ben')).toBe(2);
+    expect(by.get('Mave')).toBe(1);
+    const bench: AppState = { ...initialState(), history: [benchDay(NOW - 3_600_000, 4)] };
+    const bal = trainingBalance(bench, NOW);
+    expect(bal.push).toBe(4);
+    expect(bal.pull).toBe(0);
   });
 });
