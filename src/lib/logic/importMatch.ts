@@ -17,7 +17,7 @@ export function importNameKey(name: string): string {
  * Almindelige engelske navne fra andre apps → indbyggede øvelser (nøgler som `importNameKey`).
  * Navne med udstyr i parentes står med deres udstyr, så "Bench Press (Dumbbell)" ikke bliver til stang-bænkpres.
  */
-const ENGLISH_NAMES: Record<string, string> = {
+export const ENGLISH_NAMES: Record<string, string> = {
   'bench press': 'bench',
   'bench press barbell': 'bench',
   'barbell bench press': 'bench',

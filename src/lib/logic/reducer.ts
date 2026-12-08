@@ -28,6 +28,7 @@ import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
 import { cleanTargetWeight } from './bodyTrend';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
+import { mergeExercises } from './mergeExercises';
 import { exerciseLabel, variationOf, withVariation } from './variations';
 import { tempoFillSetId, tempoOf, withTempo } from './tempo';
 import { targetSecondsOf, withTargetSeconds } from './countdown';
@@ -122,6 +123,8 @@ export type Action =
   | { type: 'ADD_MEASUREMENT'; id: string; date: number; weight?: number; bodyFat?: number; waist?: number }
   | { type: 'DELETE_MEASUREMENT'; id: string }
   | { type: 'TOGGLE_PLATE'; plate: number }
+  /** Læg en egen øvelse sammen med en anden (#581) – al historik og alle indstillinger flyttes */
+  | { type: 'MERGE_EXERCISES'; fromId: string; intoId: string; now: number }
   | { type: 'ADD_CUSTOM_EXERCISE'; id: string; name: string; muscle: Muscle; equipment: Equipment; kind?: ExerciseKind; pattern?: MovementPattern; secondaryMuscles?: Muscle[] }
   /** Vælg bevægelsesmønster for en egen øvelse (#369) */
   | { type: 'SET_EXERCISE_PATTERN'; exerciseId: string; pattern: MovementPattern }
@@ -1076,6 +1079,8 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       const plates = on ? state.plates.filter((p) => p !== action.plate) : [...state.plates, action.plate];
       return { ...state, plates: plates.sort((a, b) => b - a) };
     }
+    case 'MERGE_EXERCISES':
+      return mergeExercises(state, action.fromId, action.intoId, action.now);
     case 'ADD_CUSTOM_EXERCISE': {
       const name = action.name.trim();
       if (!name) return state;
