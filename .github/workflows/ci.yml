@@ -30,6 +30,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Check that VITE_API_URL reaches the build
+        run: scripts/check-api-url.sh
       # Ubuntu's package mirrors are sometimes down. Retry a few times, then fall back
       # to installing only Chromium (the runner already has the libraries it needs).
       - name: Install Playwright browser
@@ -125,15 +127,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Serverens adresse kommer fra repo-variablen LOEFT_API_URL (Settings → Secrets and variables →
+      # Actions → Variables). Tom/mangler = appen virker kun offline som før.
       - name: Byg main
         working-directory: main
         run: npm ci && npm run build
+        env:
+          VITE_API_URL: ${{ vars.LOEFT_API_URL }}
       - name: Byg staging (egne testdata)
         working-directory: staging
         run: npm ci && npm run build
         env:
           VITE_STAGING: '1'
           VITE_STORAGE_KEY: loeft-state-staging-v1
+          VITE_API_URL: ${{ vars.LOEFT_API_URL_STAGING || vars.LOEFT_API_URL }}
       - run: |
           mkdir site
           cp -r main/dist/. site/
