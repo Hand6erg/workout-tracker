@@ -8,6 +8,7 @@ import { OneRmCalcButton } from '../components/OneRmCalc';
 import { RepMaxTable } from '../components/RepMaxTable';
 import { RestControls } from '../components/RestPicker';
 import { WeightStepSection } from '../components/WeightStepSection';
+import { MergeSheet } from '../components/MergeSheet';
 import { Chips, ConfirmButton, Empty, Modal } from '../components/ui';
 import {
   exerciseHistory,
@@ -102,7 +103,7 @@ export function ExercisesView() {
         </>
       )}
       {creating && <NewExercise onClose={() => setCreating(false)} />}
-      {open && <ExerciseDetail ex={open} onClose={() => setOpenId(null)} />}
+      {open && <ExerciseDetail ex={open} onClose={() => setOpenId(null)} onOpen={setOpenId} />}
     </div>
   );
 }
@@ -299,9 +300,10 @@ function SideBalanceLine({ exerciseId }: { exerciseId: string }) {
 }
 
 /** Øvelsens side med rekorder og graf – bruges også fra "Rekorder" i Profil (#164) */
-export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
+export function ExerciseDetail({ ex, onClose, onOpen }: { ex: Exercise; onClose: () => void; onOpen?: (exerciseId: string) => void }) {
   const unit = useUnit();
   const { state, dispatch } = useStore();
+  const [merging, setMerging] = useState(false);
   // Variant-filter (#482): null = "Alle", '' = "Standard", ellers en brugt variant
   const used = variationsUsed(state, ex.id);
   const [filter, setFilter] = useState<string | null>(null);
@@ -423,6 +425,22 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
             ))}
           </ul>
         </>
+      )}
+      {ex.custom && (
+        <button className="btn-secondary merge-open" onClick={() => setMerging(true)}>
+          Slå sammen med …
+        </button>
+      )}
+      {merging && (
+        <MergeSheet
+          fromId={ex.id}
+          onClose={() => setMerging(false)}
+          onMerged={(intoId) => {
+            setMerging(false);
+            if (onOpen) onOpen(intoId);
+            else onClose();
+          }}
+        />
       )}
     </Modal>
   );

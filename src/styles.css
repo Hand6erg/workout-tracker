@@ -1038,3 +1038,9 @@ button.year-cell { cursor: pointer; }
 /* Planlagte sæt på opsummeringen og i Historik (#577) */
 .summary-planned { background: var(--surface-2); border-radius: var(--radius); padding: 10px 16px; margin: 0 0 14px; font-weight: 600; }
 .summary-planned.all { color: var(--ok); background: var(--ok-soft); }
+
+/* Slå øvelser sammen (#582) */
+.merge-open { width: 100%; margin-top: 16px; }
+.merge-preview p { margin: 0 0 10px; }
+.merge-actions { display: flex; gap: 8px; margin-top: 14px; }
+.merge-actions > button { flex: 1; }

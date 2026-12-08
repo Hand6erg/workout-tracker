@@ -1,0 +1,66 @@
+import { expect, test } from '@playwright/test';
+
+const KEY = 'loeft-state-v1';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
+});
+
+test('merge an own exercise "Bench" into Bænkpres – the set moves and "Bench" is gone (#582)', async ({ page }) => {
+  await page.getByRole('button', { name: '+ Ny' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ny øvelse' });
+  await dialog.getByLabel('Navn').fill('Bench');
+  await dialog.getByRole('button', { name: 'Gem øvelse' }).click();
+
+  // A finished workout with one set of "Bench"
+  await page.evaluate((key) => {
+    const s = JSON.parse(localStorage.getItem(key)!);
+    const own = s.exercises.find((e: { name: string }) => e.name === 'Bench');
+    const start = new Date(2026, 10, 3, 17).getTime();
+    s.history = [
+      {
+        id: 'w1',
+        name: 'Bryst',
+        startedAt: start,
+        finishedAt: start + 3_600_000,
+        exercises: [{ id: 'we1', exerciseId: own.id, sets: [{ id: 's1', weight: '87,5', reps: '5', rpe: '', done: true }] }],
+      },
+    ];
+    localStorage.setItem(key, JSON.stringify(s));
+  }, KEY);
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
+
+  await page.getByRole('button', { name: /^Bench/ }).click();
+  await page.getByRole('dialog', { name: 'Bench' }).getByRole('button', { name: 'Slå sammen med …' }).click();
+  const picker = page.getByRole('dialog', { name: 'Slå Bench sammen med …' });
+  await picker.getByLabel('Søg øvelse').fill('bænk');
+  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+
+  const preview = page.getByRole('dialog', { name: 'Slå sammen' });
+  await expect(preview).toContainText('1 træning flyttes til Bænkpres.');
+  await expect(preview).toContainText("Øvelsen 'Bench' slettes.");
+  await page.screenshot({ path: 'test-results/merge-preview.png' });
+  await preview.getByRole('button', { name: 'Slå sammen' }).click();
+  await preview.getByRole('button', { name: 'Tryk igen for at slå sammen' }).click();
+
+  const bench = page.getByRole('dialog', { name: 'Bænkpres' });
+  await expect(bench).toContainText('87,5 kg × 5');
+  await bench.getByRole('button', { name: 'Luk' }).click();
+  await page.getByPlaceholder(/Søg/).first().fill('bench');
+  await expect(page.getByText('Ingen øvelser matcher.')).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
+  await expect(page.getByRole('button', { name: /^Bench/ })).toHaveCount(0);
+});
+
+test('a built-in exercise has no "Slå sammen med …" (#582)', async ({ page }) => {
+  await page.getByRole('button', { name: /^Squat/ }).click();
+  const detail = page.getByRole('dialog', { name: 'Squat' });
+  await expect(detail).toContainText('Primær: Ben');
+  await expect(detail.getByRole('button', { name: 'Slå sammen med …' })).toHaveCount(0);
+});
