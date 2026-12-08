@@ -1047,3 +1047,17 @@ button.year-cell { cursor: pointer; }
 .merge-preview p { margin: 0 0 10px; }
 .merge-actions { display: flex; gap: 8px; margin-top: 14px; }
 .merge-actions > button { flex: 1; }
+
+/* Sammenlign træninger (#589) */
+.cmp-dates { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.cmp-dates > div { display: flex; flex-direction: column; min-width: 0; }
+.cmp-dates > div:last-child { text-align: right; }
+.cmp-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cmp-table th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 0; }
+.cmp-table td { text-align: right; padding: 4px 0 4px 8px; white-space: nowrap; }
+.cmp-change.up, .cmp-arrow.up { color: var(--ok); }
+.cmp-change.down, .cmp-arrow.down { color: var(--danger); }
+.cmp-arrow.same { color: var(--muted); }
+.cmp-ex, .cmp-only { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.cmp-ex h3, .cmp-only h3 { margin: 0 0 4px; font-size: 1rem; }
+.cmp-only p { margin: 0; }

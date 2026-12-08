@@ -7,6 +7,7 @@ import { ConfirmButton, Empty, Modal } from '../components/ui';
 import { CopyWorkoutTextButton } from '../components/CopyTextButton';
 import { TemplateUpdateCard } from '../components/TemplateUpdateCard';
 import { FinisherList } from '../components/IntervalTimer';
+import { CompareSheet } from '../components/CompareSheet';
 import {
   bestSet,
   formatDuration,
@@ -41,6 +42,7 @@ import {
   gymTag,
   templateChanges,
   progressSummaryText,
+  defaultCompareWorkout,
 } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import type { Workout } from '../lib/types';
@@ -223,6 +225,9 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
   const repMaxes = workoutRepMaxes(state, w.id);
   // "Varede den virkelig 9 t?" (#528): a workout that ran far past its last set
   const overlong = overlongWorkout(w);
+  // Sammenlign med den forrige træning fra samme skabelon (#589)
+  const [comparing, setComparing] = useState(false);
+  const canCompare = useMemo(() => !!defaultCompareWorkout(state, w.id), [state.history, w.id]);
 
   return (
     <Modal
@@ -336,7 +341,13 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
           </button>
         )
       )}
+      {canCompare && (
+        <button className="btn-secondary wide" onClick={() => setComparing(true)}>
+          <span aria-hidden>⇄</span> Sammenlign
+        </button>
+      )}
       <CopyWorkoutTextButton workoutId={w.id} />
+      {comparing && <CompareSheet workout={w} onClose={() => setComparing(false)} />}
     </Modal>
   );
 }

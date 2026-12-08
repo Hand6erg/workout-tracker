@@ -141,3 +141,10 @@ export function compareWorkouts(state: CompareState, a: Workout, b: Workout): Wo
     onlyB: [...mb.keys()].filter((id) => !ma.has(id)),
   };
 }
+
+/** Ændring i % som tekst (#589), fx "+12 %", "−5 %" eller "±0 %". Tom tekst, når der ikke er noget at sammenligne med. */
+export function changeText(pct: number | null): string {
+  if (pct === null) return '';
+  if (pct === 0) return '±0 %';
+  return `${pct > 0 ? '+' : '−'}${Math.abs(pct)} %`;
+}
