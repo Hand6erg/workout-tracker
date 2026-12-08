@@ -1062,3 +1062,12 @@ button.year-cell { cursor: pointer; }
 .cmp-ex h3, .cmp-only h3 { margin: 0 0 4px; font-size: 1rem; }
 .cmp-only p { margin: 0; }
 .cmp-actions { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+
+/* "Lav en træning" (#596) */
+.quick-workout .chips { flex-wrap: wrap; overflow-x: visible; }
+.quick-workout > p.muted { margin: 4px 0 6px; }
+.quick-hint { margin: 10px 0; font-weight: 600; color: var(--muted); }
+.quick-plan h3 { margin: 12px 0 6px; font-size: 1rem; }
+.quick-plan ol { margin: 0; padding-left: 20px; }
+.quick-plan li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.quick-plan li span:first-child { font-weight: 600; margin-right: 8px; }

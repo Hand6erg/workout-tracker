@@ -132,3 +132,9 @@ export function generateWorkout(state: AppState, opts: QuickWorkoutOptions): Qui
     .sort((a, b) => EQUIPMENT_RANK[a.ex.equipment] - EQUIPMENT_RANK[b.ex.equipment] || a.i - b.i)
     .map((p) => p.entry);
 }
+
+/** Navn til en genereret træning, fx "Ben – 30 min" eller "Bryst + Arme – 45 min" */
+export function quickWorkoutName(muscles: Muscle[], minutes: number): string {
+  const list = [...new Set(muscles)];
+  return list.length ? `${list.join(' + ')} – ${minutes} min` : `Træning – ${minutes} min`;
+}

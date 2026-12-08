@@ -38,6 +38,7 @@ import { applyTemplateChanges } from './templateUpdate';
 import { fixWorkoutEnd, keepWorkoutGoing } from './unfinished';
 import { addTemplateFolder, archiveTemplate, deleteTemplateFolder, moveTemplate, moveTemplateFolder, moveTemplateToFolder, renameTemplateFolder, toggleTemplateFolder } from './templateFolders';
 import type { ImportedWorkout } from './importCsv';
+import type { QuickExercise } from './quickWorkout';
 import { resolveStartAction, type StartAction } from './shortcuts';
 import { CHALLENGE_PRESETS, markChallengesCompleted, newChallenge, type NewChallenge } from './challenges';
 import { addSharedTemplate, type SharedTemplate } from './shareTemplate';
@@ -54,6 +55,8 @@ export type Action =
   | { type: 'FIX_SUSPECT_SET'; workoutId: string; weId: string; setId: string }
   | { type: 'START_WORKOUT'; templateId?: string; now: number; /** Øvelser i en tom træning (#452) */ exerciseIds?: string[] }
   /** Genvej fra app-ikonet (#532): starter højst én træning og rører aldrig en kørende træning */
+  /** Start en genereret træning fra "Lav en træning" (#596) */
+  | { type: 'START_QUICK_WORKOUT'; plan: QuickExercise[]; name: string; now: number }
   | { type: 'RUN_START_ACTION'; action: StartAction | null; now: number }
   /** Start en udfordring (#540) – en indbygget (`presetId`) eller ens egen (`challenge`) */
   | { type: 'START_CHALLENGE'; presetId?: string; challenge?: NewChallenge; now: number }
@@ -346,6 +349,18 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
         exercises: tpl
           ? withFreshSupersetIds(tpl.exercises, (e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e), ...backOffFlagOf(e), ...variationOf(e), ...tempoOf(e), ...targetSecondsOf(e) }))
           : (action.exerciseIds ?? []).filter((id) => state.exercises.some((e) => e.id === id)).map((id) => newWorkoutExercise(id)),
+      };
+      return { ...state, active, rest: null, lastFinishedId: null };
+    }
+    case 'START_QUICK_WORKOUT': {
+      if (state.active) return state;
+      const plan = action.plan.filter((e) => state.exercises.some((x) => x.id === e.exerciseId));
+      if (!plan.length) return state;
+      const active: Workout = {
+        id: uid(),
+        name: action.name.trim() || defaultWorkoutName(action.now),
+        startedAt: action.now,
+        exercises: plan.map((e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e) })),
       };
       return { ...state, active, rest: null, lastFinishedId: null };
     }
