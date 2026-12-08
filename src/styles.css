@@ -1061,3 +1061,4 @@ button.year-cell { cursor: pointer; }
 .cmp-ex, .cmp-only { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
 .cmp-ex h3, .cmp-only h3 { margin: 0 0 4px; font-size: 1rem; }
 .cmp-only p { margin: 0; }
+.cmp-actions { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }

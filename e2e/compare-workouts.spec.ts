@@ -7,6 +7,8 @@ async function seed(page: Page) {
   await page.goto('./');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  // Wait until the app has saved its fresh state, so the seed isn't overwritten
+  await page.waitForFunction((key) => localStorage.getItem(key) !== null, KEY);
   await page.evaluate((key) => {
     const set = (id: string, weight: string, reps: string) => ({ id, weight, reps, rpe: '', done: true });
     const day = (d: number) => new Date(2026, 10, d, 17).getTime();
@@ -28,6 +30,7 @@ async function seed(page: Page) {
           { id: 'e1', exerciseId: 'bench', sets: [set('d', '80', '5'), set('e', '80', '5')] },
           { id: 'e2', exerciseId: 'dips', sets: [set('f', '', '10')] },
         ]),
+        { ...w('w0', 1, [{ id: 'e5', exerciseId: 'bench', sets: [set('g', '90', '5')] }]), name: 'Tom træning', templateId: undefined },
     ];
     localStorage.setItem(key, JSON.stringify(state));
   }, KEY);
@@ -55,10 +58,40 @@ test('"Sammenlign" shows both dates, a green ▲ on Bænkpres and the volume cha
   await page.screenshot({ path: 'test-results/compare-sheet-light.png' });
 });
 
-test('the very first workout has no "Sammenlign" button (#589)', async ({ page }) => {
+test('the first Push has no previous one, so "Sammenlign" opens straight on the picker (#589, #590)', async ({ page }) => {
   await seed(page);
-  await page.getByRole('button', { name: 'Træning Push' }).last().click();
+  await page.getByRole('button', { name: 'Træning Push' }).nth(1).click();
   const detail = page.getByRole('dialog', { name: 'Push' });
   await expect(detail).toContainText('3. november 2026');
-  await expect(detail.getByRole('button', { name: /Sammenlign/ })).toHaveCount(0);
+  // Only the "Sammenlign" with a same-template match is gone; it now opens straight on the picker (#590)
+  await detail.getByRole('button', { name: /Sammenlign/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Vælg en træning' })).toBeVisible();
+});
+
+test('pick an older workout from the list, and "Byt om" flips the arrows (#590)', async ({ page }) => {
+  await seed(page);
+  await page.getByRole('button', { name: 'Træning Push' }).first().click();
+  await page.getByRole('dialog', { name: 'Push' }).getByRole('button', { name: /Sammenlign/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Sammenlign træninger' });
+  await sheet.getByRole('button', { name: 'Vælg en anden træning' }).click();
+
+  const picker = page.getByRole('dialog', { name: 'Vælg en træning' });
+  const rows = picker.getByRole('list', { name: 'Træninger' }).getByRole('button');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('Push'); // same template first
+  await page.screenshot({ path: 'test-results/compare-picker.png' });
+  await rows.filter({ hasText: 'Tom træning' }).click();
+
+  await expect(sheet).toContainText('1. nov. 2026');
+  await expect(sheet).not.toContainText('3. nov. 2026');
+  const bench = sheet.getByRole('region', { name: 'Bænkpres' });
+  await expect(bench).toContainText('90 kg × 5');
+  // 85 × 5 today vs 90 × 5 then: best set goes down
+  const best = bench.getByRole('row', { name: /Bedste sæt/ });
+  await expect(best.getByRole('img', { name: 'ned' })).toBeVisible();
+
+  await sheet.getByRole('button', { name: 'Byt om' }).click();
+  await expect(best.getByRole('img', { name: 'op' })).toBeVisible();
+  await expect(sheet.locator('.cmp-dates strong').first()).toHaveText('1. nov. 2026');
+  await page.screenshot({ path: 'test-results/compare-swapped.png' });
 });

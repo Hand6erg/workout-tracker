@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeText, compareWorkouts, defaultCompareWorkout, initialState } from './logic';
+import { changeText, compareCandidates, compareWorkouts, defaultCompareWorkout, initialState } from './logic';
 import type { SetEntry, Workout } from './types';
 
 const set = (weight: string, reps: string, extra: Partial<SetEntry> = {}): SetEntry => ({ id: Math.random().toString(36), weight, reps, rpe: '', done: true, ...extra });
@@ -99,5 +99,25 @@ describe('change text (#589)', () => {
     expect(changeText(-5)).toBe('−5 %');
     expect(changeText(0)).toBe('±0 %');
     expect(changeText(null)).toBe('');
+  });
+});
+
+describe('workouts to pick for a comparison (#590)', () => {
+  const history = [
+    workout('w3', 10, [], { templateId: 't1' }),
+    workout('w2', 8, [], { templateId: 't2' }),
+    workout('w1', 5, [], { templateId: 't1' }),
+    workout('w4', 12, [], { templateId: 't1' }),
+    workout('open', 13, [], { templateId: 't1', finishedAt: undefined }),
+  ];
+  const state = { ...initialState(), history };
+
+  it('lists the same template first, then the rest, newest first, without itself or unfinished ones', () => {
+    expect(compareCandidates(state, 'w3').map((w) => w.id)).toEqual(['w4', 'w1', 'w2']);
+  });
+
+  it('is empty for an unknown workout or a lone one', () => {
+    expect(compareCandidates(state, 'nope')).toEqual([]);
+    expect(compareCandidates({ history: [workout('x', 1, [])] }, 'x')).toEqual([]);
   });
 });
