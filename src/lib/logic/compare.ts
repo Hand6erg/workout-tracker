@@ -148,3 +148,16 @@ export function changeText(pct: number | null): string {
   if (pct === 0) return '±0 %';
   return `${pct > 0 ? '+' : '−'}${Math.abs(pct)} %`;
 }
+
+/**
+ * Træninger, en træning kan sammenlignes med (#590): alle andre afsluttede træninger – først dem fra samme skabelon
+ * (eller med samme navn uden skabelon), så resten. Nyeste først i hver gruppe.
+ */
+export function compareCandidates(state: Pick<AppState, 'history'>, workoutId: string): Workout[] {
+  const w = state.history.find((x) => x.id === workoutId);
+  if (!w) return [];
+  const same = (x: Workout) =>
+    w.templateId ? x.templateId === w.templateId : !x.templateId && x.name.trim().toLowerCase() === w.name.trim().toLowerCase();
+  const others = state.history.filter((x) => x.id !== w.id && x.finishedAt).sort((a, b) => b.startedAt - a.startedAt);
+  return [...others.filter(same), ...others.filter((x) => !same(x))];
+}

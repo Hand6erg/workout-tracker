@@ -42,7 +42,7 @@ import {
   gymTag,
   templateChanges,
   progressSummaryText,
-  defaultCompareWorkout,
+  compareCandidates,
 } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import type { Workout } from '../lib/types';
@@ -225,9 +225,9 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
   const repMaxes = workoutRepMaxes(state, w.id);
   // "Varede den virkelig 9 t?" (#528): a workout that ran far past its last set
   const overlong = overlongWorkout(w);
-  // Sammenlign med den forrige træning fra samme skabelon (#589)
+  // Sammenlign med den forrige træning fra samme skabelon (#589) – eller en anden, man vælger (#590)
   const [comparing, setComparing] = useState(false);
-  const canCompare = useMemo(() => !!defaultCompareWorkout(state, w.id), [state.history, w.id]);
+  const canCompare = useMemo(() => compareCandidates(state, w.id).length > 0, [state.history, w.id]);
 
   return (
     <Modal

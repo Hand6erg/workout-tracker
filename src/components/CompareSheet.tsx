@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
-import { changeText, compareWorkouts, defaultCompareWorkout, formatDuration, formatWeight, type Trend } from '../lib/logic';
+import { useMemo, useState } from 'react';
+import { changeText, compareCandidates, compareWorkouts, defaultCompareWorkout, formatDuration, formatWeight, type Trend } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import type { Workout } from '../lib/types';
-import { Modal } from './ui';
+import { Empty, Modal } from './ui';
 
 const shortDate = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -29,17 +29,55 @@ function Arrow({ t }: { t: Trend }) {
 
 const trendOf = (pct: number | null): Trend => (pct === null || pct === 0 ? 'same' : pct > 0 ? 'up' : 'down');
 
-/** "Sammenlign træninger" (#589): en træning side om side med den forrige fra samme skabelon. */
+/**
+ * "Sammenlign træninger" (#589): en træning side om side med den forrige fra samme skabelon.
+ * "Vælg en anden træning" og "Byt om" (#590). Uden en træning fra samme skabelon åbner arket direkte på listen.
+ */
 export function CompareSheet({ workout, onClose }: { workout: Workout; onClose: () => void }) {
   const unit = useUnit();
   const { state, exerciseById } = useStore();
-  const other = useMemo(() => defaultCompareWorkout(state, workout.id), [state, workout.id]);
-  const cmp = useMemo(() => (other ? compareWorkouts(state, workout, other) : null), [state, workout, other]);
-  if (!other || !cmp) return null;
+  const [otherId, setOtherId] = useState<string | null>(() => defaultCompareWorkout(state, workout.id)?.id ?? null);
+  const [picking, setPicking] = useState(otherId === null);
+  const [swapped, setSwapped] = useState(false);
+  const candidates = useMemo(() => compareCandidates(state, workout.id), [state.history, workout.id]);
+  const picked = state.history.find((x) => x.id === otherId) ?? null;
+  const [left, right] = swapped && picked ? [picked, workout] : [workout, picked];
+  const cmp = useMemo(() => (left && right ? compareWorkouts(state, left, right) : null), [state, left, right]);
+
+  if (picking || !right || !cmp)
+    return (
+      <Modal title="Vælg en træning" onClose={picked ? () => setPicking(false) : onClose}>
+        <p className="muted">Sammenlign {workout.name} {shortDate.format(workout.startedAt)} med:</p>
+        {candidates.length ? (
+          <ul className="list" aria-label="Træninger">
+            {candidates.map((c) => (
+              <li key={c.id}>
+                <button
+                  className="list-row"
+                  aria-pressed={c.id === otherId}
+                  onClick={() => {
+                    setOtherId(c.id);
+                    setPicking(false);
+                  }}
+                >
+                  <span>
+                    <strong>{c.name}</strong>
+                    <small>{shortDate.format(c.startedAt)}</small>
+                  </span>
+                  <span className="muted">›</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty>Ingen andre træninger at sammenligne med.</Empty>
+        )}
+      </Modal>
+    );
   const name = (id: string) => exerciseById(id)?.name ?? '?';
   const kg = (n: number) => formatWeight(n, unit);
-  const dateA = shortDate.format(workout.startedAt);
-  const dateB = shortDate.format(other.startedAt);
+  const dateA = shortDate.format(left.startedAt);
+  const dateB = shortDate.format(right.startedAt);
   const totals: { label: string; a: string; b: string; pct: number | null; neutral?: boolean }[] = [
     { label: 'Varighed', a: formatDuration(cmp.a.durationMs), b: formatDuration(cmp.b.durationMs), pct: cmp.change.durationMs, neutral: true },
     { label: 'Sæt', a: String(cmp.a.sets), b: String(cmp.b.sets), pct: cmp.change.sets },
@@ -51,15 +89,23 @@ export function CompareSheet({ workout, onClose }: { workout: Workout; onClose: 
       <div className="cmp-dates" aria-label="Datoer">
         <div>
           <strong>{dateA}</strong>
-          <small className="muted">{workout.name}</small>
+          <small className="muted">{left.name}</small>
         </div>
         <span className="muted" aria-hidden>
           vs.
         </span>
         <div>
           <strong>{dateB}</strong>
-          <small className="muted">{other.name}</small>
+          <small className="muted">{right.name}</small>
         </div>
+      </div>
+      <div className="row cmp-actions">
+        <button className="btn-secondary small" onClick={() => setPicking(true)}>
+          Vælg en anden træning
+        </button>
+        <button className="btn-secondary small" aria-pressed={swapped} onClick={() => setSwapped((x) => !x)}>
+          <span aria-hidden>⇄</span> Byt om
+        </button>
       </div>
       <table className="cmp-table" aria-label="Totaler">
         <tbody>
