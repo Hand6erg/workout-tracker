@@ -7,6 +7,8 @@ async function seed(page: Page) {
   await page.goto('./');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  // Wait until the app has saved its fresh state, so the seed isn't overwritten
+  await page.waitForFunction((key) => localStorage.getItem(key) !== null, KEY);
   await page.evaluate((key) => {
     const set = (id: string, weight: string, reps: string) => ({ id, weight, reps, rpe: '', done: true });
     const day = (d: number) => new Date(2026, 10, d, 17).getTime();
