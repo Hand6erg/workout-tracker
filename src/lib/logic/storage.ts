@@ -19,6 +19,7 @@ import { cleanCollapsedFolders, cleanTemplateFolder, cleanTemplateFolders } from
 import { cleanInstallPrompt } from './install';
 import { cleanChallenges } from './challenges';
 import { cleanCalcInput } from './oneRmCalc';
+import { cleanNotDuplicates } from './mergeExercises';
 
 /* ---------- Gem/indlæs ---------- */
 
@@ -109,6 +110,8 @@ function readState(raw: string | null): AppState | null {
       favorites: Array.isArray(parsed.favorites) ? [...new Set(parsed.favorites)].filter((id) => ids.has(id)) : [],
       // Droppede øvelser fra før #450 findes ikke; ukendte øvelser fjernes
       droppedExercises: cleanDroppedExercises(parsed.droppedExercises, ids),
+      // "To forskellige"-par fra før #583 findes ikke
+      notDuplicates: cleanNotDuplicates(parsed.notDuplicates),
       // Varianter fra før #479 findes ikke; ugyldige varianter fjernes
       history: Array.isArray(parsed.history) ? parsed.history.map(cleanWorkoutVariations) : base.history,
       active: parsed.active ? cleanWorkoutVariations(parsed.active) : (parsed.active ?? base.active),

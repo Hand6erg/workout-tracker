@@ -848,6 +848,9 @@ button.year-cell { cursor: pointer; }
 /* Står stille / let uge (#361) */
 .stall-card { margin-top: 14px; border-left: 3px solid var(--warn); }
 .stall-card h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.duplicate-card { margin: 10px 0; border-left: 3px solid var(--warn); }
+.duplicate-card p { margin: 0 0 10px; }
+.duplicate-card .row { gap: 8px; flex-wrap: wrap; }
 .backup-card { margin-top: 14px; border-left: 3px solid var(--accent); }
 .backup-card h2 { margin: 0 0 6px; font-size: 1.05rem; }
 .unreadable-wrap { padding: calc(12px + env(safe-area-inset-top)) 16px 0; }

@@ -64,3 +64,41 @@ test('a built-in exercise has no "Slå sammen med …" (#582)', async ({ page })
   await expect(detail).toContainText('Primær: Ben');
   await expect(detail.getByRole('button', { name: 'Slå sammen med …' })).toHaveCount(0);
 });
+
+async function addOwn(page: import('@playwright/test').Page, name: string) {
+  await page.getByRole('button', { name: '+ Ny' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ny øvelse' });
+  await dialog.getByLabel('Navn').fill(name);
+  await dialog.getByRole('button', { name: 'Gem øvelse' }).click();
+}
+
+test('"Mulig dublet" hint merges "bænkpres " into Bænkpres (#583)', async ({ page }) => {
+  await expect(page.getByRole('region', { name: 'Mulig dublet' })).toHaveCount(0);
+  await addOwn(page, 'bænkpres ');
+  const dialog = page.getByRole('dialog');
+  if (await dialog.count()) await dialog.getByRole('button', { name: 'Luk' }).click();
+  const hint = page.getByRole('region', { name: 'Mulig dublet' });
+  await expect(hint).toContainText("ligner 'Bænkpres'");
+  await page.screenshot({ path: 'test-results/duplicate-hint.png' });
+  await hint.getByRole('button', { name: 'Slå sammen' }).click();
+  const preview = page.getByRole('dialog', { name: 'Slå sammen' });
+  await expect(preview).toContainText('→ Bænkpres');
+  await preview.getByRole('button', { name: 'Slå sammen' }).click();
+  await preview.getByRole('button', { name: 'Tryk igen for at slå sammen' }).click();
+  await expect(hint).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Bænkpres/ })).toHaveCount(1);
+});
+
+test('"Det er to forskellige" hides the hint for good (#583)', async ({ page }) => {
+  await addOwn(page, 'Bench press');
+  const dialog = page.getByRole('dialog');
+  if (await dialog.count()) await dialog.getByRole('button', { name: 'Luk' }).click();
+  const hint = page.getByRole('region', { name: 'Mulig dublet' });
+  await expect(hint).toContainText("'Bench press' ligner 'Bænkpres'");
+  await hint.getByRole('button', { name: 'Det er to forskellige' }).click();
+  await expect(hint).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
+  await expect(page.getByRole('button', { name: /^Bench press/ })).toBeVisible();
+  await expect(hint).toHaveCount(0);
+});

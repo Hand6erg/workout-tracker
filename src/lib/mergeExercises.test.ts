@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editDistance, initialState, loadState, mergePreview, reducer, similarExercisePairs, workoutVolume } from './logic';
+import { duplicatePairKey, editDistance, initialState, loadState, mergePreview, reducer, similarExercisePairs, suggestedDuplicatePair, workoutVolume } from './logic';
 import { SEED_EXERCISES } from './seed';
 import type { AppState, Exercise, SetEntry, Workout } from './types';
 
@@ -109,5 +109,35 @@ describe('similar exercise pairs (#581)', () => {
   it('counts edits', () => {
     expect(editDistance('kitten', 'sitting')).toBe(3);
     expect(editDistance('', 'abc')).toBe(3);
+  });
+});
+
+describe('"Mulig dublet" hint (#583)', () => {
+  const own = (id: string, name: string): Exercise => ({ id, name, muscle: 'Bryst', equipment: 'Stang', custom: true });
+
+  it('suggests the first pair and skips pairs marked as different', () => {
+    const s = { ...initialState(), exercises: [...SEED_EXERCISES, own('a', 'bænkpres '), own('b', 'Hip thrust'), own('c', 'Hip trust')] };
+    expect(suggestedDuplicatePair(s)).toEqual({ fromId: 'a', intoId: 'bench' });
+    const hidden = reducer(s, { type: 'NOT_DUPLICATES', aId: 'bench', bId: 'a' });
+    expect(hidden.notDuplicates).toEqual([duplicatePairKey('a', 'bench')]);
+    expect(suggestedDuplicatePair(hidden)).toEqual({ fromId: 'c', intoId: 'b' });
+    const both = reducer(hidden, { type: 'NOT_DUPLICATES', aId: 'c', bId: 'b' });
+    expect(suggestedDuplicatePair(both)).toBeNull();
+    expect(reducer(both, { type: 'NOT_DUPLICATES', aId: 'b', bId: 'c' })).toBe(both);
+  });
+
+  it('no hint without own exercises, and the hidden pairs survive a reload', () => {
+    expect(suggestedDuplicatePair(initialState())).toBeNull();
+    const s = reducer({ ...initialState(), exercises: [...SEED_EXERCISES, own('a', 'bænkpres ')] }, { type: 'NOT_DUPLICATES', aId: 'a', bId: 'bench' });
+    const loaded = loadState(JSON.stringify(s));
+    expect(loaded.notDuplicates).toEqual(['a|bench']);
+    expect(suggestedDuplicatePair(loaded)).toBeNull();
+  });
+
+  it('old data without the field loads with no hidden pairs, junk is dropped', () => {
+    const old = { ...initialState() } as Partial<ReturnType<typeof initialState>>;
+    delete old.notDuplicates;
+    expect(loadState(JSON.stringify(old)).notDuplicates).toEqual([]);
+    expect(loadState(JSON.stringify({ ...old, notDuplicates: [1, 'x', 'a|b', 'a|b'] })).notDuplicates).toEqual(['a|b']);
   });
 });

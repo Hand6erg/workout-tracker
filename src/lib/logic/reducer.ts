@@ -28,7 +28,7 @@ import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
 import { cleanTargetWeight } from './bodyTrend';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
-import { mergeExercises } from './mergeExercises';
+import { duplicatePairKey, mergeExercises } from './mergeExercises';
 import { exerciseLabel, variationOf, withVariation } from './variations';
 import { tempoFillSetId, tempoOf, withTempo } from './tempo';
 import { targetSecondsOf, withTargetSeconds } from './countdown';
@@ -125,6 +125,7 @@ export type Action =
   | { type: 'TOGGLE_PLATE'; plate: number }
   /** Læg en egen øvelse sammen med en anden (#581) – al historik og alle indstillinger flyttes */
   | { type: 'MERGE_EXERCISES'; fromId: string; intoId: string; now: number }
+  | { type: 'NOT_DUPLICATES'; aId: string; bId: string }
   | { type: 'ADD_CUSTOM_EXERCISE'; id: string; name: string; muscle: Muscle; equipment: Equipment; kind?: ExerciseKind; pattern?: MovementPattern; secondaryMuscles?: Muscle[] }
   /** Vælg bevægelsesmønster for en egen øvelse (#369) */
   | { type: 'SET_EXERCISE_PATTERN'; exerciseId: string; pattern: MovementPattern }
@@ -1081,6 +1082,11 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
     }
     case 'MERGE_EXERCISES':
       return mergeExercises(state, action.fromId, action.intoId, action.now);
+    case 'NOT_DUPLICATES': {
+      const key = duplicatePairKey(action.aId, action.bId);
+      const hidden = state.notDuplicates ?? [];
+      return hidden.includes(key) ? state : { ...state, notDuplicates: [...hidden, key] };
+    }
     case 'ADD_CUSTOM_EXERCISE': {
       const name = action.name.trim();
       if (!name) return state;
