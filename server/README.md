@@ -29,6 +29,22 @@ curl https://$SITE_DOMAIN/health   # → {"ok":true}
 A missing value stops `docker compose` with a message naming it. Try it locally with `SITE_DOMAIN=localhost`
 (Caddy then uses its own local certificate: `curl -k https://localhost/health`).
 
+## Connect the app
+The GitHub Pages builds (`main` and `staging`) read the server address from the repository variable
+`LOEFT_API_URL`. Once the server answers on `https://<name>/health`:
+
+1. GitHub → the repo → **Settings → Secrets and variables → Actions → Variables → New repository variable**.
+2. Name `LOEFT_API_URL`, value `https://<name>` (no trailing slash needed, no path).
+3. Add the Pages origin to `CORS_ORIGINS` in the server's `.env`: `https://hand6erg.github.io`.
+4. Re-run the latest CI run on `main` (or merge anything) so the site is rebuilt.
+
+The staging site uses the same server unless `LOEFT_API_URL_STAGING` is set. Log in on staging with a
+separate test account (another e-mail), so test workouts never sync into the real account.
+
+Without the variable the app is built exactly as before: offline only, and Profile says online saving
+isn't set up. The address is not a secret, but it lives only in the variable – never in the repo.
+`scripts/check-api-url.sh` (run in CI) checks that the address reaches the build.
+
 ## Backups
 `server/scripts/backup.sh` saves the database (`pg_dump`) as `backups/loeft-YYYY-MM-DD.sql.gz` and keeps
 the newest 7. `server/scripts/restore.sh <file>` puts a backup back (replaces the current data) –
