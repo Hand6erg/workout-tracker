@@ -49,3 +49,4 @@ export * from './logic/countdown';
 export * from './logic/secondaryMuscles';
 export * from './logic/progress';
 export * from './logic/mergeExercises';
+export * from './logic/compare';
