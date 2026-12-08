@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareWorkouts, defaultCompareWorkout, initialState } from './logic';
+import { changeText, compareWorkouts, defaultCompareWorkout, initialState } from './logic';
 import type { SetEntry, Workout } from './types';
 
 const set = (weight: string, reps: string, extra: Partial<SetEntry> = {}): SetEntry => ({ id: Math.random().toString(36), weight, reps, rpe: '', done: true, ...extra });
@@ -90,5 +90,14 @@ describe('compare two workouts (#588)', () => {
     expect(c.exercises[0].a.best).toEqual({ weight: 90, reps: 5 });
     expect(c.exercises[0].b.best).toEqual({ weight: 80, reps: 5 });
     expect(c.a.volume).toBe(450);
+  });
+});
+
+describe('change text (#589)', () => {
+  it('shows a sign and a percent', () => {
+    expect(changeText(12)).toBe('+12 %');
+    expect(changeText(-5)).toBe('−5 %');
+    expect(changeText(0)).toBe('±0 %');
+    expect(changeText(null)).toBe('');
   });
 });
