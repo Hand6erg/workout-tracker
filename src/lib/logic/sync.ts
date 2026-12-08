@@ -76,6 +76,7 @@ const SETTINGS = [
   'stallDismissed',
   'favorites',
   'droppedExercises',
+  'notDuplicates',
   'program',
   'templateFolders',
   'programSkip',

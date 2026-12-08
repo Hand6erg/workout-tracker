@@ -174,3 +174,19 @@ export function similarExercisePairs(exercises: Exercise[]): SimilarPair[] {
   }
   return pairs;
 }
+
+/** Fast nøgle for et par øvelser, uanset rækkefølge (#583) */
+export function duplicatePairKey(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+/** Det par, "Mulig dublet"-kortet skal vise (#583): det første, brugeren ikke har afvist. null = intet kort. */
+export function suggestedDuplicatePair(state: Pick<AppState, 'exercises' | 'notDuplicates'>): SimilarPair | null {
+  const hidden = new Set(state.notDuplicates ?? []);
+  return similarExercisePairs(state.exercises).find((p) => !hidden.has(duplicatePairKey(p.fromId, p.intoId))) ?? null;
+}
+
+/** Ryd afviste par fra gamle eller ødelagte data: kun tekster, ingen dubletter (#583) */
+export function cleanNotDuplicates(raw: unknown): string[] {
+  return Array.isArray(raw) ? [...new Set(raw.filter((k): k is string => typeof k === 'string' && k.includes('|')))] : [];
+}

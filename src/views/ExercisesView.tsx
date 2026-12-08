@@ -9,6 +9,7 @@ import { RepMaxTable } from '../components/RepMaxTable';
 import { RestControls } from '../components/RestPicker';
 import { WeightStepSection } from '../components/WeightStepSection';
 import { MergeSheet } from '../components/MergeSheet';
+import { DuplicateCard } from '../components/DuplicateCard';
 import { Chips, ConfirmButton, Empty, Modal } from '../components/ui';
 import {
   exerciseHistory,
@@ -73,6 +74,7 @@ export function ExercisesView() {
           + Ny
         </button>
       </div>
+      <DuplicateCard />
       <input className="search" type="search" placeholder="Søg" value={query} onChange={(e) => setQuery(e.target.value)} />
       <Chips<Filter> options={[FAVORITES, FORGOTTEN, ...MUSCLES]} value={filter} onChange={setFilter} label="Filtrer øvelser" />
       {filter === FORGOTTEN ? (
