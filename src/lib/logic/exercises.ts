@@ -2,6 +2,7 @@
 
 import type { AppState, SetEntry, Workout } from '../types';
 import { bestSet } from './core';
+import { searchExercises } from './search';
 
 /* ---------- Noter (#81) ---------- */
 
@@ -98,6 +99,10 @@ export function searchHistory(
 ): HistoryMatch[] {
   const q = normalizeSearch(opts.query ?? '');
   const names = new Map(state.exercises.map((e) => [e.id, normalizeSearch(e.name)]));
+  // Tilgivende søgning (#612): engelske navne, kælenavne og én tastefejl finder også øvelsen
+  const forgiving = new Set(
+    q ? searchExercises(state, q).filter((h) => h.reason === 'alias' || h.reason === 'typo').map((h) => h.exercise.id) : [],
+  );
   const has = (text: string | undefined) => !!text && normalizeSearch(text).includes(q);
   const out: HistoryMatch[] = [];
   const workouts = [...state.history].sort((a, b) => b.startedAt - a.startedAt);
@@ -108,7 +113,7 @@ export function searchHistory(
       continue;
     }
     const matched: HistoryMatchExercise[] = w.exercises
-      .filter((we) => (names.get(we.exerciseId) ?? '').includes(q))
+      .filter((we) => (names.get(we.exerciseId) ?? '').includes(q) || forgiving.has(we.exerciseId))
       .map((we) => ({ weId: we.id, exerciseId: we.exerciseId, best: bestSet(we.sets) }));
     if (matched.length || has(w.name) || has(w.note) || w.exercises.some((we) => has(we.note))) {
       out.push({ workout: w, matched });
