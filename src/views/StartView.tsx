@@ -5,6 +5,7 @@ import { InstallCard } from '../components/InstallCard';
 import { ForgottenCard } from '../components/ForgottenCard';
 import { IntervalButton } from '../components/IntervalTimer';
 import { QuickWorkoutButton } from '../components/QuickWorkoutSheet';
+import { ActivityButton } from '../components/ActivitySheet';
 import { RecoveryCard } from '../components/RecoveryCard';
 import { SetTargetRings } from '../components/SetTargets';
 import { StallCard } from '../components/StallCard';
@@ -164,6 +165,7 @@ export function StartView({ onOpenWorkout, onOpenChallenges }: { onOpenWorkout: 
 
       {!state.active && <QuickWorkoutButton onStarted={onOpenWorkout} />}
       {!state.active && <IntervalButton />}
+      <ActivityButton />
 
       <WeekPlanCard />
       {onOpenChallenges && <ChallengeCard onOpen={onOpenChallenges} />}
