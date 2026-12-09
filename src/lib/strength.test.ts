@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dotsScore, initialState, loadState, reducer, strengthScore, strengthScoreHistory } from './logic';
+import { dotsScore, initialState, loadState, reducer, strengthMissingText, strengthScore, strengthScoreHistory } from './logic';
 import type { AppState, Workout } from './types';
 
 const DAY = 86_400_000;
@@ -94,5 +94,16 @@ describe('DOTS strength score (#603)', () => {
     expect(loadState(JSON.stringify(old))!.strengthFormula).toBeNull();
     expect(loadState(JSON.stringify({ ...old, strengthFormula: 'x' }))!.strengthFormula).toBeNull();
     expect(reducer(state, { type: 'SET_STRENGTH_FORMULA', formula: null }).strengthFormula).toBeNull();
+  });
+
+  it('says exactly what to log to unlock the score (#604)', () => {
+    expect(strengthMissingText(['deadlift', 'bodyweight', 'formula'])).toBe('Log et sæt dødløft og din kropsvægt for at se din score.');
+    expect(strengthMissingText(['bench', 'squat', 'deadlift', 'bodyweight'])).toBe(
+      'Log et sæt squat, bænkpres og dødløft og din kropsvægt for at se din score.',
+    );
+    expect(strengthMissingText(['squat', 'bench'])).toBe('Log et sæt squat og bænkpres for at se din score.');
+    expect(strengthMissingText(['bodyweight'])).toBe('Log din kropsvægt for at se din score.');
+    expect(strengthMissingText(['formula'])).toBe('Vælg mand eller kvinde for at se din score.');
+    expect(strengthMissingText([])).toBe('');
   });
 });

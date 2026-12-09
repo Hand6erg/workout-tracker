@@ -107,3 +107,22 @@ export function strengthScoreHistory(
   const change = points.length >= 2 ? Math.round((points[points.length - 1].score - points[0].score) * 10) / 10 : null;
   return { points, change };
 }
+
+const LIFT_NAMES: Record<StrengthLift, string> = { squat: 'squat', bench: 'bænkpres', deadlift: 'dødløft' };
+
+/** Danske ord i rækkefølge: "a", "a og b", "a, b og c" */
+function joinDa(words: string[]): string {
+  return words.length <= 1 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} og ${words[words.length - 1]}`;
+}
+
+/**
+ * Hvad brugeren skal logge for at låse styrkescoren op (#604), fx
+ * "Log et sæt dødløft og din kropsvægt for at se din score". Formlen vælges med knapper, så den nævnes kun,
+ * når den er det eneste, der mangler. Tom streng, når intet mangler.
+ */
+export function strengthMissingText(missing: StrengthMissing[]): string {
+  const lifts = (Object.keys(LIFT_NAMES) as StrengthLift[]).filter((l) => missing.includes(l)).map((l) => LIFT_NAMES[l]);
+  const parts = [...(lifts.length ? [`et sæt ${joinDa(lifts)}`] : []), ...(missing.includes('bodyweight') ? ['din kropsvægt'] : [])];
+  if (parts.length) return `Log ${parts.join(' og ')} for at se din score.`;
+  return missing.includes('formula') ? 'Vælg mand eller kvinde for at se din score.' : '';
+}
