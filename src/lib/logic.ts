@@ -51,3 +51,4 @@ export * from './logic/progress';
 export * from './logic/mergeExercises';
 export * from './logic/compare';
 export * from './logic/quickWorkout';
+export * from './logic/strength';

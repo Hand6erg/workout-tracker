@@ -2,7 +2,7 @@
 
 import { STARTER_PROGRAMS } from '../starterPrograms';
 import { MAX_TEMPLATE_REPS, MUSCLES } from '../types';
-import type { AppState, BodyMeasurement, BreakKind, Equipment, Exercise, ExerciseKind, IntervalConfig, LiftGoal, MovementPattern, Muscle, OneRmCalcInput, SetEntry, Template, TemplateExercise, Theme, WeightUnit, Workout, WorkoutExercise } from '../types';
+import type { AppState, BodyMeasurement, BreakKind, Equipment, Exercise, ExerciseKind, IntervalConfig, LiftGoal, MovementPattern, Muscle, OneRmCalcInput, SetEntry, StrengthFormula, Template, TemplateExercise, Theme, WeightUnit, Workout, WorkoutExercise } from '../types';
 import { DEFAULT_PLATES, DEFAULT_PLATES_LB, dropSetWeight, exerciseKind, isDropSet, isSetFilled, num, uid, withSideReps } from './core';
 import { suspectFixPatch, suspectSet } from './typos';
 import { fromDisplay, isWeightUnit, previousSetsFor, stopTimer, toDisplay } from './format';
@@ -38,6 +38,7 @@ import { applyTemplateChanges } from './templateUpdate';
 import { fixWorkoutEnd, keepWorkoutGoing } from './unfinished';
 import { addTemplateFolder, archiveTemplate, deleteTemplateFolder, moveTemplate, moveTemplateFolder, moveTemplateToFolder, renameTemplateFolder, toggleTemplateFolder } from './templateFolders';
 import type { ImportedWorkout } from './importCsv';
+import { isStrengthFormula } from './strength';
 import { cleanQuickPrefs, type QuickExercise, type QuickWorkoutPrefs } from './quickWorkout';
 import { resolveStartAction, type StartAction } from './shortcuts';
 import { CHALLENGE_PRESETS, markChallengesCompleted, newChallenge, type NewChallenge } from './challenges';
@@ -61,6 +62,8 @@ export type Action =
   | { type: 'SAVE_QUICK_TEMPLATE'; plan: QuickExercise[]; name: string }
   /** Husk de sidste valg i "Lav en træning" (#597) */
   | { type: 'SET_QUICK_PREFS'; prefs: QuickWorkoutPrefs }
+  /** Vælg formel til styrkescoren (#603) – null nulstiller */
+  | { type: 'SET_STRENGTH_FORMULA'; formula: StrengthFormula | null }
   | { type: 'RUN_START_ACTION'; action: StartAction | null; now: number }
   /** Start en udfordring (#540) – en indbygget (`presetId`) eller ens egen (`challenge`) */
   | { type: 'START_CHALLENGE'; presetId?: string; challenge?: NewChallenge; now: number }
@@ -378,6 +381,10 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
         exercises: plan.map((e) => ({ exerciseId: e.exerciseId, sets: Math.max(1, Math.round(e.sets)), ...repRangeOf(e) })),
       };
       return { ...state, templates: [...state.templates, tpl] };
+    }
+    case 'SET_STRENGTH_FORMULA': {
+      const formula = isStrengthFormula(action.formula) ? action.formula : null;
+      return formula === (state.strengthFormula ?? null) ? state : { ...state, strengthFormula: formula };
     }
     case 'SET_QUICK_PREFS': {
       const prefs = cleanQuickPrefs(action.prefs);

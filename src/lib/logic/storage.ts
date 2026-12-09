@@ -20,6 +20,7 @@ import { cleanInstallPrompt } from './install';
 import { cleanChallenges } from './challenges';
 import { cleanCalcInput } from './oneRmCalc';
 import { cleanQuickPrefs } from './quickWorkout';
+import { isStrengthFormula } from './strength';
 import { cleanNotDuplicates } from './mergeExercises';
 
 /* ---------- Gem/indlæs ---------- */
@@ -128,6 +129,8 @@ function readState(raw: string | null): AppState | null {
       calcInput: cleanCalcInput(parsed.calcInput),
       // "Lav en træning"-valgene fra før #597 findes ikke
       quickPrefs: cleanQuickPrefs(parsed.quickPrefs),
+      // Styrkescorens formel fra før #603 findes ikke
+      strengthFormula: isStrengthFormula(parsed.strengthFormula) ? parsed.strengthFormula : null,
       // RPE-indstillingen fra før #237 findes ikke – feltet var altid vist
       showRpe: typeof parsed.showRpe === 'boolean' ? parsed.showRpe : true,
       // Vægtenheden fra før #344 findes ikke – alt var i kg

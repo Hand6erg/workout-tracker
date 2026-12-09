@@ -263,6 +263,9 @@ export interface OneRmCalcInput {
   reps: number;
 }
 
+/** Formel til DOTS-styrkescoren (#603) */
+export type StrengthFormula = 'male' | 'female';
+
 export interface AppState {
   version: 1;
   exercises: Exercise[];
@@ -341,6 +344,8 @@ export interface AppState {
   targetWeight: number | null;
   /** Sidste vægt × reps i 1RM-beregneren (#547), så den er udfyldt næste gang. Mangler i data fra før. */
   calcInput?: OneRmCalcInput | null;
+  /** DOTS-formel til styrkescoren (#603). Mangler/null = ikke valgt endnu. */
+  strengthFormula?: StrengthFormula | null;
   /** Sidst valgte tid og muskler i "Lav en træning" (#597). Mangler i data fra før. */
   quickPrefs?: { minutes: number; muscles: Muscle[] } | null;
   /** Ugentligt mål for arbejdssæt pr. muskelgruppe (#300). null = slået fra for den muskel. */
