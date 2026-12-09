@@ -356,6 +356,10 @@ export interface AppState {
   goals: LiftGoal[];
   /** Pauser – ferie, sygdom – der ikke bryder stimen (#430) */
   breaks: TrainingBreak[];
+  /** Andre aktiviteter (#804), nyeste først. Mangler i gamle data. */
+  activities?: Activity[];
+  /** Tæl andre aktiviteter med i ugemål og stime (#804). Slået fra som standard. */
+  activitiesCount?: boolean;
   /** Udfordringer (#540), fx "12 træninger på 30 dage". Mangler i gamle data. */
   challenges?: Challenge[];
   /** Program: skabelon-id'er i rækkefølge (tom = intet program, #106) */
@@ -411,6 +415,22 @@ export interface InstallPrompt {
   asks: number;
   /** Op til 2 forskellige dage (midnat), appen er åbnet */
   openDays: number[];
+}
+
+/** Slags anden aktivitet (#804) */
+export type ActivityKind = 'løb' | 'gåtur' | 'cykling' | 'svømning' | 'fodbold' | 'yoga' | 'andet';
+
+/** En anden aktivitet (#804), fx en løbetur. Tæller aldrig i løftevolumen, rekorder eller styrketal. */
+export interface Activity {
+  id: string;
+  kind: ActivityKind;
+  /** Starttidspunkt */
+  startedAt: number;
+  /** Varighed i hele minutter (1–1440) */
+  minutes: number;
+  note?: string;
+  /** Hvornår aktiviteten sidst blev ændret (til fletning mellem enheder) */
+  updatedAt?: number;
 }
 
 /** Slags pause i træningen (#430) */

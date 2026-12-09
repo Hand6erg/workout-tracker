@@ -1,5 +1,6 @@
 // Weeks, week plan, streaks and the year heatmap.
 
+import { countedActivityTimes } from './activities';
 import type { AppState, Workout } from '../types';
 import { isWorkSet, workoutVolume } from './core';
 import { loadedState } from './milestones';
@@ -184,8 +185,10 @@ export function prevCountedWeek(state: Pick<AppState, 'breaks'>, weekStart: numb
 
 export function weekStreak(state: AppState, perWeek: number, now: number): Streak {
   const counts = new Map<number, number>();
-  for (const w of state.history) {
-    const k = startOfWeek(w.startedAt);
+  // Andre aktiviteter (#804) tæller med, når det er slået til i Profil
+  const times = [...state.history.map((w) => w.startedAt), ...countedActivityTimes(state)];
+  for (const t of times) {
+    const k = startOfWeek(t);
     counts.set(k, (counts.get(k) ?? 0) + 1);
   }
   const current = startOfWeek(now);

@@ -1,0 +1,72 @@
+// Other activities (#804): runs, walks, football, yoga … logged next to the workouts.
+// They never count in lifting volume, records or strength stats – only (optionally) in the weekly goal and streak.
+
+import type { Activity, ActivityKind, AppState } from '../types';
+
+export const ACTIVITY_KINDS: ActivityKind[] = ['løb', 'gåtur', 'cykling', 'svømning', 'fodbold', 'yoga', 'andet'];
+
+/** Ikon og navn for hver slags aktivitet */
+export const ACTIVITY_INFO: Record<ActivityKind, { icon: string; name: string }> = {
+  løb: { icon: '🏃', name: 'Løb' },
+  gåtur: { icon: '🚶', name: 'Gåtur' },
+  cykling: { icon: '🚴', name: 'Cykling' },
+  svømning: { icon: '🏊', name: 'Svømning' },
+  fodbold: { icon: '⚽', name: 'Fodbold' },
+  yoga: { icon: '🧘', name: 'Yoga' },
+  andet: { icon: '✨', name: 'Andet' },
+};
+
+/** Længste aktivitet, der kan gemmes (minutter) */
+export const ACTIVITY_MAX_MINUTES = 24 * 60;
+/** Længste note på en aktivitet */
+export const ACTIVITY_NOTE_MAX = 200;
+
+export function isActivityKind(v: unknown): v is ActivityKind {
+  return ACTIVITY_KINDS.includes(v as ActivityKind);
+}
+
+/** En gyldig aktivitet (hele minutter 1–1440, kendt slags, gyldigt tidspunkt), eller null */
+export function cleanActivity(v: unknown): Activity | null {
+  if (!v || typeof v !== 'object') return null;
+  const a = v as Partial<Activity>;
+  if (typeof a.id !== 'string' || !a.id || !isActivityKind(a.kind)) return null;
+  if (typeof a.startedAt !== 'number' || !Number.isFinite(a.startedAt) || a.startedAt <= 0) return null;
+  if (typeof a.minutes !== 'number' || !Number.isFinite(a.minutes)) return null;
+  const minutes = Math.round(a.minutes);
+  if (minutes < 1 || minutes > ACTIVITY_MAX_MINUTES) return null;
+  const out: Activity = { id: a.id, kind: a.kind, startedAt: a.startedAt, minutes };
+  const note = typeof a.note === 'string' ? a.note.trim().slice(0, ACTIVITY_NOTE_MAX).trim() : '';
+  if (note) out.note = note;
+  if (typeof a.updatedAt === 'number') out.updatedAt = a.updatedAt;
+  return out;
+}
+
+/** Rensede aktiviteter, nyeste først. Mangler i gamle data = ingen. */
+export function cleanActivities(v: unknown): Activity[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  const out: Activity[] = [];
+  for (const x of v) {
+    const a = cleanActivity(x);
+    if (a && !seen.has(a.id)) {
+      seen.add(a.id);
+      out.push(a);
+    }
+  }
+  return sortActivities(out);
+}
+
+export function sortActivities(list: Activity[]): Activity[] {
+  return [...list].sort((a, b) => b.startedAt - a.startedAt);
+}
+
+/** Starttidspunkter for de aktiviteter, der tæller med i ugemål og stime – kun når indstillingen er slået til */
+export function countedActivityTimes(state: Pick<AppState, 'activities' | 'activitiesCount'>): number[] {
+  return state.activitiesCount ? (state.activities ?? []).map((a) => a.startedAt) : [];
+}
+
+/** "🏃 Løb · 30 min" */
+export function activityLine(a: Pick<Activity, 'kind' | 'minutes'>): string {
+  const info = ACTIVITY_INFO[a.kind];
+  return `${info.icon} ${info.name} · ${a.minutes} min`;
+}

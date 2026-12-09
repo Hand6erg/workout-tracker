@@ -18,6 +18,7 @@ import { cleanGyms } from './gyms';
 import { cleanCollapsedFolders, cleanTemplateFolder, cleanTemplateFolders } from './templateFolders';
 import { cleanInstallPrompt } from './install';
 import { cleanChallenges } from './challenges';
+import { cleanActivities } from './activities';
 import { cleanCalcInput } from './oneRmCalc';
 import { cleanQuickPrefs } from './quickWorkout';
 import { isStrengthFormula } from './strength';
@@ -160,6 +161,9 @@ function readState(raw: string | null): AppState | null {
       goals: Array.isArray(parsed.goals) ? parsed.goals : [],
       // Udfordringer fra før #540 findes ikke
       challenges: cleanChallenges(parsed.challenges),
+      // Andre aktiviteter fra før #804 findes ikke – og tæller ikke med som standard
+      activities: cleanActivities(parsed.activities),
+      activitiesCount: parsed.activitiesCount === true,
       // Pauser fra før #430 findes ikke
       breaks: Array.isArray(parsed.breaks) ? parsed.breaks.map(cleanBreak).filter((b): b is TrainingBreak => !!b) : [],
       // Ugeplanen fra før #322 findes ikke – ingen planlagte dage

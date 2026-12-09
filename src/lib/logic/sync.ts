@@ -84,6 +84,7 @@ const SETTINGS = [
   'targetWeight',
   'setTargets',
   'trainingDays',
+  'activitiesCount',
 ] as const;
 
 type Stamped = { id: string; updatedAt?: number };
@@ -107,6 +108,7 @@ export function stampChanges(prev: AppState, next: AppState, now: number): AppSt
   if (prev.goals !== next.goals) gone(prev.goals ?? [], next.goals ?? []);
   if (prev.breaks !== next.breaks) gone(prev.breaks ?? [], next.breaks ?? []);
   if (prev.challenges !== next.challenges) gone(prev.challenges ?? [], next.challenges ?? []);
+  if (prev.activities !== next.activities) gone(prev.activities ?? [], next.activities ?? []);
   if (Object.keys(deleted).length) out = { ...out, deleted: { ...out.deleted, ...deleted } };
 
   const touch = <T extends Stamped>(before: T[], after: T[]): T[] => {
@@ -130,6 +132,7 @@ export function stampChanges(prev: AppState, next: AppState, now: number): AppSt
   if (prev.goals !== next.goals) out = { ...out, goals: touch(prev.goals ?? [], out.goals ?? []) };
   if (prev.breaks !== next.breaks) out = { ...out, breaks: touch(prev.breaks ?? [], out.breaks ?? []) };
   if (prev.challenges !== next.challenges) out = { ...out, challenges: touch(prev.challenges ?? [], out.challenges ?? []) };
+  if (prev.activities !== next.activities) out = { ...out, activities: touch(prev.activities ?? [], out.activities ?? []) };
   if (SETTINGS.some((k) => prev[k] !== next[k])) out = { ...out, settingsAt: now };
   return out;
 }
@@ -178,6 +181,9 @@ export function mergeStates(local: AppState, remote: AppState): AppState {
     breaks: mergeById(local.breaks ?? [], remote.breaks ?? [], deleted).sort((a, b) => a.from - b.from),
     ...(local.challenges || remote.challenges
       ? { challenges: mergeById(local.challenges ?? [], remote.challenges ?? [], deleted) }
+      : {}),
+    ...(local.activities || remote.activities
+      ? { activities: mergeById(local.activities ?? [], remote.activities ?? [], deleted).sort((a, b) => b.startedAt - a.startedAt) }
       : {}),
     history: mergeById(local.history, remote.history ?? [], deleted).sort((a, b) => b.startedAt - a.startedAt),
     active: active && active.id in deleted ? null : active,
