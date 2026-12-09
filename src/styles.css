@@ -1086,3 +1086,6 @@ button.year-cell { cursor: pointer; }
 .ss-formula { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .ss-formula .seg { margin: 0; flex: 1; }
 .ss-formula .seg button:not([aria-pressed='true']) { background: var(--surface-2); }
+.ss-change { font-weight: 700; }
+.ss-change.up { color: var(--ok); }
+.ss-change.down { color: var(--danger); }

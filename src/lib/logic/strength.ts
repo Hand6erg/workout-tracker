@@ -126,3 +126,17 @@ export function strengthMissingText(missing: StrengthMissing[]): string {
   if (parts.length) return `Log ${parts.join(' og ')} for at se din score.`;
   return missing.includes('formula') ? 'Vælg mand eller kvinde for at se din score.' : '';
 }
+
+const monthDa = new Intl.DateTimeFormat('da-DK', { month: 'long' });
+
+/**
+ * Ændringen i styrkescoren siden det første punkt (#605), fx "+14 point siden august" eller "−2,5 point siden
+ * september". null, når der ikke er en ændring at vise (færre end to punkter).
+ */
+export function strengthChangeText(history: { points: StrengthPoint[]; change: number | null }): string | null {
+  if (history.change === null || history.points.length < 2) return null;
+  const c = history.change;
+  const n = Math.abs(c).toLocaleString('da-DK', { maximumFractionDigits: 1 });
+  const sign = c > 0 ? '+' : c < 0 ? '−' : '';
+  return `${sign}${n} point siden ${monthDa.format(history.points[0].date)}`;
+}
