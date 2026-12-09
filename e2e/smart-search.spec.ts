@@ -50,3 +50,46 @@ test('"ohp" finder Militærpres i fanen Øvelser (#611)', async ({ page }) => {
   await page.getByPlaceholder('Søg').fill('bryst');
   await expect(rows.first()).toContainText('muskel: Bryst');
 });
+
+test('"deadlift" finder Dødløft i "Byt øvelse" og kan vælges (#612)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Start Push' }).click();
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  await workout.getByRole('article', { name: 'Bænkpres', exact: true }).getByRole('button', { name: 'Byt Bænkpres' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Byt øvelse' });
+  const results = dialog.getByRole('region', { name: 'Søgeresultater' });
+  await dialog.getByLabel('Søg i alle øvelser').fill('dødløt');
+  await expect(results.getByRole('button').first()).toContainText('mente du Dødløft?');
+  await dialog.getByLabel('Søg i alle øvelser').fill('deadlift');
+  const first = results.getByRole('button').first();
+  await expect(first).toContainText('Dødløft');
+  await expect(first).toContainText('engelsk: deadlift');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'test-results/smart-search-swap.png' });
+  await first.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(workout.getByRole('article', { name: 'Dødløft', exact: true })).toBeVisible();
+});
+
+test('"deadlift" finder træninger med Dødløft i Historik (#612)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Start tom træning' }).click();
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
+  const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
+  await picker.getByPlaceholder('Søg efter øvelse').fill('dødløft');
+  await picker.getByRole('button', { name: /^Dødløft/ }).first().click();
+  await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
+  const card = workout.getByRole('article', { name: 'Dødløft', exact: true });
+  await card.getByLabel('Vægt sæt 1').fill('140');
+  await card.getByLabel('Reps sæt 1').fill('5');
+  await card.getByRole('button', { name: 'Udført sæt 1' }).click();
+  await workout.getByRole('button', { name: 'Afslut' }).click();
+  await workout.getByRole('button', { name: 'Bekræft' }).click();
+  await page.getByRole('button', { name: 'Luk', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Historik' }).click();
+  await page.getByRole('searchbox', { name: 'Søg i historik' }).fill('deadlift');
+  const cards = page.getByRole('button', { name: /^Træning / });
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first().locator('tr.search-hit mark')).toHaveText('Dødløft');
+  await page.screenshot({ path: 'test-results/smart-search-history.png' });
+});

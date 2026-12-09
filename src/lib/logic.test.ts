@@ -3324,6 +3324,21 @@ describe('søg i historik (#230)', () => {
     expect(normalizeSearch(' ÆbLe  Ø ')).toBe('æble ø');
   });
 
+  it('finder øvelser via engelsk navn, kælenavn og én tastefejl (#612)', () => {
+    const dl = wk('dl', 4000, 'Ryg', [['deadlift', [set('140', '5')]]]);
+    const s2: AppState = { ...st, history: [...st.history, dl] };
+    for (const q of ['deadlift', 'DL', 'dødløt', 'bench press']) {
+      const r = searchHistory(s2, { query: q });
+      expect(r.length, q).toBe(1);
+    }
+    const r = searchHistory(s2, { query: 'deadlift' });
+    expect(r[0].workout.id).toBe('dl');
+    expect(r[0].matched.map((m) => m.exerciseId)).toEqual(['deadlift']);
+    expect(searchHistory(s2, { query: 'bench press' })[0].matched.map((m) => m.exerciseId)).toEqual(['bench']);
+    // Muskelgruppe alene giver ikke et fund i historikken
+    expect(searchHistory(s2, { query: 'ryg' }).map((m) => m.workout.id)).toEqual(['dl']);
+  });
+
   it('tom søgning giver alle (nyeste først), og templateId filtrerer alene og sammen med tekst', () => {
     expect(searchHistory(st, { query: '' }).map((m) => m.workout.id)).toEqual(['push', 'pull', 'legs']);
     expect(searchHistory(st).every((m) => m.matched.length === 0)).toBe(true);
