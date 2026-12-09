@@ -19,6 +19,7 @@ import { cleanCollapsedFolders, cleanTemplateFolder, cleanTemplateFolders } from
 import { cleanInstallPrompt } from './install';
 import { cleanChallenges } from './challenges';
 import { cleanCalcInput } from './oneRmCalc';
+import { cleanQuickPrefs } from './quickWorkout';
 import { cleanNotDuplicates } from './mergeExercises';
 
 /* ---------- Gem/indlæs ---------- */
@@ -125,6 +126,8 @@ function readState(raw: string | null): AppState | null {
       targetWeight: cleanTargetWeight(parsed.targetWeight),
       // 1RM-beregnerens indtastning fra før #547 findes ikke
       calcInput: cleanCalcInput(parsed.calcInput),
+      // "Lav en træning"-valgene fra før #597 findes ikke
+      quickPrefs: cleanQuickPrefs(parsed.quickPrefs),
       // RPE-indstillingen fra før #237 findes ikke – feltet var altid vist
       showRpe: typeof parsed.showRpe === 'boolean' ? parsed.showRpe : true,
       // Vægtenheden fra før #344 findes ikke – alt var i kg

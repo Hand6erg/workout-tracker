@@ -38,7 +38,7 @@ import { applyTemplateChanges } from './templateUpdate';
 import { fixWorkoutEnd, keepWorkoutGoing } from './unfinished';
 import { addTemplateFolder, archiveTemplate, deleteTemplateFolder, moveTemplate, moveTemplateFolder, moveTemplateToFolder, renameTemplateFolder, toggleTemplateFolder } from './templateFolders';
 import type { ImportedWorkout } from './importCsv';
-import type { QuickExercise } from './quickWorkout';
+import { cleanQuickPrefs, type QuickExercise, type QuickWorkoutPrefs } from './quickWorkout';
 import { resolveStartAction, type StartAction } from './shortcuts';
 import { CHALLENGE_PRESETS, markChallengesCompleted, newChallenge, type NewChallenge } from './challenges';
 import { addSharedTemplate, type SharedTemplate } from './shareTemplate';
@@ -57,6 +57,10 @@ export type Action =
   /** Genvej fra app-ikonet (#532): starter højst én træning og rører aldrig en kørende træning */
   /** Start en genereret træning fra "Lav en træning" (#596) */
   | { type: 'START_QUICK_WORKOUT'; plan: QuickExercise[]; name: string; now: number }
+  /** Gem en genereret plan som skabelon (#597) */
+  | { type: 'SAVE_QUICK_TEMPLATE'; plan: QuickExercise[]; name: string }
+  /** Husk de sidste valg i "Lav en træning" (#597) */
+  | { type: 'SET_QUICK_PREFS'; prefs: QuickWorkoutPrefs }
   | { type: 'RUN_START_ACTION'; action: StartAction | null; now: number }
   /** Start en udfordring (#540) – en indbygget (`presetId`) eller ens egen (`challenge`) */
   | { type: 'START_CHALLENGE'; presetId?: string; challenge?: NewChallenge; now: number }
@@ -363,6 +367,23 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
         exercises: plan.map((e) => ({ ...newWorkoutExercise(e.exerciseId, e.sets), ...repRangeOf(e) })),
       };
       return { ...state, active, rest: null, lastFinishedId: null };
+    }
+    case 'SAVE_QUICK_TEMPLATE': {
+      const plan = action.plan.filter((e) => state.exercises.some((x) => x.id === e.exerciseId));
+      const name = action.name.trim();
+      if (!plan.length || !name) return state;
+      const tpl: Template = {
+        id: uid(),
+        name,
+        exercises: plan.map((e) => ({ exerciseId: e.exerciseId, sets: Math.max(1, Math.round(e.sets)), ...repRangeOf(e) })),
+      };
+      return { ...state, templates: [...state.templates, tpl] };
+    }
+    case 'SET_QUICK_PREFS': {
+      const prefs = cleanQuickPrefs(action.prefs);
+      const old = state.quickPrefs ?? null;
+      if (prefs?.minutes === old?.minutes && prefs?.muscles.join() === old?.muscles.join()) return state;
+      return { ...state, quickPrefs: prefs };
     }
     case 'RUN_START_ACTION': {
       const result = resolveStartAction(state, action.action);

@@ -1,6 +1,6 @@
 // Quick workout generator (#595): build a workout from the time you have and the muscles you pick.
 
-import type { AppState, Equipment, Exercise, Muscle } from '../types';
+import { MUSCLES, type AppState, type Equipment, type Exercise, type Muscle } from '../types';
 import { DAY_MS } from './calendar';
 import { SET_WORK_SECONDS, roundTo5 } from './interval';
 import { muscleDistribution } from './muscles';
@@ -19,6 +19,14 @@ export interface QuickWorkoutOptions {
   minutes: number;
   muscles: Muscle[];
   now: number;
+  /** Øvelser, der kun vælges, når der ikke er andre (bruges af "Ny plan", #597) */
+  avoid?: string[];
+}
+
+/** Sidst valgte tid og muskler i "Lav en træning" (#597) */
+export interface QuickWorkoutPrefs {
+  minutes: number;
+  muscles: Muscle[];
 }
 
 /** En øvelse i den genererede plan – samme form som en skabelonøvelse */
@@ -106,7 +114,13 @@ export function generateWorkout(state: AppState, opts: QuickWorkoutOptions): Qui
     .map((m, i) => ({ m, i, sets: recent.get(m) ?? 0 }))
     .sort((a, b) => a.sets - b.sets || a.i - b.i)
     .map((x) => x.m);
-  const pools = new Map(order.map((m) => [m, quickCandidates(state, m)]));
+  const avoid = new Set(opts.avoid ?? []);
+  const pools = new Map(
+    order.map((m) => {
+      const pool = quickCandidates(state, m);
+      return [m, [...pool.filter((ex) => !avoid.has(ex.id)), ...pool.filter((ex) => avoid.has(ex.id))]];
+    }),
+  );
   const active = order.filter((m) => pools.get(m)!.length > 0); // muskler uden øvelser springes over
   const budget = opts.minutes * 60;
   const cap = maxQuickExercises(opts.minutes);
@@ -137,4 +151,41 @@ export function generateWorkout(state: AppState, opts: QuickWorkoutOptions): Qui
 export function quickWorkoutName(muscles: Muscle[], minutes: number): string {
   const list = [...new Set(muscles)];
   return list.length ? `${list.join(' + ')} – ${minutes} min` : `Træning – ${minutes} min`;
+}
+
+/**
+ * "Byt" (#597): skift øvelse nr. `index` i planen ud med den næste bedste øvelse for samme muskelgruppe,
+ * som ikke allerede er i planen. Listen fortsætter fra den nuværende øvelse og starter forfra, når den er brugt op.
+ * Antal sæt beholdes; rep-intervallet følger den nye øvelse. Ingen anden øvelse = planen uændret.
+ */
+export function swapQuickExercise(state: AppState, plan: QuickExercise[], index: number): QuickExercise[] {
+  const current = plan[index];
+  const ex = current && state.exercises.find((e) => e.id === current.exerciseId);
+  if (!ex) return plan;
+  const inPlan = new Set(plan.map((p) => p.exerciseId));
+  const pool = quickCandidates(state, ex.muscle);
+  const at = pool.findIndex((c) => c.id === ex.id);
+  const ordered = at < 0 ? pool : [...pool.slice(at + 1), ...pool.slice(0, at)];
+  const next = ordered.find((c) => !inPlan.has(c.id));
+  if (!next) return plan;
+  const { repMin, repMax, ...entry } = planEntry(next);
+  const swapped: QuickExercise = { ...entry, sets: current.sets, ...(repMin !== undefined ? { repMin, repMax } : {}) };
+  return plan.map((p, i) => (i === index ? swapped : p));
+}
+
+/**
+ * "Ny plan" (#597): en ny plan, der foretrækker øvelser, som ikke er vist endnu (`seen`), og fylder op med
+ * de viste, så planen stadig passer til tiden. Er alle øvelser vist, kommer den normale plan igen.
+ */
+export function rerollWorkout(state: AppState, opts: QuickWorkoutOptions, seen: string[]): QuickExercise[] {
+  return generateWorkout(state, { ...opts, avoid: [...(opts.avoid ?? []), ...seen] });
+}
+
+/** Læs de huskede valg (#597) – gamle data uden dem og ugyldige værdier giver null */
+export function cleanQuickPrefs(v: unknown): QuickWorkoutPrefs | null {
+  if (!v || typeof v !== 'object') return null;
+  const { minutes, muscles } = v as Record<string, unknown>;
+  if (typeof minutes !== 'number' || !(QUICK_MINUTES as readonly number[]).includes(minutes)) return null;
+  const list = Array.isArray(muscles) ? [...new Set(muscles.filter((m): m is Muscle => (MUSCLES as readonly unknown[]).includes(m)))] : [];
+  return { minutes, muscles: list };
 }
