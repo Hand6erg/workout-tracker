@@ -21,6 +21,7 @@ import { ImportSheet } from '../components/ImportSheet';
 import { GymsSection } from '../components/GymsSection';
 import { ChallengesSection } from '../components/ChallengesSection';
 import { OneRmCalcSection } from '../components/OneRmCalc';
+import { StrengthScoreCard } from '../components/StrengthScoreCard';
 import { ConfirmButton, Empty } from '../components/ui';
 import {
   BAR_OPTIONS_KG,
@@ -100,6 +101,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
       <SetTargetsSection />
       <ChallengesSection />
       <ProfileGoals />
+      <StrengthScoreCard />
       <RecordsWall />
       <OneRmCalcSection />
       <MostLifted />
