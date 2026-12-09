@@ -68,3 +68,67 @@ test('Styrkescore i Profil: siger hvad der mangler, og viser DOTS-point efter l�
   await card.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/strength-score.png' });
 });
+
+async function seed(page: Page, weeksAgo: number[]) {
+  await page.evaluate((weeks) => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('loeft-state'))!;
+    const s = JSON.parse(localStorage.getItem(key)!);
+    const DAY = 86_400_000;
+    const now = Date.now();
+    s.strengthFormula = 'male';
+    s.history = weeks.map((w, i) => {
+      const at = now - w * 7 * DAY - DAY;
+      const add = (weeks[0] - w) * 2.5; // lidt tungere hver uge
+      return {
+        id: `w${i}`,
+        name: 'Træning',
+        startedAt: at,
+        finishedAt: at + 3_600_000,
+        exercises: (
+          [
+            ['squat', 120 + add],
+            ['bench', 85 + add],
+            ['deadlift', 150 + add],
+          ] as [string, number][]
+        ).map(([exerciseId, weight], j) => ({
+          id: `e${i}-${j}`,
+          exerciseId,
+          sets: [{ id: `s${i}-${j}`, weight: String(weight), reps: '5', rpe: '', done: true }],
+        })),
+      };
+    });
+    s.bodyLog = weeks.map((w, i) => ({ id: `b${i}`, date: now - w * 7 * DAY - DAY, weight: 82 }));
+    localStorage.setItem(key, JSON.stringify(s));
+  }, weeksAgo);
+  await page.reload();
+  await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
+}
+
+test.describe('udvikling over 3 måneder (#605)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-11-20T12:00:00') });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('./');
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+  });
+
+  test('flere uger med løft og kropsvægt giver "+… point siden …" og en linje', async ({ page }) => {
+    await seed(page, [10, 7, 4, 1]);
+    const card = page.getByRole('region', { name: 'Styrkescore' });
+    await expect(card.getByTestId('strength-change')).toHaveText(/^\+\d+(,\d)? point siden september$/);
+    await expect(card.getByTestId('strength-change')).toHaveClass(/up/);
+    await expect(card.getByRole('img', { name: 'Styrkescore pr. uge de sidste 3 måneder' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await card.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'test-results/strength-score-trend.png' });
+  });
+
+  test('kun én uges data: ingen ændring og ingen linje', async ({ page }) => {
+    await seed(page, [0]);
+    const card = page.getByRole('region', { name: 'Styrkescore' });
+    await expect(card.getByTestId('strength-score')).toBeVisible();
+    await expect(card.getByTestId('strength-change')).toHaveCount(0);
+    await expect(card.getByRole('img', { name: /Styrkescore pr. uge/ })).toHaveCount(0);
+  });
+});

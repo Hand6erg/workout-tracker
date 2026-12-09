@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { formatWeight, strengthMissingText, strengthScore } from '../lib/logic';
+import { formatWeight, strengthChangeText, strengthMissingText, strengthScore, strengthScoreHistory } from '../lib/logic';
+import { LineChart } from './LineChart';
 import { useStore, useUnit } from '../lib/store';
 import type { StrengthFormula } from '../lib/types';
 
@@ -10,12 +11,17 @@ const FORMULAS: { id: StrengthFormula; label: string }[] = [
   { id: 'female', label: 'Kvinde' },
 ];
 
-/** "Styrkescore" i Profil (#604): DOTS-point ud fra squat + bænkpres + dødløft og kropsvægten */
+/** "Styrkescore" i Profil (#604): DOTS-point ud fra squat + bænkpres + dødløft og kropsvægten, med udvikling over 3 måneder (#605) */
 export function StrengthScoreCard() {
   const unit = useUnit();
   const { state, dispatch } = useStore();
   const now = Date.now();
   const s = useMemo(() => strengthScore(state, now), [state.history, state.bodyLog, state.bodyWeight, state.strengthFormula]);
+  const history = useMemo(
+    () => strengthScoreHistory(state, now),
+    [state.history, state.bodyLog, state.bodyWeight, state.strengthFormula],
+  );
+  const change = strengthChangeText(history);
   const hint = strengthMissingText(s.missing);
 
   return (
@@ -30,6 +36,18 @@ export function StrengthScoreCard() {
             <p className="muted ss-basis">
               Total {formatWeight(s.total, unit)} (squat + bænkpres + dødløft) ved {formatWeight(s.bodyWeight, unit)} kropsvægt
             </p>
+            {change && history.change !== null && (
+              <p className={`ss-change ${history.change > 0 ? 'up' : history.change < 0 ? 'down' : ''}`} data-testid="strength-change">
+                {change}
+              </p>
+            )}
+            {history.points.length >= 2 && (
+              <LineChart
+                points={history.points.map((p) => ({ t: p.date, value: p.score }))}
+                label="Styrkescore pr. uge de sidste 3 måneder"
+                format={(n) => n.toLocaleString('da-DK', { maximumFractionDigits: 0 })}
+              />
+            )}
           </>
         ) : (
           <p className="muted">{hint}</p>

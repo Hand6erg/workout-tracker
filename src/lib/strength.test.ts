@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dotsScore, initialState, loadState, reducer, strengthMissingText, strengthScore, strengthScoreHistory } from './logic';
+import { dotsScore, initialState, loadState, reducer, strengthChangeText, strengthMissingText, strengthScore, strengthScoreHistory } from './logic';
 import type { AppState, Workout } from './types';
 
 const DAY = 86_400_000;
@@ -105,5 +105,15 @@ describe('DOTS strength score (#603)', () => {
     expect(strengthMissingText(['bodyweight'])).toBe('Log din kropsvægt for at se din score.');
     expect(strengthMissingText(['formula'])).toBe('Vælg mand eller kvinde for at se din score.');
     expect(strengthMissingText([])).toBe('');
+  });
+
+  it('describes the change since the first weekly point (#605)', () => {
+    const aug = new Date(2026, 7, 20).getTime();
+    const p = (score: number, date = aug) => ({ date, score });
+    expect(strengthChangeText({ points: [p(300), p(314)], change: 14 })).toBe('+14 point siden august');
+    expect(strengthChangeText({ points: [p(300), p(297.5)], change: -2.5 })).toBe('−2,5 point siden august');
+    expect(strengthChangeText({ points: [p(300), p(300)], change: 0 })).toBe('0 point siden august');
+    expect(strengthChangeText({ points: [p(300)], change: null })).toBeNull();
+    expect(strengthChangeText({ points: [], change: null })).toBeNull();
   });
 });
