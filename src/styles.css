@@ -1092,3 +1092,7 @@ button.year-cell { cursor: pointer; }
 .ss-change { font-weight: 700; }
 .ss-change.up { color: var(--ok); }
 .ss-change.down { color: var(--danger); }
+
+/* "Anden aktivitet" (#805) */
+.activity-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.activity-saved { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-weight: 600; }

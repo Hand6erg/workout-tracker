@@ -70,3 +70,29 @@ export function activityLine(a: Pick<Activity, 'kind' | 'minutes'>): string {
   const info = ACTIVITY_INFO[a.kind];
   return `${info.icon} ${info.name} · ${a.minutes} min`;
 }
+
+/** Hurtigvalg for minutter i "Anden aktivitet" (#805) */
+export const ACTIVITY_QUICK_MINUTES = [20, 30, 45, 60];
+
+/**
+ * Starttidspunkt for en aktivitet ud fra dato-feltet (#805): i dag = nu,
+ * en anden dag = kl. 12 den dag (så den lander på den rigtige dag i kalenderen). Null hvis datoen er ugyldig.
+ */
+export function activityStartFromDate(date: string, now: number): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (d.getMonth() !== Number(m[2]) - 1) return null;
+  const n = new Date(now);
+  if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()) return now;
+  d.setHours(12);
+  return d.getTime();
+}
+
+/** Minut-feltet som et gyldigt antal hele minutter (1–1440), ellers null – "Gem" er slået fra uden */
+export function parseActivityMinutes(v: string): number | null {
+  const n = Number(v.trim().replace(',', '.'));
+  if (!v.trim() || !Number.isFinite(n)) return null;
+  const m = Math.round(n);
+  return m >= 1 && m <= ACTIVITY_MAX_MINUTES ? m : null;
+}
