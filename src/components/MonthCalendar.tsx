@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BREAK_INFO, breakDayLine, breakOnDay, monthRecap, trainingDays } from '../lib/logic';
+import { ACTIVITY_INFO, BREAK_INFO, activityDays, breakDayLine, breakOnDay, monthRecap, trainingDays } from '../lib/logic';
 import type { TrainingBreak } from '../lib/types';
 import { useStore } from '../lib/store';
 import { MonthRecapStats } from './MonthRecap';
@@ -10,7 +10,7 @@ const monthFmt = new Intl.DateTimeFormat('da-DK', { month: 'long', year: 'numeri
 const dayFmt = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'long' });
 
 /** Månedskalender: dage med træning er markeret og kan åbnes */
-export function MonthCalendar({ onOpen }: { onOpen: (workoutId: string) => void }) {
+export function MonthCalendar({ onOpen, onOpenActivity }: { onOpen: (workoutId: string) => void; onOpenActivity?: (activityId: string) => void }) {
   const { state } = useStore();
   const now = new Date();
   const [offset, setOffset] = useState(0);
@@ -20,6 +20,8 @@ export function MonthCalendar({ onOpen }: { onOpen: (workoutId: string) => void 
   const year = first.getFullYear();
   const month = first.getMonth();
   const days = trainingDays(state, year, month);
+  // Andre aktiviteter (#806) med deres eget lille ikon
+  const acts = activityDays(state, year, month);
   const count = new Date(year, month + 1, 0).getDate();
   const lead = (first.getDay() + 6) % 7; // mandag først
   const name = (id: string) => state.history.find((w) => w.id === id)?.name ?? 'Træning';
@@ -60,18 +62,41 @@ export function MonthCalendar({ onOpen }: { onOpen: (workoutId: string) => void 
           const brk = breakOnDay(state, date.getTime());
           const brkName = brk ? BREAK_INFO[brk.kind].name : '';
           const cls = `cal-day ${isToday(d) ? 'today' : ''}${brk ? ` brk brk-${brk.kind}` : ''}`;
-          const icon = brk && (
-            <span className="cal-brk-icon" aria-hidden>
-              {BREAK_INFO[brk.kind].icon}
-            </span>
+          const dayActs = acts[d];
+          const actText = dayActs ? dayActs.map((a) => `${ACTIVITY_INFO[a.kind].name} ${a.minutes} min`).join(', ') : '';
+          const icon = (
+            <>
+              {brk && (
+                <span className="cal-brk-icon" aria-hidden>
+                  {BREAK_INFO[brk.kind].icon}
+                </span>
+              )}
+              {dayActs && (
+                <span className="cal-act-icon" aria-hidden>
+                  {ACTIVITY_INFO[dayActs[0].kind].icon}
+                </span>
+              )}
+            </>
           );
           if (ids)
             return (
               <button
                 key={d}
                 className={`${cls} on`}
-                aria-label={`${dayFmt.format(date)}: ${ids.map(name).join(', ')}${brk ? ` (${brkName})` : ''}`}
+                aria-label={`${dayFmt.format(date)}: ${ids.map(name).join(', ')}${actText ? `, ${actText}` : ''}${brk ? ` (${brkName})` : ''}`}
                 onClick={() => onOpen(ids[0])}
+              >
+                {d}
+                {icon}
+              </button>
+            );
+          if (dayActs)
+            return (
+              <button
+                key={d}
+                className={`${cls} act`}
+                aria-label={`${dayFmt.format(date)}: ${actText}${brk ? ` (${brkName})` : ''}`}
+                onClick={() => onOpenActivity?.(dayActs[0].id)}
               >
                 {d}
                 {icon}

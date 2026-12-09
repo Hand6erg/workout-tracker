@@ -11,8 +11,8 @@ import {
   uid,
 } from '../lib/logic';
 import { useStore } from '../lib/store';
-import type { ActivityKind } from '../lib/types';
-import { Modal } from './ui';
+import type { Activity, ActivityKind } from '../lib/types';
+import { ConfirmButton, Modal } from './ui';
 
 /** "+ Anden aktivitet" på startskærmen (#805): en løbetur, gåtur, fodbold … på få sekunder */
 export function ActivityButton() {
@@ -46,30 +46,48 @@ export function ActivityButton() {
   );
 }
 
-function ActivitySheet({ onClose, onSaved }: { onClose: () => void; onSaved: (line: string) => void }) {
+/** Ny aktivitet (#805), eller ret/slet en gemt aktivitet fra Historik (#806) */
+export function ActivitySheet({ activity, onClose, onSaved }: { activity?: Activity; onClose: () => void; onSaved: (line: string) => void }) {
   const { dispatch } = useStore();
-  const [kind, setKind] = useState<ActivityKind>('løb');
-  const [minutes, setMinutes] = useState('');
-  const [date, setDate] = useState(() => dateInputValue(Date.now()));
-  const [note, setNote] = useState('');
+  const [kind, setKind] = useState<ActivityKind>(activity?.kind ?? 'løb');
+  const [minutes, setMinutes] = useState(activity ? String(activity.minutes) : '');
+  const [date, setDate] = useState(() => dateInputValue(activity?.startedAt ?? Date.now()));
+  const [note, setNote] = useState(activity?.note ?? '');
   const mins = parseActivityMinutes(minutes);
-  const startedAt = activityStartFromDate(date, Date.now());
+  // Uændret dato bevarer det gemte tidspunkt
+  const startedAt = activity && date === dateInputValue(activity.startedAt) ? activity.startedAt : activityStartFromDate(date, Date.now());
   const canSave = mins !== null && startedAt !== null;
 
   const save = () => {
     if (mins === null || startedAt === null) return;
-    dispatch({ type: 'ADD_ACTIVITY', id: uid(), kind, startedAt, minutes: mins, note: note.trim() || undefined });
+    const fields = { kind, startedAt, minutes: mins, note: note.trim() || undefined };
+    if (activity) dispatch({ type: 'EDIT_ACTIVITY', activityId: activity.id, ...fields });
+    else dispatch({ type: 'ADD_ACTIVITY', id: uid(), ...fields });
     onSaved(activityLine({ kind, minutes: mins }));
   };
 
   return (
     <Modal
-      title="Anden aktivitet"
+      title={activity ? 'Ret aktivitet' : 'Anden aktivitet'}
       onClose={onClose}
       footer={
-        <button className="btn-primary wide" disabled={!canSave} onClick={save}>
-          Gem
-        </button>
+        <>
+          <button className="btn-primary wide" disabled={!canSave} onClick={save}>
+            Gem
+          </button>
+          {activity && (
+            <ConfirmButton
+              className="btn-danger wide"
+              confirmText="Tryk igen for at slette"
+              onConfirm={() => {
+                dispatch({ type: 'DELETE_ACTIVITY', activityId: activity.id });
+                onClose();
+              }}
+            >
+              Slet aktivitet
+            </ConfirmButton>
+          )}
+        </>
       }
     >
       <div className="activity-kinds" role="group" aria-label="Slags aktivitet">
