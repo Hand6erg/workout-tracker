@@ -341,6 +341,8 @@ export interface AppState {
   targetWeight: number | null;
   /** Sidste vægt × reps i 1RM-beregneren (#547), så den er udfyldt næste gang. Mangler i data fra før. */
   calcInput?: OneRmCalcInput | null;
+  /** Sidst valgte tid og muskler i "Lav en træning" (#597). Mangler i data fra før. */
+  quickPrefs?: { minutes: number; muscles: Muscle[] } | null;
   /** Ugentligt mål for arbejdssæt pr. muskelgruppe (#300). null = slået fra for den muskel. */
   setTargets: Record<Muscle, number | null>;
   /** Planlagte træningsdage (#322): 0 = mandag … 6 = søndag. Tom = ingen ugeplan. */

@@ -1068,6 +1068,11 @@ button.year-cell { cursor: pointer; }
 .quick-workout > p.muted { margin: 4px 0 6px; }
 .quick-hint { margin: 10px 0; font-weight: 600; color: var(--muted); }
 .quick-plan h3 { margin: 12px 0 6px; font-size: 1rem; }
-.quick-plan ol { margin: 0; padding-left: 20px; }
+.quick-plan ol { margin: 0; padding-left: 0; list-style: none; }
 .quick-plan li { padding: 6px 0; border-bottom: 1px solid var(--line); }
-.quick-plan li span:first-child { font-weight: 600; margin-right: 8px; }
+.quick-plan li { display: flex; align-items: center; gap: 8px; }
+.quick-plan li span:first-child { font-weight: 600; flex: 1; }
+.quick-swap { flex-shrink: 0; }
+.quick-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.quick-save { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+.quick-save label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }

@@ -67,3 +67,40 @@ test('"Lav en træning" er skjult under en kørende træning (#596)', async ({ p
   await page.getByRole('button', { name: 'Minimér' }).click();
   await expect(page.getByRole('button', { name: 'Lav en træning' })).toHaveCount(0);
 });
+
+test('"Byt" skifter én øvelse, og "Gem som skabelon" lægger planen på startskærmen (#597)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Lav en træning' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Lav en træning' });
+  await sheet.getByRole('button', { name: '45 min' }).click();
+  await sheet.getByRole('button', { name: 'Ben' }).click();
+  const plan = sheet.getByRole('region', { name: 'Din træning' });
+  const before = await plan.locator('li > span:first-child').allTextContents();
+  expect(before[0]).toBe('Squat');
+
+  await plan.getByRole('button', { name: 'Byt Squat' }).click();
+  const after = await plan.locator('li > span:first-child').allTextContents();
+  expect(after[0]).not.toBe('Squat');
+  expect(LEG_EXERCISES).toContain(after[0]);
+  expect(after.slice(1)).toEqual(before.slice(1));
+  expect(new Set(after).size).toBe(after.length);
+
+  await plan.getByRole('button', { name: 'Ny plan' }).click();
+  const rerolled = await plan.locator('li > span:first-child').allTextContents();
+  expect(rerolled.length).toBeGreaterThan(0);
+  expect(rerolled).not.toEqual(after);
+
+  await plan.getByRole('button', { name: 'Gem som skabelon' }).click();
+  await expect(plan.getByLabel('Navn på skabelonen')).toHaveValue('Ben – 45 min');
+  await plan.getByLabel('Navn på skabelonen').fill('Mine ben');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'test-results/quick-workout-save.png' });
+  await plan.getByRole('button', { name: 'Gem skabelon' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('article', { name: 'Skabelon Mine ben' })).toBeVisible();
+
+  // Sidste valg huskes, også efter genindlæsning
+  await page.reload();
+  await page.getByRole('button', { name: 'Lav en træning' }).click();
+  await expect(sheet.getByRole('button', { name: '45 min' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet.getByRole('button', { name: 'Ben', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
