@@ -6,6 +6,7 @@ export * from './logic/format';
 export * from './logic/records';
 export * from './logic/summary';
 export * from './logic/calendar';
+export * from './logic/activities';
 export * from './logic/breaks';
 export * from './logic/yearReview';
 export * from './logic/milestones';

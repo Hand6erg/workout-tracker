@@ -2,7 +2,7 @@
 
 import { STARTER_PROGRAMS } from '../starterPrograms';
 import { MAX_TEMPLATE_REPS, MUSCLES } from '../types';
-import type { AppState, BodyMeasurement, BreakKind, Equipment, Exercise, ExerciseKind, IntervalConfig, LiftGoal, MovementPattern, Muscle, OneRmCalcInput, SetEntry, StrengthFormula, Template, TemplateExercise, Theme, WeightUnit, Workout, WorkoutExercise } from '../types';
+import type { ActivityKind, AppState, BodyMeasurement, BreakKind, Equipment, Exercise, ExerciseKind, IntervalConfig, LiftGoal, MovementPattern, Muscle, OneRmCalcInput, SetEntry, StrengthFormula, Template, TemplateExercise, Theme, WeightUnit, Workout, WorkoutExercise } from '../types';
 import { DEFAULT_PLATES, DEFAULT_PLATES_LB, dropSetWeight, exerciseKind, isDropSet, isSetFilled, num, uid, withSideReps } from './core';
 import { suspectFixPatch, suspectSet } from './typos';
 import { fromDisplay, isWeightUnit, previousSetsFor, stopTimer, toDisplay } from './format';
@@ -39,6 +39,7 @@ import { fixWorkoutEnd, keepWorkoutGoing } from './unfinished';
 import { addTemplateFolder, archiveTemplate, deleteTemplateFolder, moveTemplate, moveTemplateFolder, moveTemplateToFolder, renameTemplateFolder, toggleTemplateFolder } from './templateFolders';
 import type { ImportedWorkout } from './importCsv';
 import { isStrengthFormula } from './strength';
+import { cleanActivity, sortActivities } from './activities';
 import { cleanQuickPrefs, type QuickExercise, type QuickWorkoutPrefs } from './quickWorkout';
 import { resolveStartAction, type StartAction } from './shortcuts';
 import { CHALLENGE_PRESETS, markChallengesCompleted, newChallenge, type NewChallenge } from './challenges';
@@ -171,6 +172,11 @@ export type Action =
   | { type: 'DELETE_GOAL'; goalId: string }
   | { type: 'ADD_BREAK'; id: string; from: number; to: number; kind: BreakKind }
   | { type: 'DELETE_BREAK'; breakId: string }
+  /** Andre aktiviteter (#804) */
+  | { type: 'ADD_ACTIVITY'; id: string; kind: ActivityKind; startedAt: number; minutes: number; note?: string }
+  | { type: 'EDIT_ACTIVITY'; activityId: string; kind: ActivityKind; startedAt: number; minutes: number; note?: string }
+  | { type: 'DELETE_ACTIVITY'; activityId: string }
+  | { type: 'SET_ACTIVITIES_COUNT'; on: boolean }
   | { type: 'DISMISS_RECAP'; key: string }
   | { type: 'HIDE_YEAR_REVIEW'; year: number }
   /** Skjul "står stille"-påmindelsen for en øvelse (#360) */
@@ -1069,6 +1075,26 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       const breaks = state.breaks ?? [];
       return breaks.some((b) => b.id === action.breakId) ? { ...state, breaks: breaks.filter((b) => b.id !== action.breakId) } : state;
     }
+    case 'ADD_ACTIVITY': {
+      const list = state.activities ?? [];
+      const a = cleanActivity({ id: action.id, kind: action.kind, startedAt: action.startedAt, minutes: action.minutes, note: action.note });
+      if (!a || list.some((x) => x.id === a.id)) return state;
+      return { ...state, activities: sortActivities([...list, a]) };
+    }
+    case 'EDIT_ACTIVITY': {
+      const list = state.activities ?? [];
+      const old = list.find((x) => x.id === action.activityId);
+      if (!old) return state;
+      const a = cleanActivity({ ...old, kind: action.kind, startedAt: action.startedAt, minutes: action.minutes, note: action.note });
+      if (!a) return state;
+      return { ...state, activities: sortActivities(list.map((x) => (x.id === a.id ? a : x))) };
+    }
+    case 'DELETE_ACTIVITY': {
+      const list = state.activities ?? [];
+      return list.some((a) => a.id === action.activityId) ? { ...state, activities: list.filter((a) => a.id !== action.activityId) } : state;
+    }
+    case 'SET_ACTIVITIES_COUNT':
+      return (state.activitiesCount ?? false) === action.on ? state : { ...state, activitiesCount: action.on };
     case 'DELETE_GOAL':
       return { ...state, goals: (state.goals ?? []).filter((g) => g.id !== action.goalId) };
     case 'SET_PROGRAM': {

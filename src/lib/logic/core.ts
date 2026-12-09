@@ -61,6 +61,8 @@ export function initialState(): AppState {
     trainingDays: [],
     goals: [],
     breaks: [],
+    activities: [],
+    activitiesCount: false,
     program: [],
     programSkip: { after: null, n: 0 },
     lastBackupAt: null,
