@@ -8,6 +8,7 @@ import { CopyWorkoutTextButton } from '../components/CopyTextButton';
 import { TemplateUpdateCard } from '../components/TemplateUpdateCard';
 import { FinisherList } from '../components/IntervalTimer';
 import { CompareSheet } from '../components/CompareSheet';
+import { ActivitySheet } from '../components/ActivitySheet';
 import {
   bestSet,
   formatDuration,
@@ -43,6 +44,8 @@ import {
   templateChanges,
   progressSummaryText,
   compareCandidates,
+  historyTimeline,
+  ACTIVITY_INFO,
 } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import type { Workout } from '../lib/types';
@@ -88,6 +91,15 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
     [state.history, state.exercises, query, activeTemplate],
   );
   const hitsById = useMemo(() => new Map(matches.map((m) => [m.workout.id, new Set(m.matched.map((x) => x.weId))])), [matches]);
+  // Andre aktiviteter (#806) står i listen mellem træningerne – men ikke under søgning/filter
+  const activities = state.activities ?? [];
+  const timeline = useMemo(
+    () => historyTimeline(matches.map((m) => m.workout), filtering ? [] : activities),
+    [matches, filtering, activities],
+  );
+  const [activityId, setActivityId] = useState<string | null>(null);
+  const openActivity = activities.find((a) => a.id === activityId);
+  const hasAny = state.history.length > 0 || activities.length > 0;
 
   return (
     <div className="page">
@@ -135,10 +147,27 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
           )}
         </div>
       )}
-      {state.history.length > 0 && !filtering && <MonthCalendar onOpen={setOpenId} />}
-      {!state.history.length && <Empty>Ingen træninger endnu. Afslut en træning, så dukker den op her.</Empty>}
+      {hasAny && !filtering && <MonthCalendar onOpen={setOpenId} onOpenActivity={setActivityId} />}
+      {!hasAny && <Empty>Ingen træninger endnu. Afslut en træning, så dukker den op her.</Empty>}
       <div className="cards">
-        {matches.map(({ workout: w }) => {
+        {timeline.map((item) => {
+          if (item.kind === 'activity') {
+            const a = item.activity;
+            const info = ACTIVITY_INFO[a.kind];
+            return (
+              <button key={a.id} className="card as-button activity-row" onClick={() => setActivityId(a.id)} aria-label={`Aktivitet ${info.name}, ${a.minutes} min`}>
+                <h3>
+                  <span aria-hidden>{info.icon}</span> {info.name}
+                </h3>
+                <p className="muted cap">{dateFmt.format(a.startedAt)}</p>
+                <p className="stats">
+                  <span>⏱ {a.minutes} min</span>
+                </p>
+                {a.note && <p className="workout-note-line">📝 {a.note}</p>}
+              </button>
+            );
+          }
+          const w = item.workout;
           const records = recordsById.get(w.id) ?? {};
           const hits = hitsById.get(w.id);
           const count = recordCount(records);
@@ -203,6 +232,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
         })}
       </div>
       {open && <WorkoutDetail w={open} onClose={() => setOpenId(null)} onOpenWorkout={onOpenWorkout} />}
+      {openActivity && <ActivitySheet key={openActivity.id} activity={openActivity} onClose={() => setActivityId(null)} onSaved={() => setActivityId(null)} />}
     </div>
   );
 }

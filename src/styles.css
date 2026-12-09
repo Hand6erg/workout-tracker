@@ -1096,3 +1096,7 @@ button.year-cell { cursor: pointer; }
 /* "Anden aktivitet" (#805) */
 .activity-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .activity-saved { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-weight: 600; }
+
+/* Andre aktiviteter i Historik (#806) */
+.cal-day.act:not(.on) { background: var(--surface-2); color: var(--text); }
+.cal-act-icon { position: absolute; bottom: -3px; right: -2px; font-size: 0.6rem; line-height: 1; }

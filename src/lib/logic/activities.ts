@@ -96,3 +96,26 @@ export function parseActivityMinutes(v: string): number | null {
   const m = Math.round(n);
   return m >= 1 && m <= ACTIVITY_MAX_MINUTES ? m : null;
 }
+
+/** Aktiviteter pr. dag i en måned (dag → aktiviteter, ældste først) til Historik-kalenderen (#806) */
+export function activityDays(state: Pick<AppState, 'activities'>, year: number, month: number): Record<number, Activity[]> {
+  const out: Record<number, Activity[]> = {};
+  for (const a of [...(state.activities ?? [])].sort((x, y) => x.startedAt - y.startedAt)) {
+    const d = new Date(a.startedAt);
+    if (d.getFullYear() !== year || d.getMonth() !== month) continue;
+    (out[d.getDate()] ??= []).push(a);
+  }
+  return out;
+}
+
+export type TimelineItem<W> = { kind: 'workout'; at: number; workout: W } | { kind: 'activity'; at: number; activity: Activity };
+
+/** Træninger og aktiviteter flettet sammen, nyeste først, til listen i Historik (#806) */
+export function historyTimeline<W extends { startedAt: number }>(workouts: W[], activities: Activity[]): TimelineItem<W>[] {
+  const items: TimelineItem<W>[] = [
+    ...workouts.map((w) => ({ kind: 'workout' as const, at: w.startedAt, workout: w })),
+    ...activities.map((a) => ({ kind: 'activity' as const, at: a.startedAt, activity: a })),
+  ];
+  // Stabil sortering: ved samme tidspunkt bevares rækkefølgen (træninger før aktiviteter)
+  return items.map((x, i) => [x, i] as const).sort((a, b) => b[0].at - a[0].at || a[1] - b[1]).map(([x]) => x);
+}
