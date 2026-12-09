@@ -33,6 +33,8 @@ import {
   forgottenExercises,
   musclesOf,
   musclesText,
+  searchExercises,
+  searchHint,
   MOVEMENT_PATTERNS,
   PATTERN_NAMES,
   type PersonalRecords,
@@ -56,13 +58,13 @@ export function ExercisesView() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const favs = new Set(state.favorites ?? []);
     const match = (e: Exercise) => (filter === FAVORITES ? favs.has(e.id) : !filter || e.muscle === filter);
-    return state.exercises
-      .filter((e) => match(e) && (!q || e.name.toLowerCase().includes(q)))
-      .sort((a, b) => a.name.localeCompare(b.name, 'da'));
-  }, [state.exercises, state.favorites, query, filter]);
+    // Tilgivende søgning (#611): bedste match først; uden søgning alfabetisk
+    const hits = searchExercises(state, query).filter((h) => match(h.exercise));
+    if (!query.trim()) hits.sort((a, b) => a.exercise.name.localeCompare(b.exercise.name, 'da'));
+    return hits;
+  }, [state, query, filter]);
 
   const open = state.exercises.find((e) => e.id === openId);
 
@@ -82,12 +84,16 @@ export function ExercisesView() {
       ) : (
         <>
           <ul className="list">
-            {list.map((e) => (
+            {list.map((h) => {
+              const e = h.exercise;
+              const hint = searchHint(h);
+              return (
               <li key={e.id} className="fav-row">
                 <FavoriteButton exerciseId={e.id} name={e.name} />
                 <button className="list-row" onClick={() => setOpenId(e.id)}>
                   <span>
                     <strong>{e.name}</strong>
+                    {hint && <small className="search-hint">{hint}</small>}
                     <small>
                       {e.muscle} · {e.equipment}
                       {e.custom ? ' · egen' : ''}
@@ -97,7 +103,8 @@ export function ExercisesView() {
                   <span className="muted">›</span>
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
           {!list.length && (
             <Empty>{filter === FAVORITES && !query.trim() ? 'Ingen favoritter endnu – tryk ☆ ved en øvelse.' : 'Ingen øvelser matcher.'}</Empty>
@@ -114,9 +121,9 @@ export function ExercisesView() {
 function ForgottenList({ query, onOpen }: { query: string; onOpen: (id: string) => void }) {
   const { state, dispatch } = useStore();
   const now = Date.now();
-  const q = query.trim().toLowerCase();
   const byId = new Map(state.exercises.map((e) => [e.id, e]));
-  const matches = (id: string) => !q || (byId.get(id)?.name.toLowerCase().includes(q) ?? false);
+  const found = new Set(searchExercises(state, query).map((h) => h.exercise.id));
+  const matches = (id: string) => found.has(id);
   const list = forgottenExercises(state, now).filter((x) => matches(x.exerciseId));
   const dropped = (state.droppedExercises ?? []).filter((id) => byId.has(id));
   return (
@@ -148,7 +155,7 @@ function ForgottenList({ query, onOpen }: { query: string; onOpen: (id: string) 
           })}
         </ul>
       ) : (
-        <Empty>{q ? 'Ingen øvelser matcher.' : 'Ingen glemte øvelser – flot!'}</Empty>
+        <Empty>{query.trim() ? 'Ingen øvelser matcher.' : 'Ingen glemte øvelser – flot!'}</Empty>
       )}
       {dropped.length > 0 && (
         <details className="dropped">
@@ -191,9 +198,9 @@ export function FavoriteButton({ exerciseId, name, big }: { exerciseId: string; 
   );
 }
 
-function NewExercise({ onClose }: { onClose: () => void }) {
+export function NewExercise({ onClose, initialName = '', onSaved }: { onClose: () => void; initialName?: string; onSaved?: (id: string) => void }) {
   const { dispatch } = useStore();
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName);
   const [muscle, setMuscle] = useState<Muscle>('Bryst');
   const [equipment, setEquipment] = useState<Equipment>('Stang');
   const [kind, setKind] = useState<ExerciseKind>('reps');
@@ -206,7 +213,9 @@ function NewExercise({ onClose }: { onClose: () => void }) {
 
   const save = () => {
     if (!name.trim()) return;
-    dispatch({ type: 'ADD_CUSTOM_EXERCISE', id: uid(), name, muscle, equipment, kind, pattern, secondaryMuscles: helpers });
+    const id = uid();
+    dispatch({ type: 'ADD_CUSTOM_EXERCISE', id, name, muscle, equipment, kind, pattern, secondaryMuscles: helpers });
+    onSaved?.(id);
     onClose();
   };
 

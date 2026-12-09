@@ -51,7 +51,9 @@ test('merge an own exercise "Bench" into Bænkpres – the set moves and "Bench"
   await expect(bench).toContainText('87,5 kg × 5');
   await bench.getByRole('button', { name: 'Luk' }).click();
   await page.getByPlaceholder(/Søg/).first().fill('bench');
-  await expect(page.getByText('Ingen øvelser matcher.')).toBeVisible();
+  // Bænkpres øverst (via det engelske navn, #611) – den egne "Bench" er væk
+  await expect(page.locator('.fav-row').first()).toContainText('Bænkpres');
+  await expect(page.getByRole('button', { name: /^Bench/ })).toHaveCount(0);
 
   await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();

@@ -143,6 +143,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 }
 .list-row span:first-child { display: grid; gap: 2px; }
 .list-row small { color: var(--muted); }
+.list-row small.search-hint { font-style: italic; opacity: 0.85; }
+.search-create { text-align: center; margin: 12px 0; }
+.search-create .muted { margin-bottom: 8px; }
 .list-row.picked { background: var(--accent-soft); border-radius: 10px; padding-inline: 10px; }
 .list-row .check { color: var(--accent); font-weight: 700; }
 /* Udstyr mangler på det valgte træningssted (#505) */
