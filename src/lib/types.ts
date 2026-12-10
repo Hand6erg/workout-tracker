@@ -125,6 +125,8 @@ export interface Workout {
   keptGoingAt?: number;
   /** Arbejdssæt i træningen, da den blev afsluttet (#575) – før uafkrydsede sæt blev fjernet. Mangler i gamle data. */
   plannedSets?: number;
+  /** Set only on a new past workout in the editor (#637) that is not saved to History yet. Removed on save. */
+  pastDraft?: true;
 }
 
 /** Energi før en træning (#381) */

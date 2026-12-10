@@ -27,6 +27,7 @@ import { cleanSecondaryMuscles } from './secondaryMuscles';
 import { workoutProgress } from './progress';
 import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
 import { cleanTargetWeight } from './bodyTrend';
+import { PAST_DEFAULT_MINUTES, defaultPastStart } from './pastWorkout';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
 import { duplicatePairKey, mergeExercises } from './mergeExercises';
@@ -80,6 +81,8 @@ export type Action =
   | { type: 'EDIT_WORKOUT'; workoutId: string }
   | { type: 'SAVE_EDIT' }
   | { type: 'CANCEL_EDIT' }
+  /** Opens a new past workout in the editor (#637). Defaults: yesterday at the current hour, 60 min. */
+  | { type: 'NEW_PAST_WORKOUT'; now: number; templateId?: string; startedAt?: number; durationMin?: number }
   | { type: 'SET_EDIT_TIMING'; startedAt: number; durationMin: number; now: number }
   | { type: 'ADJUST_REST'; delta: number }
   | { type: 'SKIP_REST' }
@@ -327,6 +330,17 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       const w = state.history.find((x) => x.id === action.workoutId);
       return w ? { ...state, editing: structuredCloneWorkout(w) } : state;
     }
+    case 'NEW_PAST_WORKOUT': {
+      const startedAt = action.startedAt ?? defaultPastStart(action.now);
+      const durationMin = action.durationMin ?? PAST_DEFAULT_MINUTES;
+      if (workoutTimingError('-', startedAt, durationMin, action.now)) return state;
+      // Build the exercises exactly like starting a workout, but at the past start time
+      const started = reducer({ ...state, active: null }, { type: 'START_WORKOUT', templateId: action.templateId, now: startedAt }).active;
+      if (!started) return state;
+      const { gymId: _g, ...base } = started;
+      const draft: Workout = { ...base, finishedAt: startedAt + Math.round(durationMin * 60_000), pastDraft: true };
+      return { ...state, editing: draft };
+    }
     case 'CANCEL_EDIT':
       return state.editing ? { ...state, editing: null } : state;
     case 'SET_EDIT_TIMING': {
@@ -342,7 +356,8 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
     case 'SAVE_EDIT': {
       const draft = state.editing;
       if (!draft) return state;
-      if (!state.history.some((w) => w.id === draft.id)) return { ...state, editing: null }; // slettet imens
+      const isNew = draft.pastDraft === true; // a past workout added afterwards (#637)
+      if (!isNew && !state.history.some((w) => w.id === draft.id)) return { ...state, editing: null }; // slettet imens
       if (!draft.name.trim()) return state; // en træning skal have et navn (#93)
       const exercises = draft.exercises
         .map((e) => {
@@ -351,8 +366,11 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
         })
         .filter((e) => e.sets.length > 0);
       if (!exercises.length && !draft.finishers?.length) return state; // en tom træning gemmes ikke – brug "Slet" i stedet
-      const saved: Workout = { ...draft, name: draft.name.trim(), exercises: normalizeSupersets(exercises) };
-      const history = state.history.map((w) => (w.id === saved.id ? saved : w)).sort((a, b) => b.startedAt - a.startedAt);
+      const { pastDraft: _p, ...rest } = draft;
+      const saved: Workout = { ...rest, name: draft.name.trim(), exercises: normalizeSupersets(exercises) };
+      const history = (isNew ? [...state.history.filter((w) => w.id !== saved.id), saved] : state.history.map((w) => (w.id === saved.id ? saved : w))).sort(
+        (a, b) => b.startedAt - a.startedAt,
+      );
       return { ...state, history, editing: null };
     }
     case 'START_WORKOUT': {

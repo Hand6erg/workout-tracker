@@ -1,0 +1,22 @@
+// Log a past workout (#637): defaults for a workout added afterwards in the editor.
+
+import type { Workout } from '../types';
+
+/** Default length of a past workout in minutes (#637) */
+export const PAST_DEFAULT_MINUTES = 60;
+
+/** Default start for a past workout: yesterday at the start of the current hour (#637) */
+export function defaultPastStart(now: number): number {
+  const d = new Date(now);
+  d.setDate(d.getDate() - 1);
+  d.setMinutes(0, 0, 0);
+  return d.getTime();
+}
+
+/** Is the draft in the editor a new past workout that is not in History yet? (#637) */
+export function isPastDraft(w: Workout | null | undefined): boolean {
+  return w?.pastDraft === true;
+}
+
+/** Error text when a new past workout can't be saved because no set is filled (#637) */
+export const PAST_EMPTY_ERROR = 'Udfyld mindst ét sæt for at gemme træningen.';
