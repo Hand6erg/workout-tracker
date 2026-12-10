@@ -16,6 +16,7 @@ import { isBodyweight } from './milestones';
 import { markGoalsReached, programPosition, programTemplates, starterPrefix } from './goals';
 import { withFeeling } from './feeling';
 import { WORKOUT_CHANGES, moveExerciseBlock } from './order';
+import { parkExercise, unparkExercise } from './park';
 import type { WorkoutChange } from './order';
 import { cleanCues, mergeStates } from './sync';
 import { BACKUP_SNOOZE_DAYS, cleanBreak, isTheme } from './storage';
@@ -166,6 +167,9 @@ export type Action =
   | { type: 'REORDER_TEMPLATE'; templateId: string; exerciseIds: string[] }
   | { type: 'APPLY_TEMPLATE_CHANGES'; workoutId: string; changeIds: string[] }
   | { type: 'DELETE_WORKOUT'; workoutId: string }
+  /** Maskinen er optaget (#627): flyt øvelsen (og dens supersæt) til sidst, eller hent den tilbage */
+  | { type: 'PARK_EXERCISE'; weId: string }
+  | { type: 'UNPARK_EXERCISE'; weId: string }
   | { type: 'IMPORT_STATE'; state: AppState }
   | { type: 'CLOSE_SUMMARY' }
   | { type: 'ADD_GOAL'; id: string; exerciseId: string; weight: number; reps: number; targetDate?: number; now: number }
@@ -575,6 +579,16 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
           w.exercises.map((e) => (e.id === action.weId ? { ...e, supersetId: undefined } : e)),
         ),
       }));
+    case 'PARK_EXERCISE':
+      return mapActive(state, (w) => {
+        const exercises = parkExercise(w.exercises, action.weId);
+        return exercises === w.exercises ? w : { ...w, exercises };
+      });
+    case 'UNPARK_EXERCISE':
+      return mapActive(state, (w) => {
+        const exercises = unparkExercise(w.exercises, action.weId);
+        return exercises === w.exercises ? w : { ...w, exercises };
+      });
     case 'MOVE_EXERCISE':
       return mapActive(state, (w) => {
         const exercises = moveExerciseBlock(w.exercises, action.weId, action.direction);
