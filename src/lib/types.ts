@@ -65,6 +65,8 @@ export interface SetEntry {
   repsRight?: string;
   /** "Det er rigtigt" (#443): sættet er bekræftet og markeres aldrig som en mulig tastefejl. Mangler i gamle data. */
   confirmed?: true;
+  /** Short note on this set (#644), e.g. "Fik hjælp". Max 80 characters. Missing in old data. */
+  note?: string;
 }
 
 /** Sæt-mærker (#243). Drop-sæt tæller i volumen, men aldrig som rekord eller "sidste gang". */
