@@ -57,3 +57,4 @@ export * from './logic/strength';
 export * from './logic/search';
 export * from './logic/peek';
 export * from './logic/pastWorkout';
+export * from './logic/setNotes';

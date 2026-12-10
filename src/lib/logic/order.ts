@@ -174,6 +174,8 @@ export type WorkoutChange =
   | { type: 'STOP_SET_TIMER'; weId: string; setId: string; now: number }
   /** Sæt-mærke (#243): sæt eller fjern (tag: null) drop/failure/AMRAP på et sæt */
   | { type: 'SET_SET_TAG'; weId: string; setId: string; tag: SetTag | null }
+  /** Note on a single set (#644); empty text removes it, max 80 characters */
+  | { type: 'SET_SET_NOTE'; weId: string; setId: string; note: string }
   /** Indsætter et drop-sæt lige under sættet med ~20 % lettere vægt (#243) */
   | { type: 'ADD_DROP_SET'; weId: string; setId: string }
   /** Gør et sæt til opvarmning eller tilbage til arbejdssæt (#244). Opvarmning fjerner et evt. mærke. */
@@ -211,6 +213,7 @@ export const WORKOUT_CHANGES = new Set<string>([
   'START_SET_TIMER',
   'STOP_SET_TIMER',
   'SET_SET_TAG',
+  'SET_SET_NOTE',
   'ADD_DROP_SET',
   'SET_SET_WARMUP',
   'SET_DELOAD',

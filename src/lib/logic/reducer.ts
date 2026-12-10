@@ -28,6 +28,7 @@ import { workoutProgress } from './progress';
 import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
 import { cleanTargetWeight } from './bodyTrend';
 import { PAST_DEFAULT_MINUTES, defaultPastStart } from './pastWorkout';
+import { withSetNote } from './setNotes';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
 import { duplicatePairKey, mergeExercises } from './mergeExercises';
@@ -703,6 +704,21 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       if (!running?.timerStartedAt || running.done) return stopped;
       return reducer(stopped, { type: 'TOGGLE_SET', weId: action.weId, setId: action.setId, now: action.now });
     }
+    case 'SET_SET_NOTE':
+      // Set note (#644): only the one set changes; the same reducer handles the editor draft via `edit`
+      return mapActive(state, (w) => {
+        let changed = false;
+        const next = mapExercise(w, action.weId, (e) => {
+          const sets = e.sets.map((s) => {
+            if (s.id !== action.setId) return s;
+            const n = withSetNote(s, action.note);
+            if (n !== s) changed = true;
+            return n;
+          });
+          return { ...e, sets };
+        });
+        return changed ? next : w;
+      });
     case 'SET_SET_TAG':
       return mapActive(state, (w) =>
         mapExercise(w, action.weId, (e) => ({

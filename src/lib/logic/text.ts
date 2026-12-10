@@ -11,6 +11,7 @@ import { workoutDuration } from './reducer';
 import { finisherLabel } from './interval';
 import { weightStep } from './weightStep';
 import { tempoSuffix } from './tempo';
+import { setNoteSuffix } from './setNotes';
 
 /* ---------- Kopiér træning som tekst (#409) ---------- */
 
@@ -55,7 +56,7 @@ export function workoutAsText(state: AppState, workoutId: string): string | null
       const rpe = s.rpe.trim() ? ` @${s.rpe.trim().replace('.', ',')}` : '';
       const tag = setTagInfo(s.tag);
       const record = recordsBrokenBy(before, we.exerciseId, s).length ? ' 🏆' : '';
-      const text = `${compactSet(s, bw, unit)}${rpe}${tag ? ` (${tag.letter})` : ''}${record}`;
+      const text = `${compactSet(s, bw, unit)}${rpe}${tag ? ` (${tag.letter})` : ''}${record}${setNoteSuffix(s.note)}`;
       if (text === last) count++;
       else {
         flush();
