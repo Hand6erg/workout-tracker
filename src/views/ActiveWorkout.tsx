@@ -8,6 +8,8 @@ import { FinisherList, IntervalBar, IntervalButton } from '../components/Interva
 import { SwapPicker } from '../components/SwapPicker';
 import { VariationSheet } from '../components/VariationSheet';
 import { TempoMetronome, TempoSheet } from '../components/TempoSheet';
+import { PeekSheet } from '../components/PeekSheet';
+import { ExerciseDetail } from './ExercisesView';
 import { playCountdownCue, unlockAudio } from '../lib/alerts';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
 import {
@@ -896,12 +898,21 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   const restLabel = formatRest(restFor(live, we.exerciseId));
   // Reel pause før hvert afkrydset sæt (#316)
   const restBefore = new Map(actualRests(w).filter((r) => r.weId === we.id).map((r) => [r.setId, r.seconds]));
+  // Hurtigt kig (#621): tryk på navnet → seneste 3 gange, bedste sæt og 1RM-linje
+  const [peekOpen, setPeekOpen] = useState(false);
+  const [fullOpen, setFullOpen] = useState(false);
 
   return (
     <article className="ex-block" id={`ex-${we.id}`} aria-label={ex?.name}>
       <header>
         <h3>
-          {name}
+          {!edit && ex ? (
+            <button className="peek-name" aria-label={`Kig på ${name}`} onClick={() => setPeekOpen(true)}>
+              {name}
+            </button>
+          ) : (
+            name
+          )}
           {vsStatus && <VsMark status={vsStatus} />}
           <button
             className={`variation-btn${variation ? ' on' : ''}`}
@@ -945,6 +956,17 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
           Fjern
         </ConfirmButton>
       </header>
+      {peekOpen && ex && (
+        <PeekSheet
+          ex={ex}
+          onClose={() => setPeekOpen(false)}
+          onOpenFull={() => {
+            setPeekOpen(false);
+            setFullOpen(true);
+          }}
+        />
+      )}
+      {fullOpen && ex && <ExerciseDetail ex={ex} onClose={() => setFullOpen(false)} />}
       {cuesOpen && (
         <Modal title={`Teknik: ${name}`} onClose={() => setCuesOpen(false)}>
           <ul className="cues-list">
