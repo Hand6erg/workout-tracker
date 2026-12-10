@@ -28,3 +28,17 @@ export function pastAddedText(startedAt: number): string {
   const d = new Date(startedAt);
   return `Træning tilføjet ${d.getDate()}. ${MONTHS_SHORT[d.getMonth()]}`;
 }
+
+/** Can an empty calendar day get a past workout? Only days before today (#639) */
+export function canAddPastOnDay(dayStart: number, now: number): boolean {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  return dayStart < today.getTime();
+}
+
+/** Start time for a past workout on a chosen calendar day: that day at the current hour (#639) */
+export function pastStartOnDay(dayStart: number, now: number): number {
+  const d = new Date(dayStart);
+  d.setHours(new Date(now).getHours(), 0, 0, 0);
+  return d.getTime();
+}
