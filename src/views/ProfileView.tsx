@@ -15,6 +15,7 @@ import { MilestonesSection } from '../components/MilestonesSection';
 import { YearHeatmap } from '../components/YearHeatmap';
 import { SetTargetsSection } from '../components/SetTargets';
 import { TrainingDaysSection } from '../components/TrainingDays';
+import { ActivitiesSection } from '../components/ActivitiesSection';
 import { BreaksSection } from '../components/BreaksSection';
 import { TypoCheckSheet } from '../components/TypoCheckSheet';
 import { ImportSheet } from '../components/ImportSheet';
@@ -98,6 +99,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
       <FeelingCard />
       <TrainingDaysSection />
       <BreaksSection />
+      <ActivitiesSection />
       <SetTargetsSection />
       <ChallengesSection />
       <ProfileGoals />
