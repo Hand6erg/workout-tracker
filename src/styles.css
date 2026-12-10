@@ -1100,3 +1100,5 @@ button.year-cell { cursor: pointer; }
 /* Andre aktiviteter i Historik (#806) */
 .cal-day.act:not(.on) { background: var(--surface-2); color: var(--text); }
 .cal-act-icon { position: absolute; bottom: -3px; right: -2px; font-size: 0.6rem; line-height: 1; }
+.activities-recent { margin: 0 0 6px; }
+.week-strip li.activity { font-size: 1.15rem; }

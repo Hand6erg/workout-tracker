@@ -1,6 +1,6 @@
 // Weeks, week plan, streaks and the year heatmap.
 
-import { countedActivityTimes } from './activities';
+import { ACTIVITY_INFO, countedActivityTimes } from './activities';
 import type { AppState, Workout } from '../types';
 import { isWorkSet, workoutVolume } from './core';
 import { loadedState } from './milestones';
@@ -32,9 +32,11 @@ export interface WeekPlanDay {
   /** Dagens start (lokal midnat) */
   date: number;
   planned: boolean;
-  /** En afsluttet træning den dag */
+  /** En afsluttet træning den dag (eller en anden aktivitet, når de tæller med) */
   done: boolean;
   today: boolean;
+  /** Ikon for en anden aktivitet, når dagen kun er "trænet" via en aktivitet (#807) */
+  activityIcon?: string;
 }
 
 export interface WeekPlan {
@@ -50,7 +52,7 @@ export interface WeekPlan {
 }
 
 /** Ugeplanen for den aktuelle uge: planlagte og trænede dage (#322) */
-export function weekPlan(state: Pick<AppState, 'history' | 'trainingDays'>, now: number): WeekPlan {
+export function weekPlan(state: Pick<AppState, 'history' | 'trainingDays' | 'activities' | 'activitiesCount'>, now: number): WeekPlan {
   const planned = new Set(cleanTrainingDays(state.trainingDays));
   const start = startOfWeek(now);
   const dayStarts: number[] = [];
@@ -70,8 +72,23 @@ export function weekPlan(state: Pick<AppState, 'history' | 'trainingDays'>, now:
     if (!w.finishedAt || w.startedAt < start || w.startedAt >= end.getTime()) continue;
     doneDays.add(dayOf(w.startedAt));
   }
+  // Andre aktiviteter (#807) tæller som trænede dage, når det er slået til i Profil
+  const activityIcons = new Map<number, string>();
+  if (state.activitiesCount) {
+    for (const a of state.activities ?? []) {
+      if (a.startedAt < start || a.startedAt >= end.getTime()) continue;
+      const d = dayOf(a.startedAt);
+      if (!doneDays.has(d) && !activityIcons.has(d)) activityIcons.set(d, ACTIVITY_INFO[a.kind].icon);
+    }
+  }
+  for (const d of activityIcons.keys()) doneDays.add(d);
   const todayIdx = dayOf(now);
-  const days = dayStarts.map((date, day) => ({ day, date, planned: planned.has(day), done: doneDays.has(day), today: day === todayIdx }));
+  const days = dayStarts.map((date, day) => {
+    const out: WeekPlanDay = { day, date, planned: planned.has(day), done: doneDays.has(day), today: day === todayIdx };
+    const icon = activityIcons.get(day);
+    if (icon) out.activityIcon = icon;
+    return out;
+  });
   return {
     days,
     plannedCount: planned.size,

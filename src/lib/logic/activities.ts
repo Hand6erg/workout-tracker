@@ -65,6 +65,28 @@ export function countedActivityTimes(state: Pick<AppState, 'activities' | 'activ
   return state.activitiesCount ? (state.activities ?? []).map((a) => a.startedAt) : [];
 }
 
+/** Antal aktiviteter og minutter i de seneste `days` dage (#807) – til "Andre aktiviteter" i Profil */
+export function recentActivities(state: Pick<AppState, 'activities'>, now: number, days = 28): { count: number; minutes: number } {
+  const from = now - days * 24 * 60 * 60 * 1000;
+  let count = 0;
+  let minutes = 0;
+  for (const a of state.activities ?? []) {
+    if (a.startedAt < from || a.startedAt > now) continue;
+    count++;
+    minutes += a.minutes;
+  }
+  return { count, minutes };
+}
+
+/** "3 aktiviteter · 2 t 15 min de seneste 4 uger" */
+export function recentActivitiesLine(r: { count: number; minutes: number }): string {
+  if (!r.count) return 'Ingen aktiviteter de seneste 4 uger';
+  const h = Math.floor(r.minutes / 60);
+  const m = r.minutes % 60;
+  const time = h ? (m ? `${h} t ${m} min` : `${h} t`) : `${m} min`;
+  return `${r.count} ${r.count === 1 ? 'aktivitet' : 'aktiviteter'} · ${time} de seneste 4 uger`;
+}
+
 /** "🏃 Løb · 30 min" */
 export function activityLine(a: Pick<Activity, 'kind' | 'minutes'>): string {
   const info = ACTIVITY_INFO[a.kind];
