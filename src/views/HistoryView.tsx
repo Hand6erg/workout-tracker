@@ -1,5 +1,6 @@
 import { GymTag } from '../components/GymPicker';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { PastWorkoutSheet } from '../components/PastWorkoutSheet';
 import { MonthCalendar } from '../components/MonthCalendar';
 import { MonthRecapCard } from '../components/MonthRecap';
 import { YearReviewSection } from '../components/YearReview';
@@ -46,6 +47,8 @@ import {
   compareCandidates,
   historyTimeline,
   ACTIVITY_INFO,
+  isPastDraft,
+  pastAddedText,
 } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import type { Workout } from '../lib/types';
@@ -100,10 +103,34 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
   const [activityId, setActivityId] = useState<string | null>(null);
   const openActivity = activities.find((a) => a.id === activityId);
   const hasAny = state.history.length > 0 || activities.length > 0;
+  // Log a past workout (#638): pick empty/template, edit it, and confirm once it lands in History
+  const [pickingPast, setPickingPast] = useState(false);
+  const [added, setAdded] = useState<string | null>(null);
+  const pastDraftId = useRef<string | null>(null);
+  if (isPastDraft(state.editing)) pastDraftId.current = state.editing!.id;
+  useEffect(() => {
+    if (state.editing || !pastDraftId.current) return;
+    const saved = state.history.find((w) => w.id === pastDraftId.current);
+    pastDraftId.current = null;
+    if (saved) setAdded(pastAddedText(saved.startedAt));
+  }, [state.editing, state.history]);
+  useEffect(() => {
+    if (!added) return;
+    const t = setTimeout(() => setAdded(null), 4000);
+    return () => clearTimeout(t);
+  }, [added]);
 
   return (
     <div className="page">
       <h1>Historik</h1>
+      <button className="btn-secondary wide add-past" onClick={() => setPickingPast(true)}>
+        + Tilføj tidligere træning
+      </button>
+      {added && (
+        <p className="past-added" role="status">
+          ✓ {added}
+        </p>
+      )}
       {state.history.length > 0 && <YearReviewSection now={Date.now()} />}
       {recap && <MonthRecapCard r={recap} onDismiss={() => dispatch({ type: 'DISMISS_RECAP', key: recap.key })} />}
       {state.history.length > 0 && (
@@ -232,6 +259,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
         })}
       </div>
       {open && <WorkoutDetail w={open} onClose={() => setOpenId(null)} onOpenWorkout={onOpenWorkout} />}
+      {pickingPast && <PastWorkoutSheet onClose={() => setPickingPast(false)} onPicked={() => setPickingPast(false)} />}
       {openActivity && <ActivitySheet key={openActivity.id} activity={openActivity} onClose={() => setActivityId(null)} onSaved={() => setActivityId(null)} />}
     </div>
   );
