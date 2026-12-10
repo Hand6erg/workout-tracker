@@ -49,6 +49,7 @@ import {
   vsLastTime,
   vsRowCells,
   waitingExercises,
+  waitingReminder,
   warmupBaseWeight,
   workoutDuration,
   workoutTimingError,
@@ -114,9 +115,11 @@ const WorkoutCtx = createContext<WorkoutCtxValue | null>(null);
 const useWorkout = () => useContext(WorkoutCtx)!;
 
 export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
-  const { state, dispatch } = useStore();
+  const { state, dispatch, exerciseById } = useStore();
   const now = useNow();
   const [finishing, setFinishing] = useState(false);
+  // "Du mangler stadig …" (#629): vises ved "Afslut", når en parkeret øvelse stadig har sæt tilbage
+  const [reminding, setReminding] = useState(false);
   const [jump, setJump] = useState<SetRef | null>(null);
   const w = state.active;
   if (!w) return null;
@@ -124,6 +127,19 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
   const done = doneSetCount(w);
   const unchecked = uncheckedFilledCount(w, state);
   const finish = (includeUnchecked: boolean) => dispatch({ type: 'FINISH_WORKOUT', now: Date.now(), includeUnchecked });
+  const waiting = waitingExercises(w);
+  const reminder = waitingReminder(waiting.map((e) => exerciseById(e.exerciseId)?.name ?? 'Ukendt øvelse'));
+  const takeWaiting = () => {
+    // Bagfra, så de lander i samme rækkefølge, som de ventede i
+    for (const e of [...waiting].reverse()) dispatch({ type: 'UNPARK_EXERCISE', weId: e.id });
+    setReminding(false);
+    if (waiting[0]) setTimeout(() => document.getElementById(`ex-${waiting[0].id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
+  };
+  const finishAnyway = () => {
+    setReminding(false);
+    if (unchecked > 0) setFinishing(true);
+    else finish(false);
+  };
   const vs = vsLastTime(state, w);
   const timeLeft = state.showTimeLeft !== false ? timeLeftEstimate(state, now) : null;
 
@@ -147,7 +163,11 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
         >
           {w.pausedAt ? '▶ Fortsæt' : '⏸ Pause'}
         </button>
-        {unchecked > 0 ? (
+        {reminder ? (
+          <button className="btn-primary" onClick={() => setReminding(true)}>
+            Afslut
+          </button>
+        ) : unchecked > 0 ? (
           <button className="btn-primary" onClick={() => setFinishing(true)}>
             Afslut
           </button>
@@ -188,6 +208,25 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
       <IntervalBar />
       <RestBar />
 
+      {reminding && reminder && (
+        <Modal title="Afslut træning" onClose={() => setReminding(false)}>
+          <div className="stack">
+            <p role="status">{reminder}.</p>
+            <button className="btn-primary wide" onClick={takeWaiting}>
+              {waiting.length === 1 ? 'Tag den nu' : 'Tag dem nu'}
+            </button>
+            {unchecked === 0 && !done && !w.finishers?.length ? (
+              <ConfirmButton className="btn-secondary wide" confirmText="Intet udfyldt – kassér?" onConfirm={finishAnyway}>
+                Afslut alligevel
+              </ConfirmButton>
+            ) : (
+              <button className="btn-secondary wide" onClick={finishAnyway}>
+                Afslut alligevel
+              </button>
+            )}
+          </div>
+        </Modal>
+      )}
       {finishing && (
         <Modal title="Afslut træning" onClose={() => setFinishing(false)}>
           <div className="stack">
