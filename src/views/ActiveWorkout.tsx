@@ -53,6 +53,8 @@ import {
   warmupBaseWeight,
   workoutDuration,
   workoutTimingError,
+  isPastDraft,
+  PAST_EMPTY_ERROR,
   type Action,
   type ProgressionHint,
   type RecordKind,
@@ -362,15 +364,17 @@ export function WorkoutEditor() {
   const [timingError, setTimingError] = useState<string | null>(null);
   const error = w.name.trim() ? timingError : 'Træningen skal have et navn.';
   const canSave = hasSets && !error;
+  const isNew = isPastDraft(w); // a past workout added afterwards (#638)
+  const heading = isNew ? 'Tidligere træning' : 'Redigér træning';
 
   return (
     <WorkoutCtx.Provider value={{ w, base, edit: true, send }}>
-      <section className="workout" aria-label="Redigér træning">
+      <section className="workout" aria-label={heading}>
         <header className="workout-head">
           <button className="btn-ghost" onClick={() => dispatch({ type: 'CANCEL_EDIT' })}>
             Annullér
           </button>
-          <strong className="edit-title">Redigér træning</strong>
+          <strong className="edit-title">{heading}</strong>
           <button className="btn-primary" disabled={!canSave} onClick={() => dispatch({ type: 'SAVE_EDIT' })}>
             Gem
           </button>
@@ -394,7 +398,7 @@ export function WorkoutEditor() {
           )}
           {!hasSets && (
             <p className="muted" role="status">
-              Udfyld mindst ét sæt for at gemme – vil du fjerne hele træningen, så brug "Slet" i Historik.
+              {isNew ? PAST_EMPTY_ERROR : 'Udfyld mindst ét sæt for at gemme – vil du fjerne hele træningen, så brug "Slet" i Historik.'}
             </p>
           )}
         </WorkoutBody>

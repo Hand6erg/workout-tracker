@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PAST_DEFAULT_MINUTES, defaultPastStart, initialState, isPastDraft, loadState, personalRecords, reducer, weekStreak } from './logic';
+import { PAST_DEFAULT_MINUTES, defaultPastStart, initialState, isPastDraft, loadState, pastAddedText, personalRecords, reducer, weekStreak } from './logic';
 import type { AppState, Workout } from './types';
 
 /** Thursday 10 Dec 2026 at 14:37, local time */
@@ -120,5 +120,12 @@ describe('log a past workout (#637)', () => {
     // and a saved past draft survives a reload
     const draft = reducer(old, { type: 'NEW_PAST_WORKOUT', now: NOW });
     expect(isPastDraft(loadState(JSON.stringify(draft)).editing)).toBe(true);
+  });
+});
+
+describe('past workout confirmation (#638)', () => {
+  it('names the day and short month', () => {
+    expect(pastAddedText(new Date(2026, 10, 29, 10).getTime())).toBe('Træning tilføjet 29. nov');
+    expect(pastAddedText(new Date(2026, 4, 1, 10).getTime())).toBe('Træning tilføjet 1. maj');
   });
 });

@@ -20,3 +20,11 @@ export function isPastDraft(w: Workout | null | undefined): boolean {
 
 /** Error text when a new past workout can't be saved because no set is filled (#637) */
 export const PAST_EMPTY_ERROR = 'Udfyld mindst ét sæt for at gemme træningen.';
+
+const MONTHS_SHORT = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+/** Confirmation after saving a past workout (#638), e.g. "Træning tilføjet 29. nov" */
+export function pastAddedText(startedAt: number): string {
+  const d = new Date(startedAt);
+  return `Træning tilføjet ${d.getDate()}. ${MONTHS_SHORT[d.getMonth()]}`;
+}
