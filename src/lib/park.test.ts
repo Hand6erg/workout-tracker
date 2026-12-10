@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, loadState, parkExercise, reducer, unparkExercise, waitingExercises } from './logic';
+import { initialState, loadState, parkExercise, reducer, unparkExercise, waitingExercises, waitingReminder } from './logic';
 import type { AppState, WorkoutExercise } from './types';
 
 const ex = (id: string, done: boolean[] = [false, false], supersetId?: string): WorkoutExercise => ({
@@ -94,5 +94,28 @@ describe('waitingExercises (#627)', () => {
     const loaded = loadState(JSON.stringify(old));
     expect(loaded.active!.exercises).toEqual(old.active!.exercises);
     expect(waitingExercises(loaded.active)).toEqual([]);
+  });
+});
+
+describe('waitingReminder (#629)', () => {
+  it('names one waiting exercise', () => {
+    expect(waitingReminder(['Bænkpres'])).toBe('Du mangler stadig Bænkpres');
+  });
+  it('joins several with commas and "og"', () => {
+    expect(waitingReminder(['Bænkpres', 'Squat'])).toBe('Du mangler stadig Bænkpres og Squat');
+    expect(waitingReminder(['Bænkpres', 'Squat', 'Dødløft'])).toBe('Du mangler stadig Bænkpres, Squat og Dødløft');
+  });
+  it('is null when nothing waits', () => {
+    expect(waitingReminder([])).toBeNull();
+  });
+});
+
+describe('FINISH_WORKOUT with parked exercises (#629)', () => {
+  it('does not keep the parked flag on the finished workout', () => {
+    const s = withActive([ex('a', [true, false]), { ...ex('b', [true, false]), parked: true }]);
+    const out = reducer(s, { type: 'FINISH_WORKOUT', now: 10_000, includeUnchecked: false });
+    const done = out.history[0];
+    expect(done.exercises.map((e) => e.id)).toEqual(['a', 'b']);
+    expect(done.exercises.some((e) => 'parked' in e)).toBe(false);
   });
 });

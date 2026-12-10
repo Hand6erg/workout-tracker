@@ -444,8 +444,9 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       const active = running ? withFinisher(activeRest, running) : activeRest;
       const finishers = active.finishers ?? [];
       // Kørende stopure stoppes, så tiden kommer med
+      // "Venter"-mærket (#629) hører kun til den aktive træning og gemmes ikke i Historik
       const exercises = active.exercises
-        .map((e) => ({ ...e, sets: e.sets.map((s) => stopTimer(s, end)) }))
+        .map(({ parked: _p, ...e }) => ({ ...e, sets: e.sets.map((s) => stopTimer(s, end)) }))
         .map((e) => {
           const kind = exerciseKind(state, e.exerciseId);
           return {
