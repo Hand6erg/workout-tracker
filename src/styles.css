@@ -1115,3 +1115,11 @@ button.year-cell { cursor: pointer; }
 .peek-trend circle { fill: var(--accent); }
 .peek-trend figcaption { font-size: 0.85rem; margin-top: 4px; }
 .peek-full { width: 100%; }
+
+/* Maskinen er optaget (#628): "Venter"-chips øverst og små kort for parkerede øvelser */
+.waiting-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 16px 0; }
+.waiting-label { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.chip.waiting-chip { color: var(--accent); border: 1px solid var(--accent); background: transparent; }
+.ex-block.parked { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; opacity: 0.85; border: 1px dashed var(--muted); }
+.ex-block.parked .parked-text { display: flex; flex-direction: column; min-width: 0; }
+.ex-block.parked .parked-text .muted { font-size: 0.85rem; }

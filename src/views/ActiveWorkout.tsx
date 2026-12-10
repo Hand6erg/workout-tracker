@@ -48,6 +48,7 @@ import {
   uncheckedFilledCount,
   vsLastTime,
   vsRowCells,
+  waitingExercises,
   warmupBaseWeight,
   workoutDuration,
   workoutTimingError,
@@ -163,6 +164,8 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
 
       <ProgressBar w={w} onJump={setJump} />
 
+      <WaitingChips />
+
       <UnfinishedCard />
 
       <GymPicker />
@@ -238,6 +241,69 @@ function ProgressBar({ w, onJump }: { w: Workout; onJump: (r: SetRef | null) => 
         <span className="progress-fill" style={{ width: `${Math.round((done / total) * 100)}%` }} />
       </span>
     </button>
+  );
+}
+
+/** Rul til en øvelse, når den er landet (efter et tryk på "Venter"-chippen eller "Tag nu") */
+function scrollToExercise(weId: string) {
+  setTimeout(() => document.getElementById(`ex-${weId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
+}
+
+/** "Venter: Bænkpres" (#628): øvelser, der venter på en ledig maskine – et tryk henter dem tilbage */
+function WaitingChips() {
+  const { exerciseById, dispatch } = useStore();
+  const { w } = useWorkout();
+  const waiting = waitingExercises(w);
+  if (!waiting.length) return null;
+  return (
+    <div className="waiting-row" role="group" aria-label="Venter på en ledig maskine">
+      <span className="waiting-label">Venter:</span>
+      {waiting.map((we) => {
+        const name = exerciseById(we.exerciseId)?.name ?? 'Ukendt øvelse';
+        return (
+          <button
+            key={we.id}
+            type="button"
+            className="chip waiting-chip"
+            aria-label={`Hent ${name} tilbage`}
+            onClick={() => {
+              dispatch({ type: 'UNPARK_EXERCISE', weId: we.id });
+              scrollToExercise(we.id);
+            }}
+          >
+            ⏭ {name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Lille kort for en parkeret øvelse (#628) nederst i træningen */
+function ParkedBlock({ we }: { we: WorkoutExercise }) {
+  const { exerciseById, dispatch } = useStore();
+  const name = exerciseById(we.exerciseId)?.name ?? 'Ukendt øvelse';
+  const left = we.sets.filter((s) => !s.done).length;
+  return (
+    <article className="ex-block parked" id={`ex-${we.id}`} aria-label={name}>
+      <div className="parked-text">
+        <strong>{name}</strong>
+        <span className="muted">
+          Venter på en ledig maskine{left > 0 ? ` · ${left === 1 ? '1 sæt' : `${left} sæt`} tilbage` : ''}
+        </span>
+      </div>
+      <button
+        type="button"
+        className="btn-secondary small"
+        aria-label={`Tag ${name} nu`}
+        onClick={() => {
+          dispatch({ type: 'UNPARK_EXERCISE', weId: we.id });
+          scrollToExercise(we.id);
+        }}
+      >
+        Tag nu
+      </button>
+    </article>
   );
 }
 
@@ -369,7 +435,7 @@ function WorkoutTiming({ w, onError }: { w: Workout; onError: (msg: string | nul
 /** Navn, øvelser, "Tilføj øvelser" og note – fælles for den aktive træning og editoren */
 function WorkoutBody({ children, top }: { children?: ReactNode; top?: ReactNode }) {
   const { exerciseById } = useStore();
-  const { w, send } = useWorkout();
+  const { w, send, edit } = useWorkout();
   const [picking, setPicking] = useState(false);
   return (
     <div className="workout-body">
@@ -392,12 +458,12 @@ function WorkoutBody({ children, top }: { children?: ReactNode; top?: ReactNode 
             aria-label={`Supersæt: ${g.map((e) => exerciseById(e.exerciseId)?.name ?? '').join(' + ')}`}
           >
             <span className="superset-tag">Supersæt</span>
-            {g.map((we) => (
-              <ExerciseBlock key={we.id} we={we} />
-            ))}
+            {g.map((we) => (edit || !we.parked ? <ExerciseBlock key={we.id} we={we} /> : <ParkedBlock key={we.id} we={we} />))}
           </div>
-        ) : (
+        ) : edit || !g[0].parked ? (
           <ExerciseBlock key={g[0].id} we={g[0]} />
+        ) : (
+          <ParkedBlock key={g[0].id} we={g[0]} />
         ),
       )}
 
@@ -1379,6 +1445,17 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
         + Tilføj sæt
       </button>
       <div className="ex-actions">
+        {/* Maskinen er optaget (#628): vent med øvelsen og tag den senere */}
+        {!edit && we.sets.some((s) => !s.done) && (
+          <button
+            className="btn-ghost small"
+            aria-label={`Flyt ${name} til senere`}
+            title="Maskinen er optaget – tag øvelsen senere"
+            onClick={() => liveDispatch({ type: 'PARK_EXERCISE', weId: we.id })}
+          >
+            ⏭ Senere
+          </button>
+        )}
         {canUp && (
           <button className="btn-ghost small move-btn" aria-label={`Flyt ${name} op`} onClick={() => move('up')}>
             ↑
