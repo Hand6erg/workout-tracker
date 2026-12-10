@@ -73,3 +73,81 @@ test('"Annullér" on a past workout adds nothing (#638)', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Træning / })).toHaveCount(0);
   await expect(page.getByText(/Træning tilføjet/)).toHaveCount(0);
 });
+
+test.describe('past workout from an empty calendar day (#639)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-20T15:30:00') });
+    await page.setViewportSize({ width: 360, height: 800 });
+    // One finished workout on 2 Dec so the calendar shows, and a holiday on 10–12 Dec.
+    // Built from the app's own saved state and written before the app starts on the next load.
+    await page.goto('./');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('loeft-state-v1') !== null)).toBe(true);
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('loeft-state-v1')!);
+      const at = new Date(2026, 11, 2, 9, 0).getTime();
+      s.history = [
+        { id: 'w1', name: 'Pull', startedAt: at, finishedAt: at + 3_600_000, exercises: [{ id: 'e1', exerciseId: 'bench', sets: [{ id: 's1', weight: '70', reps: '5', rpe: '', done: true }] }] },
+      ];
+      s.breaks = [{ id: 'b1', kind: 'ferie', from: new Date(2026, 11, 10).getTime(), to: new Date(2026, 11, 12).getTime() }];
+      sessionStorage.setItem('seed-639', JSON.stringify(s));
+    });
+    await page.addInitScript(() => {
+      const seed = sessionStorage.getItem('seed-639');
+      if (!seed) return;
+      sessionStorage.removeItem('seed-639');
+      localStorage.setItem('loeft-state-v1', seed);
+    });
+    await page.reload();
+    await page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();
+  });
+
+  test('tap an empty day → "+ Tilføj træning denne dag" → the day is marked and opens the workout', async ({ page }) => {
+    const cal = page.getByRole('region', { name: /^Kalender / });
+    const addBtn = cal.getByRole('button', { name: '+ Tilføj træning denne dag' });
+    await expect(addBtn).toHaveCount(0);
+    // Today and future days can't be tapped
+    await expect(cal.getByRole('button', { name: /^20\. december/ })).toHaveCount(0);
+    await expect(cal.getByRole('button', { name: /^21\. december/ })).toHaveCount(0);
+
+    const day = cal.getByRole('button', { name: '15. december: ingen træning' });
+    await day.click();
+    await expect(day).toHaveAttribute('aria-pressed', 'true');
+    await expect(addBtn).toBeVisible();
+    // The calendar still fits the phone width with all the tappable days
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await cal.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'test-results/past-workout-calendar-day.png' });
+    // Tapping again hides it
+    await day.click();
+    await expect(addBtn).toHaveCount(0);
+    await day.click();
+    await addBtn.click();
+
+    await page.getByRole('dialog', { name: 'Tilføj tidligere træning' }).getByRole('button', { name: 'Push', exact: true }).click();
+    const editor = page.getByRole('region', { name: 'Tidligere træning' });
+    await expect(editor.getByLabel('Dato')).toHaveValue('2026-12-15');
+    await expect(editor.getByLabel('Starttid')).toHaveValue('15:00');
+    const bench = editor.getByRole('article', { name: 'Bænkpres', exact: true });
+    await bench.getByLabel('Vægt sæt 1').fill('80');
+    await bench.getByLabel('Reps sæt 1').fill('8');
+    await editor.getByRole('button', { name: 'Gem' }).click();
+    await expect(editor).toHaveCount(0);
+
+    await expect(page.getByRole('status').filter({ hasText: 'Træning tilføjet 15. dec' })).toBeVisible();
+    await cal.getByRole('button', { name: '15. december: Push' }).click();
+    await expect(page.getByRole('dialog', { name: 'Push' })).toBeVisible();
+  });
+
+  test('a break day still shows its break line, plus the add button', async ({ page }) => {
+    const cal = page.getByRole('region', { name: /^Kalender / });
+    await cal.getByRole('button', { name: '11. december: Ferie', exact: true }).click();
+    await expect(cal.getByRole('status')).toContainText('Ferie');
+    await expect(cal.getByRole('button', { name: '+ Tilføj træning denne dag' })).toBeVisible();
+    await cal.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'test-results/past-workout-calendar-break.png' });
+    // Choosing another empty day hides the break line
+    await cal.getByRole('button', { name: '14. december: ingen træning' }).click();
+    await expect(cal.getByRole('status')).toHaveCount(0);
+    await expect(cal.getByRole('button', { name: '+ Tilføj træning denne dag' })).toBeVisible();
+  });
+});

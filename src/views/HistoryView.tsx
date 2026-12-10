@@ -104,7 +104,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
   const openActivity = activities.find((a) => a.id === activityId);
   const hasAny = state.history.length > 0 || activities.length > 0;
   // Log a past workout (#638): pick empty/template, edit it, and confirm once it lands in History
-  const [pickingPast, setPickingPast] = useState(false);
+  const [pickingPast, setPickingPast] = useState<false | { day?: number }>(false);
   const [added, setAdded] = useState<string | null>(null);
   const pastDraftId = useRef<string | null>(null);
   if (isPastDraft(state.editing)) pastDraftId.current = state.editing!.id;
@@ -123,7 +123,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
   return (
     <div className="page">
       <h1>Historik</h1>
-      <button className="btn-secondary wide add-past" onClick={() => setPickingPast(true)}>
+      <button className="btn-secondary wide add-past" onClick={() => setPickingPast({})}>
         + Tilføj tidligere træning
       </button>
       {added && (
@@ -174,7 +174,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
           )}
         </div>
       )}
-      {hasAny && !filtering && <MonthCalendar onOpen={setOpenId} onOpenActivity={setActivityId} />}
+      {hasAny && !filtering && <MonthCalendar onOpen={setOpenId} onOpenActivity={setActivityId} onAddPast={(day) => setPickingPast({ day })} />}
       {!hasAny && <Empty>Ingen træninger endnu. Afslut en træning, så dukker den op her.</Empty>}
       <div className="cards">
         {timeline.map((item) => {
@@ -259,7 +259,7 @@ export function HistoryView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
         })}
       </div>
       {open && <WorkoutDetail w={open} onClose={() => setOpenId(null)} onOpenWorkout={onOpenWorkout} />}
-      {pickingPast && <PastWorkoutSheet onClose={() => setPickingPast(false)} onPicked={() => setPickingPast(false)} />}
+      {pickingPast && <PastWorkoutSheet day={pickingPast.day} onClose={() => setPickingPast(false)} onPicked={() => setPickingPast(false)} />}
       {openActivity && <ActivitySheet key={openActivity.id} activity={openActivity} onClose={() => setActivityId(null)} onSaved={() => setActivityId(null)} />}
     </div>
   );

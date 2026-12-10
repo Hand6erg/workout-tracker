@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ACTIVITY_INFO, BREAK_INFO, activityDays, breakDayLine, breakOnDay, monthRecap, trainingDays } from '../lib/logic';
+import { ACTIVITY_INFO, BREAK_INFO, activityDays, breakDayLine, breakOnDay, canAddPastOnDay, monthRecap, trainingDays } from '../lib/logic';
 import type { TrainingBreak } from '../lib/types';
 import { useStore } from '../lib/store';
 import { MonthRecapStats } from './MonthRecap';
@@ -10,12 +10,23 @@ const monthFmt = new Intl.DateTimeFormat('da-DK', { month: 'long', year: 'numeri
 const dayFmt = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'long' });
 
 /** Månedskalender: dage med træning er markeret og kan åbnes */
-export function MonthCalendar({ onOpen, onOpenActivity }: { onOpen: (workoutId: string) => void; onOpenActivity?: (activityId: string) => void }) {
+export function MonthCalendar({
+  onOpen,
+  onOpenActivity,
+  onAddPast,
+}: {
+  onOpen: (workoutId: string) => void;
+  onOpenActivity?: (activityId: string) => void;
+  /** Add a past workout on an empty day before today (#639); gets the start of that day */
+  onAddPast?: (dayStart: number) => void;
+}) {
   const { state } = useStore();
   const now = new Date();
   const [offset, setOffset] = useState(0);
   const [recapOpen, setRecapOpen] = useState(false);
   const [shownBreak, setShownBreak] = useState<{ day: number; brk: TrainingBreak } | null>(null);
+  // Empty day picked in the calendar (#639): shows "+ Tilføj træning denne dag" under the grid
+  const [pickedDay, setPickedDay] = useState<number | null>(null);
   const first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   const year = first.getFullYear();
   const month = first.getMonth();
@@ -35,6 +46,7 @@ export function MonthCalendar({ onOpen, onOpenActivity }: { onOpen: (workoutId: 
         <button className="btn-ghost small" aria-label="Forrige måned" onClick={() => {
             setOffset(offset - 1);
             setShownBreak(null);
+            setPickedDay(null);
           }}>
           ‹
         </button>
@@ -42,6 +54,7 @@ export function MonthCalendar({ onOpen, onOpenActivity }: { onOpen: (workoutId: 
         <button className="btn-ghost small" aria-label="Næste måned" disabled={offset >= 0} onClick={() => {
             setOffset(offset + 1);
             setShownBreak(null);
+            setPickedDay(null);
           }}>
           ›
         </button>
@@ -102,6 +115,7 @@ export function MonthCalendar({ onOpen, onOpenActivity }: { onOpen: (workoutId: 
                 {icon}
               </button>
             );
+          const canAdd = !!onAddPast && canAddPastOnDay(date.getTime(), now.getTime());
           if (brk)
             return (
               <button
@@ -109,10 +123,29 @@ export function MonthCalendar({ onOpen, onOpenActivity }: { onOpen: (workoutId: 
                 className={cls}
                 aria-label={`${dayFmt.format(date)}: ${brkName}`}
                 aria-pressed={shownBreak?.day === d}
-                onClick={() => setShownBreak(shownBreak?.day === d ? null : { day: d, brk })}
+                onClick={() => {
+                  const on = shownBreak?.day !== d;
+                  setShownBreak(on ? { day: d, brk } : null);
+                  setPickedDay(on && canAdd ? d : null);
+                }}
               >
                 {d}
                 {icon}
+              </button>
+            );
+          if (canAdd)
+            return (
+              <button
+                key={d}
+                className={`${cls} empty`}
+                aria-label={`${dayFmt.format(date)}: ingen træning`}
+                aria-pressed={pickedDay === d}
+                onClick={() => {
+                  setShownBreak(null);
+                  setPickedDay(pickedDay === d ? null : d);
+                }}
+              >
+                {d}
               </button>
             );
           return (
@@ -126,6 +159,11 @@ export function MonthCalendar({ onOpen, onOpenActivity }: { onOpen: (workoutId: 
         <p className="cal-brk-line" role="status">
           {breakDayLine(shownBreak.brk)}
         </p>
+      )}
+      {pickedDay !== null && onAddPast && (
+        <button className="btn-secondary wide cal-add-past" onClick={() => onAddPast(new Date(year, month, pickedDay).getTime())}>
+          + Tilføj træning denne dag
+        </button>
       )}
       <p className="muted cal-count">
         {total === 1 ? '1 træning' : `${total} træninger`} i {title.split(' ')[0]}
