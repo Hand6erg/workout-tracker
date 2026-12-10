@@ -20,6 +20,7 @@ export * from './logic/exercises';
 export * from './logic/goals';
 export * from './logic/feeling';
 export * from './logic/order';
+export * from './logic/park';
 export * from './logic/reducer';
 export * from './logic/sync';
 export * from './logic/storage';

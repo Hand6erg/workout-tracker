@@ -89,6 +89,8 @@ export interface WorkoutExercise {
   tempo?: string;
   /** Måltid i sekunder for tidssæt (#553), fra skabelonen. Mangler = intet mål (så bruges sidste gang). */
   targetSeconds?: number;
+  /** Venter på en ledig maskine (#627) – flyttet til sidst i træningen. Mangler = ikke parkeret. */
+  parked?: boolean;
 }
 
 export interface Workout {
