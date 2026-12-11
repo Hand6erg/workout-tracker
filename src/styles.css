@@ -1143,3 +1143,5 @@ button.year-cell { cursor: pointer; }
 .hide-exercise p { margin: 0; font-size: 0.85rem; }
 .hidden-tag { opacity: 0.8; font-style: italic; }
 .hidden-list .dropped-row > button:first-child { background: none; border: 0; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.rest-notify-setting { margin-bottom: 14px; }
+.rest-notify-setting .btn-ghost { margin-top: 4px; }
