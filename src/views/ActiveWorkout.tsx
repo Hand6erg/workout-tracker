@@ -9,6 +9,7 @@ import { SwapPicker } from '../components/SwapPicker';
 import { VariationSheet } from '../components/VariationSheet';
 import { TempoMetronome, TempoSheet } from '../components/TempoSheet';
 import { PeekSheet } from '../components/PeekSheet';
+import { SetNoteSheet } from '../components/SetNoteSheet';
 import { ExerciseDetail } from './ExercisesView';
 import { playCountdownCue, unlockAudio } from '../lib/alerts';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
@@ -850,6 +851,8 @@ function SetMenu({
   onWarmup,
   onTag,
   onAddDrop,
+  onNote,
+  hasNote,
   onDelete,
 }: {
   title: string;
@@ -860,6 +863,9 @@ function SetMenu({
   onWarmup: () => void;
   onTag: (tag: SetTag | null) => void;
   onAddDrop: () => void;
+  /** Opens the set note sheet (#645) */
+  onNote: () => void;
+  hasNote: boolean;
   onDelete: () => void;
 }) {
   const pick = (fn: () => void) => () => {
@@ -884,6 +890,9 @@ function SetMenu({
       <div className="set-menu-actions">
         <button className="btn-secondary" onClick={pick(onAddDrop)}>
           + Tilføj drop-sæt
+        </button>
+        <button className="btn-secondary" onClick={pick(onNote)}>
+          💬 {hasNote ? 'Ret note' : 'Note'}
         </button>
         <button className="btn-danger" aria-label={deleteLabel} onClick={pick(onDelete)}>
           Slet sæt
@@ -936,6 +945,8 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   const [warmupMsg, setWarmupMsg] = useState(false);
   // Sæt-menuen (#244): id for sættet hvis menu er åben
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  // Set note sheet (#645): id of the set whose note is open
+  const [noteFor, setNoteFor] = useState<string | null>(null);
   const isBarbell = ex?.equipment === 'Stang';
   // Kropsvægtsøvelse (#208): vægtfeltet er ekstra vægt (+10) eller assistance (−20)
   const bw = isBodyweightReps(state, we.exerciseId);
@@ -1238,7 +1249,7 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                   if (jump && !isNext) setJump?.(null);
                 }}
               >
-                <td>
+                <td className="set-no-cell">
                   <button
                     className="set-no"
                     title="Mærke eller slet sæt"
@@ -1261,7 +1272,27 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                         dispatch({ type: 'SET_SET_TAG', weId: we.id, setId: s.id, tag });
                       }}
                       onAddDrop={() => dispatch({ type: 'ADD_DROP_SET', weId: we.id, setId: s.id })}
+                      onNote={() => setNoteFor(s.id)}
+                      hasNote={!!s.note}
                       onDelete={() => dispatch({ type: 'REMOVE_SET', weId: we.id, setId: s.id })}
+                    />
+                  )}
+                  {s.note && (
+                    <button
+                      className="set-note-badge"
+                      title={s.note}
+                      aria-label={`Note på ${what} ${i + 1}: ${s.note}`}
+                      onClick={() => setNoteFor(s.id)}
+                    >
+                      💬
+                    </button>
+                  )}
+                  {noteFor === s.id && (
+                    <SetNoteSheet
+                      title={`${what} ${i + 1}`}
+                      note={s.note}
+                      onChange={(note) => dispatch({ type: 'SET_SET_NOTE', weId: we.id, setId: s.id, note })}
+                      onClose={() => setNoteFor(null)}
                     />
                   )}
                 </td>
