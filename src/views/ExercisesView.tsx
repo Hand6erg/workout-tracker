@@ -35,6 +35,7 @@ import {
   musclesOf,
   musclesText,
   searchExercises,
+  hiddenExercises,
   searchHint,
   MOVEMENT_PATTERNS,
   PATTERN_NAMES,
@@ -62,12 +63,15 @@ export function ExercisesView() {
     const favs = new Set(state.favorites ?? []);
     const match = (e: Exercise) => (filter === FAVORITES ? favs.has(e.id) : !filter || e.muscle === filter);
     // Tilgivende søgning (#611): bedste match først; uden søgning alfabetisk
-    const hits = searchExercises(state, query).filter((h) => match(h.exercise));
+    // Skjulte øvelser (#653) står kun i listen, når man søger efter dem
+    const searching = !!query.trim();
+    const hits = searchExercises(state, query).filter((h) => match(h.exercise) && (searching || !h.exercise.hidden));
     if (!query.trim()) hits.sort((a, b) => a.exercise.name.localeCompare(b.exercise.name, 'da'));
     return hits;
   }, [state, query, filter]);
 
   const open = state.exercises.find((e) => e.id === openId);
+  const hidden = hiddenExercises(state);
 
   return (
     <div className="page">
@@ -99,6 +103,7 @@ export function ExercisesView() {
                       {e.muscle} · {e.equipment}
                       {e.custom ? ' · egen' : ''}
                       {e.kind === 'time' || e.kind === 'distance' ? <b className="kind-tag">{KIND_LABEL[e.kind]}</b> : null}
+                      {e.hidden ? <b className="kind-tag hidden-tag">skjult</b> : null}
                     </small>
                   </span>
                   <span className="muted">›</span>
@@ -110,11 +115,39 @@ export function ExercisesView() {
           {!list.length && (
             <Empty>{filter === FAVORITES && !query.trim() ? 'Ingen favoritter endnu – tryk ☆ ved en øvelse.' : 'Ingen øvelser matcher.'}</Empty>
           )}
+          {hidden.length > 0 && !query.trim() && <HiddenList hidden={hidden} onOpen={setOpenId} />}
         </>
       )}
       {creating && <NewExercise onClose={() => setCreating(false)} />}
       {open && <ExerciseDetail ex={open} onClose={() => setOpenId(null)} onOpen={setOpenId} />}
     </div>
+  );
+}
+
+/** "Vis skjulte (n)" (#653): de skjulte øvelser nederst i listen, hver med "Vis igen" */
+function HiddenList({ hidden, onOpen }: { hidden: Exercise[]; onOpen: (id: string) => void }) {
+  const { dispatch } = useStore();
+  const sorted = [...hidden].sort((a, b) => a.name.localeCompare(b.name, 'da'));
+  return (
+    <details className="dropped hidden-list">
+      <summary>Vis skjulte ({hidden.length})</summary>
+      <ul className="list" aria-label="Skjulte øvelser">
+        {sorted.map((e) => (
+          <li key={e.id} className="dropped-row">
+            <button className="link-like" onClick={() => onOpen(e.id)}>
+              {e.name}
+            </button>
+            <button
+              className="btn-secondary small"
+              aria-label={`Vis ${e.name} igen`}
+              onClick={() => dispatch({ type: 'SET_EXERCISE_HIDDEN', exerciseId: e.id, hidden: false })}
+            >
+              Vis igen
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -438,6 +471,23 @@ export function ExerciseDetail({ ex, onClose, onOpen }: { ex: Exercise; onClose:
           </ul>
         </>
       )}
+      <section className="hide-exercise" aria-label="Skjul øvelse">
+        {ex.hidden ? (
+          <>
+            <p className="muted">Øvelsen er skjult fra listerne. Historik og rekorder er gemt.</p>
+            <button className="btn-secondary" onClick={() => dispatch({ type: 'SET_EXERCISE_HIDDEN', exerciseId: ex.id, hidden: false })}>
+              Vis igen
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="btn-secondary" onClick={() => dispatch({ type: 'SET_EXERCISE_HIDDEN', exerciseId: ex.id, hidden: true })}>
+              Skjul øvelsen
+            </button>
+            <p className="muted small-note">Bruger du den aldrig? Skjul den fra listerne – historik og rekorder beholdes.</p>
+          </>
+        )}
+      </section>
       {ex.custom && (
         <button className="btn-secondary merge-open" onClick={() => setMerging(true)}>
           Slå sammen med …

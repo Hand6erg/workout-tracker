@@ -1137,3 +1137,9 @@ button.year-cell { cursor: pointer; }
 .add-past { margin-bottom: 12px; }
 .past-added { margin: -4px 2px 12px; color: var(--ok); font-weight: 600; }
 .past-picks { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+/* Skjul øvelser (#653) */
+.hide-exercise { margin: 18px 0 8px; display: grid; gap: 6px; }
+.hide-exercise p { margin: 0; font-size: 0.85rem; }
+.hidden-tag { opacity: 0.8; font-style: italic; }
+.hidden-list .dropped-row > button:first-child { background: none; border: 0; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
