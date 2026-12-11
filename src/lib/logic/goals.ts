@@ -203,7 +203,8 @@ export function swapSuggestions(state: AppState, exerciseId: string, workout: Wo
   for (const w of state.history) {
     for (const id of new Set(w.exercises.map((e) => e.exerciseId))) logged.set(id, (logged.get(id) ?? 0) + 1);
   }
-  const same = state.exercises.filter((e) => e.muscle === ex.muscle && !taken.has(e.id));
+  // Skjulte øvelser foreslås aldrig (#654)
+  const same = state.exercises.filter((e) => e.muscle === ex.muscle && !taken.has(e.id) && !e.hidden);
   // Øvelser stedet ikke har udstyr til springes over, når der findes andre (#505)
   const here = same.filter((e) => !gymLacks(state, e));
   return (here.length ? here : same)

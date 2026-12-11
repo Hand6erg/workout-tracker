@@ -174,6 +174,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
         />
       </label>
       <p className="muted rest-global-note">Øvelser kan have deres egen pausetid – vælg den under Øvelser eller med ⏱ på øvelsen i træningen.</p>
+      <p className="muted rest-global-note">Skjul øvelser, du aldrig bruger, fra øvelsessiden – så står de ikke i vælgerne.</p>
 
       <div className="rest-alert-settings" role="group" aria-label="Signal når pausen er slut">
         <label className="toggle">

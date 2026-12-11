@@ -44,6 +44,7 @@ export function SwapPicker({
             <small>
               {e.muscle} · {e.equipment}
               {gymLacks(state, e) && <em className="gym-lacks-tag"> · Ikke i {gymName}</em>}
+              {e.hidden ? <b className="kind-tag hidden-tag">skjult</b> : null}
             </small>
           </span>
           <span className="check">⇄</span>
