@@ -1,14 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { STATE_KEY, seedState } from './seed';
 
 test('ulæselige gemte data overskrives ikke, men gemmes som kopi, der kan hentes (#616)', async ({ page }) => {
-  await page.goto('./');
-  const storageKey = await page.evaluate(() => Object.keys(localStorage).find((k) => k.startsWith('loeft-state-') && !k.includes('unreadable'))!);
+  const storageKey = STATE_KEY;
   const corrupt = '{"version":1,"history":[{"id":"w1","name":"Ben"';
-  await page.evaluate(([k, v]) => {
-    localStorage.clear();
-    localStorage.setItem(k, v);
-  }, [storageKey, corrupt]);
-  await page.reload();
+  await seedState(page, corrupt);
+  await page.goto('./');
 
   const card = page.getByRole('region', { name: 'Ulæselige data' });
   await expect(card.getByText('Dine gemte data kunne ikke læses.')).toBeVisible();
@@ -44,14 +41,10 @@ test('ulæselige gemte data overskrives ikke, men gemmes som kopi, der kan hente
 });
 
 test('data fra en nyere version af appen bevares som kopi (#616)', async ({ page }) => {
-  await page.goto('./');
-  const storageKey = await page.evaluate(() => Object.keys(localStorage).find((k) => k.startsWith('loeft-state-') && !k.includes('unreadable'))!);
+  const storageKey = STATE_KEY;
   const future = JSON.stringify({ version: 2, history: [{ id: 'w1' }] });
-  await page.evaluate(([k, v]) => {
-    localStorage.clear();
-    localStorage.setItem(k, v);
-  }, [storageKey, future]);
-  await page.reload();
+  await seedState(page, future);
+  await page.goto('./');
   await expect(page.getByText('Dine data er gemt af en nyere version af Løft og kan ikke læses af denne.')).toBeVisible();
   const copy = await page.evaluate((k) => {
     const c = Object.keys(localStorage).find((x) => x.startsWith(`${k}-unreadable-`));
