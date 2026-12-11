@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seedState } from './seed';
+import { editState, seedState } from './seed';
 
 const week = 7 * 24 * 3600 * 1000;
 const workout = (now: number, k: number, exerciseId: string, weight: string) => {
@@ -70,13 +70,9 @@ test('"Du har ikke lavet … i 6 uger" på startskærmen: "Træn den nu" og "Skj
 
   // Ny side uden aktiv træning: "Skjul" holder også efter genindlæsning
   // (deliberately edits the running app's saved state mid-test; nothing is pending a save here)
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     s.active = null;
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
   await card.getByRole('button', { name: 'Skjul Pull-up i 2 uger' }).click();
   await expect(card).toHaveCount(0);
   await page.reload();

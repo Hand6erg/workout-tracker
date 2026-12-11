@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { seedState } from './seed';
 
 test('1RM-beregner i Profil: 90 × 6 giver estimat og rep-tabel, og skifter til lb (#548)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
 
   let calc = page.getByRole('region', { name: '1RM-beregner' });
@@ -38,9 +38,8 @@ test('1RM-beregner i Profil: 90 × 6 giver estimat og rep-tabel, og skifter til 
 });
 
 test('"Beregn 1RM" på øvelsessiden åbner beregneren med seneste sæt (#548)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   await page.getByRole('button', { name: 'Start tom træning' }).click();

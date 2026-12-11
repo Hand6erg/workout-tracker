@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test';
-
-const KEY = 'loeft-state-v1';
+import { editState, seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
 });
 
@@ -16,8 +14,7 @@ test('merge an own exercise "Bench" into Bænkpres – the set moves and "Bench"
   await dialog.getByRole('button', { name: 'Gem øvelse' }).click();
 
   // A finished workout with one set of "Bench"
-  await page.evaluate((key) => {
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     const own = s.exercises.find((e: { name: string }) => e.name === 'Bench');
     const start = new Date(2026, 10, 3, 17).getTime();
     s.history = [
@@ -29,9 +26,7 @@ test('merge an own exercise "Bench" into Bænkpres – the set moves and "Bench"
         exercises: [{ id: 'we1', exerciseId: own.id, sets: [{ id: 's1', weight: '87,5', reps: '5', rpe: '', done: true }] }],
       },
     ];
-    localStorage.setItem(key, JSON.stringify(s));
-  }, KEY);
-  await page.reload();
+  });
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
 
   await page.getByRole('button', { name: /^Bench/ }).click();

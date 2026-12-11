@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -79,25 +79,14 @@ test.describe('past workout from an empty calendar day (#639)', () => {
     await page.clock.install({ time: new Date('2026-12-20T15:30:00') });
     await page.setViewportSize({ width: 360, height: 800 });
     // One finished workout on 2 Dec so the calendar shows, and a holiday on 10–12 Dec.
-    // Built from the app's own saved state and written before the app starts on the next load.
     await page.goto('./');
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('loeft-state-v1') !== null)).toBe(true);
-    await page.evaluate(() => {
-      const s = JSON.parse(localStorage.getItem('loeft-state-v1')!);
+    await editState(page, (s) => {
       const at = new Date(2026, 11, 2, 9, 0).getTime();
       s.history = [
         { id: 'w1', name: 'Pull', startedAt: at, finishedAt: at + 3_600_000, exercises: [{ id: 'e1', exerciseId: 'bench', sets: [{ id: 's1', weight: '70', reps: '5', rpe: '', done: true }] }] },
       ];
       s.breaks = [{ id: 'b1', kind: 'ferie', from: new Date(2026, 11, 10).getTime(), to: new Date(2026, 11, 12).getTime() }];
-      sessionStorage.setItem('seed-639', JSON.stringify(s));
     });
-    await page.addInitScript(() => {
-      const seed = sessionStorage.getItem('seed-639');
-      if (!seed) return;
-      sessionStorage.removeItem('seed-639');
-      localStorage.setItem('loeft-state-v1', seed);
-    });
-    await page.reload();
     await page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();
   });
 

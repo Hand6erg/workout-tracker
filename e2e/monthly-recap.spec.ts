@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 async function pushWorkout(page: Page, weight: string) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -15,9 +16,8 @@ async function pushWorkout(page: Page, weight: string) {
 /** Log to træninger i oktober 2026 */
 async function logOctober(page: Page) {
   await page.clock.setFixedTime(new Date(2026, 9, 14, 18));
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await pushWorkout(page, '80');
   await page.clock.setFixedTime(new Date(2026, 9, 15, 18));
   await pushWorkout(page, '100');

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { seedState } from './seed';
 
 test.beforeEach(async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -6,9 +7,8 @@ test.beforeEach(async ({ page, context }) => {
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'share', { value: undefined, configurable: true });
   });
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 test('"🔗 Del" kopierer et link, der tilføjer skabelonen i en anden app (#799)', async ({ page, browser }) => {
@@ -23,9 +23,8 @@ test('"🔗 Del" kopierer et link, der tilføjer skabelonen i en anden app (#799
 
   // En ven med en helt ny app (ingen data) og uden "Push"
   const friend = await (await browser.newContext()).newPage();
+  await seedState(friend, null);
   await friend.goto('/');
-  await friend.evaluate(() => localStorage.clear());
-  await friend.reload();
   const theirPush = friend.getByRole('article', { name: 'Skabelon Push' });
   await theirPush.getByRole('button', { name: '✕' }).click();
   await theirPush.getByRole('button', { name: 'Slet?' }).click();

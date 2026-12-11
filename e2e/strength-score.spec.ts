@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 async function logBigThree(page: Page) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -30,9 +31,8 @@ async function logBigThree(page: Page) {
 
 test('Styrkescore i Profil: siger hvad der mangler, og viser DOTS-point efter løft og kropsvægt (#604)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
 
   let card = page.getByRole('region', { name: 'Styrkescore' });
@@ -70,9 +70,7 @@ test('Styrkescore i Profil: siger hvad der mangler, og viser DOTS-point efter l�
 });
 
 async function seed(page: Page, weeksAgo: number[]) {
-  await page.evaluate((weeks) => {
-    const key = Object.keys(localStorage).find((k) => k.startsWith('loeft-state'))!;
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s, weeks) => {
     const DAY = 86_400_000;
     const now = Date.now();
     s.strengthFormula = 'male';
@@ -98,9 +96,7 @@ async function seed(page: Page, weeksAgo: number[]) {
       };
     });
     s.bodyLog = weeks.map((w, i) => ({ id: `b${i}`, date: now - w * 7 * DAY - DAY, weight: 82 }));
-    localStorage.setItem(key, JSON.stringify(s));
   }, weeksAgo);
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
 }
 
@@ -108,9 +104,8 @@ test.describe('udvikling over 3 måneder (#605)', () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.install({ time: new Date('2026-11-20T12:00:00') });
     await page.setViewportSize({ width: 360, height: 800 });
+    await seedState(page, null);
     await page.goto('./');
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
   });
 
   test('flere uger med løft og kropsvægt giver "+… point siden …" og en linje', async ({ page }) => {

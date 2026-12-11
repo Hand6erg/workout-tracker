@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 async function logBench(page: Page, kg: string, reps: string) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -25,9 +26,8 @@ async function openBench(page: Page) {
 }
 
 test('sæt et mål "100 kg × 1" på Bænkpres – fremskridt og e1RM vises, og målet kan slettes (#199)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await logBench(page, '80', '1');
 
   const detail = await openBench(page);
@@ -62,9 +62,8 @@ test('sæt et mål "100 kg × 1" på Bænkpres – fremskridt og e1RM vises, og 
 });
 
 test('et nået mål vises under "Nået" med dato, og tidsøvelser har ingen mål (#199)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   let detail = await openBench(page);
   const goals = detail.getByRole('region', { name: 'Mål' });
   await goals.getByRole('button', { name: '+ Sæt mål' }).click();
@@ -94,9 +93,8 @@ async function setGoal(page: Page, name: string, kg: string) {
 }
 
 test('Profil viser alle mål sorteret efter fremskridt, og et tryk åbner øvelsen (#200)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   // Uden mål: en hint-tekst
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
@@ -128,9 +126,8 @@ test('Profil viser alle mål sorteret efter fremskridt, og et tryk åbner øvels
 });
 
 test('et nået mål fejres på opsummeringen efter "Afslut" (#201)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await setGoal(page, 'Bænkpres', '100');
 
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();

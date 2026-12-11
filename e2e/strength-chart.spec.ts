@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 async function logBench(page: Page, kg: string, reps: string) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -25,9 +26,8 @@ async function openBench(page: Page) {
 }
 
 test('styrkegraf på øvelsessiden med måling og periode (#214)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   await logBench(page, '80', '5');
   let detail = await openBench(page);
@@ -56,9 +56,8 @@ test('styrkegraf på øvelsessiden med måling og periode (#214)', async ({ page
 });
 
 test('tryk på et punkt viser dato og sæt; rekorder har 🏆 (#215)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   await logBench(page, '80', '5');
   await logBench(page, '100', '5');

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 async function openExercise(page: Page, name: string) {
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
@@ -7,9 +8,8 @@ async function openExercise(page: Page, name: string) {
 }
 
 test('"Vægtspring" på en håndvægtsøvelse: forslag 2 kg, eget valg huskes, "Brug forslaget" nulstiller (#438)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   let detail = await openExercise(page, 'Biceps curl');
   let step = detail.getByRole('region', { name: 'Vægtspring' });
@@ -34,9 +34,8 @@ test('"Vægtspring" på en håndvægtsøvelse: forslag 2 kg, eget valg huskes, "
 });
 
 test('procenttabellen for en maskine med spring 5 kg viser kun hele 5 kg (#438)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   const detail = await openExercise(page, 'Benpres');
   await expect(detail.getByRole('region', { name: 'Vægtspring' })).toContainText('5 kg (forslag til maskine)');
@@ -58,9 +57,8 @@ test('procenttabellen for en maskine med spring 5 kg viser kun hele 5 kg (#438)'
 
 test('"−"/"+" ved vægtfeltet går ét spring ad gangen og kan slås fra i Profil (#439)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   await page.getByRole('button', { name: 'Start tom træning' }).click();

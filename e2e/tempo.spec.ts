@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 /** Optager bip, så testen kan se metronomen bippe ved faseskift. */
 async function stubBeeps(page: Page) {
@@ -30,9 +31,8 @@ const beeps = (page: Page) => page.evaluate(() => (window as unknown as { __beep
 test.beforeEach(async ({ page }) => {
   await stubBeeps(page);
   await page.clock.install();
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 test('sæt tempo 3-1-1-0 på Bænkpres, ugyldigt tempo afvises (#562)', async ({ page }) => {

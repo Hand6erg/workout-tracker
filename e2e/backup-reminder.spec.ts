@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 test('Profil viser "Ingen backup endnu" og datoen efter "Tag backup (JSON)" (#404)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   await expect(page.getByText('Ingen backup endnu')).toBeVisible();
 
@@ -23,9 +23,8 @@ test('Profil viser "Ingen backup endnu" og datoen efter "Tag backup (JSON)" (#40
 });
 
 async function logOldWorkouts(page: import('@playwright/test').Page) {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await page.getByRole('button', { name: 'Start tom træning' }).click();
   const workout = page.getByRole('region', { name: 'Aktiv træning' });
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
@@ -43,9 +42,7 @@ async function logOldWorkouts(page: import('@playwright/test').Page) {
   // Lige efter den første træning er der ingen påmindelse endnu
   await expect(page.getByRole('region', { name: 'Backup-påmindelse' })).toHaveCount(0);
   // Gør den til tre gamle træninger (40, 30 og 20 dage siden) uden backup
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     const w = s.history[0];
     const day = 24 * 3600 * 1000;
     s.history = [40, 30, 20].map((d, i) => ({
@@ -55,9 +52,7 @@ async function logOldWorkouts(page: import('@playwright/test').Page) {
       finishedAt: Date.now() - d * day + 3600 * 1000,
     }));
     s.lastBackupAt = null;
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
 }
 
 test('backup-kortet på startskærmen: "Tag backup" henter filen og skjuler kortet (#405)', async ({ page }) => {
@@ -78,9 +73,8 @@ test('backup-kortet på startskærmen: "Tag backup" henter filen og skjuler kort
 });
 
 test('"Ikke nu" skjuler backup-kortet, og en ny bruger ser intet kort (#405)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await expect(page.getByRole('button', { name: 'Start tom træning' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Backup-påmindelse' })).toHaveCount(0);
 

@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 /** Starter Push, udfylder alle sæt og krydser alle undtagen de sidste `skip` af. Returnerer antal sæt. */
@@ -53,12 +53,9 @@ test('gamle træninger uden planlagte sæt viser ingen linje (#577)', async ({ p
   await page.getByRole('button', { name: 'Bekræft' }).click();
   await page.getByRole('region', { name: 'Opsummering' }).getByRole('button', { name: 'Luk' }).click();
   // Fjern feltet, som om træningen var gemt før #575
-  await page.evaluate(() => {
-    const raw = JSON.parse(localStorage.getItem('loeft-state-v1')!);
+  await editState(page, (raw) => {
     for (const w of raw.history) delete w.plannedSets;
-    localStorage.setItem('loeft-state-v1', JSON.stringify(raw));
   });
-  await page.reload();
   await page.getByRole('button', { name: 'Historik' }).click();
   await page.getByRole('button', { name: 'Træning Push' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 async function logExercise(page: Page, search: string, name: string, kg: string, reps: string) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -19,9 +20,8 @@ async function logExercise(page: Page, search: string, name: string, kg: string,
 }
 
 test('"Mest løftede øvelser" i Profil viser top 3 og åbner øvelsen (#274)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   // Tom log → ingen sektion
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();

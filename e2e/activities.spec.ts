@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 const KEY = 'loeft-state-v1';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, KEY);
 });
 
@@ -88,13 +88,10 @@ test('en løbetur står i Historik-kalenderen og listen, og kan rettes og slette
 
 test('"Tæl aktiviteter med" i Profil: en løbetur tæller i ugemålet og ugeplanen kun når den er slået til (#807)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate((key) => {
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     s.weeklyGoal = 1;
     s.trainingDays = [0, 1, 2, 3, 4, 5, 6];
-    localStorage.setItem(key, JSON.stringify(s));
-  }, KEY);
-  await page.reload();
+  });
   await page.getByRole('button', { name: '+ Anden aktivitet' }).click();
   const sheet = page.getByRole('dialog', { name: 'Anden aktivitet' });
   await sheet.getByRole('button', { name: '30 minutter' }).click();
