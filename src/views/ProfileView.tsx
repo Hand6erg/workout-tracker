@@ -1,4 +1,5 @@
 import { InstallSection } from '../components/InstallSection';
+import { RestNotifySetting } from '../components/RestNotifySetting';
 import { useRef, useState } from 'react';
 import { AccountSection } from '../components/AccountSection';
 import { playRestAlert } from '../lib/alerts';
@@ -203,6 +204,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
           🔔 Test
         </button>
       </div>
+      <RestNotifySetting />
 
       <label className="toggle">
         <input

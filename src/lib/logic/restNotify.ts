@@ -49,3 +49,23 @@ export function shouldNotifyRest(opts: {
 }): boolean {
   return opts.enabled === true && opts.permission === 'granted' && opts.restEnded && opts.hidden;
 }
+
+/**
+ * The short Danish hint under the "Besked på låseskærmen" switch (#884) when notifications can't be used,
+ * or null when they can. `platform` comes from `installPlatform` – on iPhone/iPad notifications only work in the installed app.
+ */
+export function restNotifyHint(permission: NotifyPermission, platform: 'installed' | 'ios' | 'android' | 'other'): string | null {
+  if (permission === 'unsupported' && platform === 'ios') {
+    return 'På iPhone virker beskeder kun i den installerede app – vælg Del › Føj til hjemmeskærm. Lyd og vibration bruges stadig.';
+  }
+  if (permission === 'unsupported') return 'Din browser understøtter ikke beskeder – lyd og vibration bruges stadig.';
+  if (permission === 'denied') {
+    return 'Din browser tillader ikke beskeder – lyd og vibration bruges stadig. Du kan give lov i browserens indstillinger.';
+  }
+  return null;
+}
+
+/** The sample notification behind "Test besked" */
+export function sampleRestNotification(): RestNotification {
+  return { title: 'Pausen er slut', body: 'Bænkpres – sæt 3', tag: REST_NOTIFY_TAG };
+}

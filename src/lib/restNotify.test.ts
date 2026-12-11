@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REST_NOTIFY_TAG, initialState, loadState, reducer, restNotification, shouldNotifyRest } from './logic';
+import { REST_NOTIFY_TAG, initialState, loadState, reducer, restNotification, restNotifyHint, sampleRestNotification, shouldNotifyRest } from './logic';
 import type { AppState } from './types';
 
 const T0 = new Date(2026, 11, 8, 17).getTime();
@@ -55,5 +55,20 @@ describe('lock-screen rest alert (#883)', () => {
     expect(shouldNotifyRest({ ...ok, permission: 'unsupported' })).toBe(false);
     expect(shouldNotifyRest({ ...ok, restEnded: false })).toBe(false);
     expect(shouldNotifyRest({ ...ok, hidden: false })).toBe(false);
+  });
+});
+
+describe('hint under "Besked på låseskærmen" (#884)', () => {
+  it('no hint when notifications can be used', () => {
+    expect(restNotifyHint('granted', 'android')).toBeNull();
+    expect(restNotifyHint('default', 'other')).toBeNull();
+  });
+  it('explains a denied or missing permission, and points iPhone users to the installed app', () => {
+    expect(restNotifyHint('denied', 'other')).toMatch(/tillader ikke beskeder – lyd og vibration bruges stadig/);
+    expect(restNotifyHint('unsupported', 'other')).toMatch(/understøtter ikke beskeder/);
+    expect(restNotifyHint('unsupported', 'ios')).toMatch(/Føj til hjemmeskærm/);
+  });
+  it('the test notification uses the same tag as the real one', () => {
+    expect(sampleRestNotification()).toEqual({ title: 'Pausen er slut', body: 'Bænkpres – sæt 3', tag: REST_NOTIFY_TAG });
   });
 });
