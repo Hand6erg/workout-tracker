@@ -28,6 +28,7 @@ import { workoutProgress } from './progress';
 import { FORGOTTEN_SNOOZE_DAYS } from './forgotten';
 import { cleanTargetWeight } from './bodyTrend';
 import { PAST_DEFAULT_MINUTES, defaultPastStart } from './pastWorkout';
+import { withHidden } from './hiddenExercises';
 import { withSetNote } from './setNotes';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
@@ -97,6 +98,8 @@ export type Action =
   | { type: 'SET_EXERCISE_REST'; exerciseId: string; seconds?: number }
   /** Eget vægtspring for en øvelse (#437). `step` mangler = tilbage til forslaget; ugyldige værdier ignoreres */
   | { type: 'SET_WEIGHT_STEP'; exerciseId: string; step?: number }
+  /** Skjul eller vis en øvelse i lister og vælgere (#652). Rører ikke historik, skabeloner eller den aktive træning */
+  | { type: 'SET_EXERCISE_HIDDEN'; exerciseId: string; hidden: boolean }
   /** Back-off-procent pr. øvelse (#465), 5–30 i spring af 5. Uden pct = tilbage til 10 % */
   | { type: 'SET_BACK_OFF_PCT'; exerciseId: string; pct?: number }
   /** Gem/ryd en testet 1RM for en øvelse (#250). `weight` mangler eller ≤ 0 = ryd */
@@ -910,6 +913,13 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       if (step === ex.weightStep) return state;
       const { weightStep: _old, ...base } = ex;
       const updated: Exercise = step === undefined ? base : { ...base, weightStep: step };
+      return { ...state, exercises: state.exercises.map((e) => (e.id === ex.id ? updated : e)) };
+    }
+    case 'SET_EXERCISE_HIDDEN': {
+      const ex = state.exercises.find((e) => e.id === action.exerciseId);
+      if (!ex) return state;
+      const updated = withHidden(ex, action.hidden);
+      if (updated === ex) return state;
       return { ...state, exercises: state.exercises.map((e) => (e.id === ex.id ? updated : e)) };
     }
     case 'SET_BACK_OFF_PCT': {
