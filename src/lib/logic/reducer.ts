@@ -112,6 +112,7 @@ export type Action =
   | { type: 'SET_REST_SOUND'; on: boolean }
   | { type: 'SET_REST_VIBRATE'; on: boolean }
   | { type: 'SET_KEEP_AWAKE'; on: boolean }
+  | { type: 'SET_REST_NOTIFY'; on: boolean }
   | { type: 'SET_SHOW_RPE'; on: boolean }
   | { type: 'SET_UNIT'; unit: WeightUnit }
   | { type: 'SET_SHOW_TIME_LEFT'; on: boolean }
@@ -1004,6 +1005,8 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       return { ...state, restSound: action.on };
     case 'SET_REST_VIBRATE':
       return { ...state, restVibrate: action.on };
+    case 'SET_REST_NOTIFY':
+      return { ...state, restNotify: action.on };
     case 'SET_KEEP_AWAKE':
       return { ...state, keepAwake: action.on };
     case 'SET_SHOW_RPE':
