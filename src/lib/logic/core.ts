@@ -40,6 +40,7 @@ export function initialState(): AppState {
     showHints: true,
     restSound: true,
     restVibrate: true,
+    restNotify: false,
     keepAwake: true,
     showRpe: true,
     unit: 'kg',

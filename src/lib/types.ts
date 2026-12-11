@@ -316,6 +316,8 @@ export interface AppState {
   restSound: boolean;
   /** Vibration, når pausen er ved at være / er slut */
   restVibrate: boolean;
+  /** Besked på låseskærmen, når pausen er slut (#883). Slået fra som standard; mangler i gamle data. Kun på denne enhed. */
+  restNotify?: boolean;
   /** Hold skærmen tændt, mens en træning er i gang (#154) */
   keepAwake: boolean;
   /** Vis RPE-feltet i træningen (#237). Loggede RPE-værdier beholdes, når det er slået fra. */

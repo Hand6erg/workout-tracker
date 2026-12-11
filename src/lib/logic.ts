@@ -59,3 +59,4 @@ export * from './logic/peek';
 export * from './logic/pastWorkout';
 export * from './logic/setNotes';
 export * from './logic/hiddenExercises';
+export * from './logic/restNotify';

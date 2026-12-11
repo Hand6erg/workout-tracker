@@ -164,6 +164,8 @@ function readState(raw: string | null): AppState | null {
       // Andre aktiviteter fra før #804 findes ikke – og tæller ikke med som standard
       activities: cleanActivities(parsed.activities),
       activitiesCount: parsed.activitiesCount === true,
+      // Besked på låseskærmen fra før #883 findes ikke – slået fra
+      restNotify: parsed.restNotify === true,
       // Pauser fra før #430 findes ikke
       breaks: Array.isArray(parsed.breaks) ? parsed.breaks.map(cleanBreak).filter((b): b is TrainingBreak => !!b) : [],
       // Ugeplanen fra før #322 findes ikke – ingen planlagte dage
