@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { QUICK_SET_NOTES, SET_NOTE_MAX, cleanSetNote, initialState, loadState, reducer, toggleQuickSetNote, workoutAsText } from './logic';
+import { QUICK_SET_NOTES, SET_NOTE_MAX, cleanSetNote, initialState, loadState, reducer, setNoteLabel, toggleQuickSetNote, workoutAsText } from './logic';
 import type { AppState, Workout } from './types';
 
 const T0 = new Date(2026, 11, 8, 17).getTime();
@@ -85,5 +85,16 @@ describe('set notes (#644)', () => {
     expect(loaded.history[0].exercises[0].sets[0]).toEqual({ id: 's', weight: '60', reps: '5', rpe: '', done: true });
     expect(workoutAsText(loaded, 'w')).toContain('60×5');
     expect(workoutAsText(loaded, 'w')).toMatch(/^Bænkpres: 60×5$/m);
+  });
+});
+
+describe('setNoteLabel (#646)', () => {
+  it('shows the note with a speech bubble', () => {
+    expect(setNoteLabel('Fik hjælp')).toBe('💬 Fik hjælp');
+    expect(setNoteLabel('  grebet   gled ')).toBe('💬 grebet gled');
+  });
+  it('is empty without a note', () => {
+    expect(setNoteLabel(undefined)).toBe('');
+    expect(setNoteLabel('   ')).toBe('');
   });
 });

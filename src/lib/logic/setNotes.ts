@@ -43,3 +43,9 @@ export function setNoteSuffix(note: string | undefined): string {
   if (!clean) return '';
   return ` – ${clean.charAt(0).toLowerCase()}${clean.slice(1)}`;
 }
+
+/** "💬 Fik hjælp" for History and the exercise page (#646); '' when the set has no note */
+export function setNoteLabel(note: string | undefined): string {
+  const clean = cleanSetNote(note);
+  return clean ? `💬 ${clean}` : '';
+}

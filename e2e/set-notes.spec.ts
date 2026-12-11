@@ -61,3 +61,42 @@ test('own note, then "Fjern note" removes the 💬 (#645)', async ({ page }) => 
   await bench.getByRole('button', { name: 'Valg for sæt 1' }).click();
   await expect(page.getByRole('dialog', { name: 'Sæt 1' }).getByRole('button', { name: '💬 Note' })).toBeVisible();
 });
+
+test('a set note shows in History, on the exercise page and as 💬 in "Forrige" next time (#646)', async ({ page }) => {
+  const bench = await startWithBench(page);
+  for (const n of [1, 2]) {
+    await bench.getByLabel(`Vægt sæt ${n}`).fill('60');
+    await bench.getByLabel(`Reps sæt ${n}`).fill('8');
+    await bench.getByRole('button', { name: `Udført sæt ${n}` }).click();
+  }
+  await bench.getByRole('button', { name: 'Valg for sæt 2' }).click();
+  await page.getByRole('dialog', { name: 'Sæt 2' }).getByRole('button', { name: '💬 Note' }).click();
+  await page.getByRole('dialog', { name: 'Note til sæt 2' }).getByRole('button', { name: 'Fik hjælp' }).click();
+  await page.getByRole('dialog', { name: 'Note til sæt 2' }).getByRole('button', { name: 'Færdig' }).click();
+
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  await workout.getByRole('button', { name: 'Afslut' }).click();
+  await workout.getByRole('button', { name: 'Bekræft' }).click();
+  await page.getByRole('button', { name: 'Luk', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Historik' }).click();
+  await page.getByRole('button', { name: /^Træning / }).first().click();
+  const detail = page.getByRole('dialog');
+  await expect(detail.getByRole('listitem').nth(1)).toContainText('💬 Fik hjælp');
+  await expect(detail.getByRole('listitem').nth(0)).not.toContainText('💬');
+  await expect(detail.getByText('💬 Fik hjælp')).toHaveCount(1);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'test-results/set-notes-history.png' });
+  await detail.getByRole('button', { name: 'Luk', exact: true }).click();
+
+  await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
+  await page.getByRole('button', { name: /^Bænkpres/ }).first().click();
+  const exercise = page.getByRole('dialog', { name: 'Bænkpres' });
+  await expect(exercise).toContainText('60 kg × 8 · 60 kg × 8 (💬 Fik hjælp)');
+  await exercise.getByRole('button', { name: 'Luk', exact: true }).click();
+
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+  const next = await startWithBench(page);
+  await expect(next.getByRole('img', { name: 'Note sidst sæt 2: Fik hjælp' })).toBeVisible();
+  await expect(next.getByRole('img', { name: /^Note sidst sæt 1/ })).toHaveCount(0);
+});

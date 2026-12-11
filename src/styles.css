@@ -299,6 +299,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .sets td.set-no-cell { position: relative; }
 .set-note-badge { position: absolute; top: -6px; right: -6px; font-size: 0.7rem; line-height: 1; padding: 2px; background: transparent; }
 .set-note-chips { margin-bottom: 10px; }
+/* Set notes (#646): the note under a set in History, and 💬 in "Forrige" */
+.set-note-line { display: block; color: var(--muted); font-size: 0.8rem; }
+.prev-note { font-size: 0.7rem; }
 .set-menu-actions > * { flex: 1; padding: 12px; border-radius: 12px; font-weight: 600; }
 .tick { width: 36px; height: 34px; border-radius: 8px; background: var(--surface-2); color: var(--muted); font-weight: 700; }
 .tick.on { background: var(--ok); color: var(--on-accent); }
