@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { seedState } from './seed';
 
 const CSV = [
   'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds',
@@ -11,9 +12,8 @@ const CSV = [
 const file = (text: string) => ({ name: 'eksport.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 test('importerer træninger fra en anden apps CSV med forhåndsvisning (#474)', async ({ page }) => {

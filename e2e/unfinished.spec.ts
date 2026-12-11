@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 5, 18, 40) });
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 async function startWithOneSet(page: Page) {
@@ -81,9 +81,7 @@ test('"Ret sluttid" finishes with a typed end time (#527)', async ({ page }) => 
 test('"Varede den virkelig 9 t?" in History fixes the end time (#528)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.waitForFunction(() => localStorage.getItem('loeft-state-v1') !== null);
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     const start = new Date(2026, 11, 4, 18, 0).getTime();
     const min = 60_000;
     s.history = [
@@ -104,9 +102,7 @@ test('"Varede den virkelig 9 t?" in History fixes the end time (#528)', async ({
         ],
       },
     ];
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
   await page.getByRole('button', { name: 'Historik' }).click();
   await expect(page.getByText('⏱ 9:00:00')).toBeVisible();
   await page.getByRole('button', { name: 'Træning Push' }).click();

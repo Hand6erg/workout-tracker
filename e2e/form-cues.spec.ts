@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 test('Øvelser → Bænkpres viser "Teknik" med tips (#338)', async ({ page }) => {

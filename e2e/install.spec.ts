@@ -1,16 +1,14 @@
 import { expect, test } from '@playwright/test';
+import { editState, seedState } from './seed';
 import type { Page } from '@playwright/test';
 
 /** One finished workout two days ago, so the install card is allowed to show */
 async function seedWorkout(page: Page) {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   // Wait for the app's first save ("app opened today"), so it can't overwrite the seeded history
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem('loeft-state-v1') ?? '{}').installPrompt?.openDays ?? []).length > 0);
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     const day = 24 * 3600 * 1000;
     s.history = [
       {
@@ -21,16 +19,13 @@ async function seedWorkout(page: Page) {
         exercises: [{ id: 'we1', exerciseId: 'bench', sets: [{ id: 's1', weight: '80', reps: '8', rpe: '', done: true }] }],
       },
     ];
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
 }
 
 test('Android: "Installér Løft" after a finished workout opens the browser prompt; "Ikke nu" hides it for good (#511)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   // A brand-new user sees no card
   await expect(page.getByRole('region', { name: 'Installér Løft' })).toHaveCount(0);
 

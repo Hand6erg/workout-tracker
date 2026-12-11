@@ -1,16 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 /** Tre skabeloner: "Fri" uden mappe, "Hjem A" i "Hjemme" og "Gammel" i "Arkiv" */
 async function seed(page: Page, folders: boolean) {
-  await page.evaluate((folders) => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s, folders) => {
     const ex = [{ exerciseId: 'squat', sets: 3, reps: 5 }];
     s.templates = [
       { id: 't1', name: 'Fri', exercises: ex },
@@ -18,9 +16,7 @@ async function seed(page: Page, folders: boolean) {
       { id: 't3', name: 'Gammel', exercises: ex, ...(folders ? { archived: true } : {}) },
     ];
     if (folders) s.templateFolders = ['Hjemme'];
-    localStorage.setItem(key, JSON.stringify(s));
   }, folders);
-  await page.reload();
 }
 
 test('mapper på startskærmen kan foldes sammen, "Arkiv" er lukket og det huskes (#518)', async ({ page }) => {
@@ -109,18 +105,14 @@ test('"Arkivér" og "Hent fra arkiv", og en slettet mappe beholder sine skabelon
 
 test('"Sortér" flytter skabeloner op og ned, og rækkefølgen huskes (#520)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     const ex = [{ exerciseId: 'squat', sets: 3, reps: 5 }];
     s.templates = [
       { id: 'a', name: 'A', exercises: ex },
       { id: 'b', name: 'B', exercises: ex },
       { id: 'c', name: 'C', exercises: ex },
     ];
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
 
   await page.getByRole('button', { name: 'Sortér skabeloner' }).click();
   await expect(page.getByRole('button', { name: 'Flyt A op' })).toBeDisabled();
@@ -140,9 +132,7 @@ test('"Sortér" flytter skabeloner op og ned, og rækkefølgen huskes (#520)', a
 });
 
 test('"Sortér" flytter mapper, men "Arkiv" bliver sidst (#520)', async ({ page }) => {
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     const ex = [{ exerciseId: 'squat', sets: 3, reps: 5 }];
     s.templates = [
       { id: 'a', name: 'A', exercises: ex, folder: 'Hjemme' },
@@ -150,9 +140,7 @@ test('"Sortér" flytter mapper, men "Arkiv" bliver sidst (#520)', async ({ page 
       { id: 'c', name: 'C', exercises: ex, archived: true },
     ];
     s.templateFolders = ['Hjemme', 'Ferie'];
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
 
   await page.getByRole('button', { name: 'Sortér skabeloner' }).click();
   await expect(page.getByRole('button', { name: 'Flyt mappen Arkiv op' })).toHaveCount(0);

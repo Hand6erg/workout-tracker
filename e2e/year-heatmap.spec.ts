@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 async function logWorkout(page: Page) {
@@ -48,15 +48,11 @@ test('"Året" i Profil viser dagens træning og årets tal (#265)', async ({ pag
 test('"Året" skifter til sidste år og tilbage med pilene (#265)', async ({ page }) => {
   await logWorkout(page);
   // Kopiér træningen til samme dag sidste år
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     const w = s.history[0];
     const shift = (t: number) => { const d = new Date(t); d.setFullYear(d.getFullYear() - 1); return d.getTime(); };
     s.history.push({ ...w, id: 'last-year', startedAt: shift(w.startedAt), finishedAt: w.finishedAt && shift(w.finishedAt) });
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
   await page.getByRole('button', { name: 'Profil' }).click();
   const card = page.getByRole('region', { name: 'Året' });
   await expect(card.getByRole('button', { name: 'Næste år' })).toBeDisabled();
@@ -85,14 +81,10 @@ test('tryk på dagens felt i "Året" åbner træningen (#266)', async ({ page })
 
 test('to træninger samme dag: tryk viser begge, og den valgte åbnes (#266)', async ({ page }) => {
   await logWorkout(page);
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     const w = s.history[0];
     s.history.unshift({ ...w, id: 'evening', name: 'Aftentræning', startedAt: w.startedAt + 1, finishedAt: (w.finishedAt ?? w.startedAt) + 1 });
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
   await page.getByRole('button', { name: 'Profil' }).click();
   const card = page.getByRole('region', { name: 'Året' });
   await card.getByRole('button', { name: /\(i dag\)$/ }).click();

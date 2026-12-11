@@ -1,17 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 const API = 'http://api.loeft.test';
 
 async function openProfile(page: Page, withApi: boolean) {
+  await seedState(page, null, withApi ? { 'loeft-api-url': API } : {});
   await page.goto('/');
-  await page.evaluate(
-    ([api, on]) => {
-      localStorage.clear();
-      if (on) localStorage.setItem('loeft-api-url', api as string);
-    },
-    [API, withApi],
-  );
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
 }
 

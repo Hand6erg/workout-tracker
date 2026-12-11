@@ -1,15 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 const KEY = 'loeft-state-v1';
 
 /** Two finished Push workouts: Nov 3 (bench 80 × 5, dips) and Nov 10 (bench 85 × 5, squat) */
 async function seed(page: Page) {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   // Wait until the app has saved its fresh state, so the seed isn't overwritten
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, KEY);
-  await page.evaluate((key) => {
+  await editState(page, (state) => {
     const set = (id: string, weight: string, reps: string) => ({ id, weight, reps, rpe: '', done: true });
     const day = (d: number) => new Date(2026, 10, d, 17).getTime();
     const w = (id: string, d: number, exercises: unknown[]) => ({
@@ -20,7 +20,6 @@ async function seed(page: Page) {
       finishedAt: day(d) + 3_600_000,
       exercises,
     });
-    const state = JSON.parse(localStorage.getItem(key)!);
     state.history = [
         w('w2', 10, [
           { id: 'e3', exerciseId: 'bench', sets: [set('a', '85', '5'), set('b', '85', '5')] },
@@ -32,9 +31,7 @@ async function seed(page: Page) {
         ]),
         { ...w('w0', 1, [{ id: 'e5', exerciseId: 'bench', sets: [set('g', '90', '5')] }]), name: 'Tom træning', templateId: undefined },
     ];
-    localStorage.setItem(key, JSON.stringify(state));
-  }, KEY);
-  await page.reload();
+  });
   await page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();
 }
 

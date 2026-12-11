@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 /** Et lille testbillede (PNG) tegnet i browseren */
 async function testImage(page: Page, color: string): Promise<Buffer> {
@@ -32,15 +33,9 @@ async function addPhoto(page: Page, opts: { color: string; pose?: string; date?:
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-03T12:00:00') });
+  // Each test runs in a fresh browser context, so the photo database starts empty too
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(async () => {
-    localStorage.clear();
-    await new Promise((r) => {
-      const req = indexedDB.deleteDatabase('loeft-photos');
-      req.onsuccess = req.onerror = req.onblocked = r;
-    });
-  });
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
 });
 
@@ -77,13 +72,9 @@ test('tilføj et foto "Forfra", se det i galleriet efter genindlæsning og slet 
 });
 
 test('foto med en anden dato og stilling vises under den dag med kropsvægten (#496)', async ({ page }) => {
-  await page.evaluate(() => {
-    const key = Object.keys(localStorage).find((k) => k.startsWith('loeft-state'))!;
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     s.bodyLog = [{ id: 'm1', date: new Date('2026-11-02T08:00:00').getTime(), weight: 84.4 }];
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   await addPhoto(page, { color: '#d53a7b', pose: 'Fra siden', date: '2026-11-01' });
   const section = page.getByRole('region', { name: 'Fremskridtsfotos' });
@@ -94,16 +85,12 @@ test('foto med en anden dato og stilling vises under den dag med kropsvægten (#
 test('"Sammenlign" viser to "Forfra"-fotos side om side med tiden imellem (#497)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.evaluate(() => {
-    const key = Object.keys(localStorage).find((k) => k.startsWith('loeft-state'))!;
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     s.bodyLog = [
       { id: 'm1', date: new Date('2026-09-10T08:00:00').getTime(), weight: 85 },
       { id: 'm2', date: new Date('2026-12-02T08:00:00').getTime(), weight: 81.8 },
     ];
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   const section = page.getByRole('region', { name: 'Fremskridtsfotos' });
 

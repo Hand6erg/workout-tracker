@@ -1,15 +1,14 @@
 import { expect, test } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 const KEY = 'loeft-state-v1';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, KEY);
   // Én tidligere træning med squat 100 × 5, så sættene kan udfyldes fra sidste gang
-  await page.evaluate((key) => {
-    const state = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (state) => {
     const at = Date.now() - 3 * 86_400_000;
     state.history = [
       {
@@ -20,9 +19,7 @@ test.beforeEach(async ({ page }) => {
         exercises: [{ id: 'e1', exerciseId: 'squat', sets: [{ id: 's1', weight: '100', reps: '5', rpe: '', done: true }] }],
       },
     ];
-    localStorage.setItem(key, JSON.stringify(state));
-  }, KEY);
-  await page.reload();
+  });
 });
 
 const LEG_EXERCISES = ['Squat', 'Rumænsk dødløft', 'Benpres', 'Lunges', 'Leg curl', 'Leg extension', 'Lægløft'];

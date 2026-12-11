@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 /** Erstatter vibration og lyd med optagere, så testen kan se, hvad appen prøver at gøre. */
 async function stubAlerts(page: Page) {
@@ -48,9 +49,8 @@ async function startRest(page: Page, seconds: number) {
 test.beforeEach(async ({ page }) => {
   await stubAlerts(page);
   await page.clock.install();
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 test('vibrerer 10 s før og vibrerer + bipper når pausen er slut (#85)', async ({ page }) => {

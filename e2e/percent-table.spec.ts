@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 async function logBench(page: Page, kg: string, reps: string) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -25,9 +26,8 @@ async function openBench(page: Page) {
 }
 
 test('procenttabel på øvelsessiden: 80 % = 80 kg og skiver pr. side (#251)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   // Ingen historik → ingen rækker endnu
   let detail = await openBench(page);
@@ -60,9 +60,8 @@ test('procenttabel på øvelsessiden: 80 % = 80 kg og skiver pr. side (#251)', a
 });
 
 test('testet 1RM: 120 kg giver 80 % = 95 kg, huskes efter genindlæsning, og "Brug estimat" går tilbage (#252)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await logBench(page, '100', '1');
 
   let detail = await openBench(page);
@@ -87,9 +86,8 @@ test('testet 1RM: 120 kg giver 80 % = 95 kg, huskes efter genindlæsning, og "Br
 });
 
 test('en backup med testet 1RM kan gendannes (#252)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await logBench(page, '100', '1');
   let detail = await openBench(page);
   let table = detail.getByRole('region', { name: 'Procenttabel' });
@@ -101,7 +99,8 @@ test('en backup med testet 1RM kan gendannes (#252)', async ({ page }) => {
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Tag backup (JSON)' }).click()]);
   const file = await download.path();
 
-  await page.evaluate(() => localStorage.clear());
+  // Start over with an empty app (the seed applies on the reload, before the app boots)
+  await seedState(page, null);
   await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   await page.locator('input[type="file"][accept="application/json"]').setInputFiles(file!);
