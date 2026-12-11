@@ -1296,7 +1296,14 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                     />
                   )}
                 </td>
-                <td className="prev">{p ? prevText(p, kind, bw, unit) : '–'}</td>
+                <td className="prev">
+                  {p ? prevText(p, kind, bw, unit) : '–'}
+                  {p?.note && (
+                    <span className="prev-note" role="img" title={p.note} aria-label={`Note sidst ${what} ${i + 1}: ${p.note}`}>
+                      {' '}💬
+                    </span>
+                  )}
+                </td>
                 {kind === 'time' && (
                   <>
                     <td>

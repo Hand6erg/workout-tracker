@@ -16,6 +16,7 @@ import {
   historyForVariation,
   variationsUsed,
   tempoSuffix,
+  setNoteLabel,
   formatRpe,
   exerciseKind,
   formatClock,
@@ -427,7 +428,7 @@ export function ExerciseDetail({ ex, onClose, onOpen }: { ex: Exercise; onClose:
                   </strong>
                   <small>
                     {h.sets
-                      .map((s) => formatSet(s, isBodyweightReps(state, ex.id), unit) + (formatRpe(s.rpe) ? ` @ RPE ${formatRpe(s.rpe)}` : '') + setTagSuffix(s))
+                      .map((s) => formatSet(s, isBodyweightReps(state, ex.id), unit) + (formatRpe(s.rpe) ? ` @ RPE ${formatRpe(s.rpe)}` : '') + setTagSuffix(s) + (s.note ? ` (${setNoteLabel(s.note)})` : ''))
                       .join(' · ')}
                   </small>
                 </span>

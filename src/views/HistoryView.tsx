@@ -41,6 +41,7 @@ import {
   ENERGY_NAMES,
   exerciseLabel,
   tempoSuffix,
+  setNoteLabel,
   gymTag,
   templateChanges,
   progressSummaryText,
@@ -381,6 +382,7 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
                 {setTagSuffix(s) && <span className="set-tag-note"> {setTagSuffix(s).trim()}</span>}
                 {secondsOverTarget(e, s) !== null && <span className="over-target"> ({overTargetText(secondsOverTarget(e, s)!)})</span>}
                 {restBefore.has(s.id) && <span className="rest-note"> · hvilede {formatClock(restBefore.get(s.id)!)}</span>}
+                {s.note && <span className="set-note-line">{setNoteLabel(s.note)}</span>}
               </li>
             ))}
           </ol>
