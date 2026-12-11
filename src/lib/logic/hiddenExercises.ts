@@ -24,3 +24,11 @@ export function withHidden(ex: Exercise, hidden: boolean): Exercise {
   const { hidden: _old, ...base } = ex;
   return hidden ? { ...base, hidden: true } : base;
 }
+
+/**
+ * Vælgerne "Tilføj øvelser" og "Byt øvelse" (#654): uden søgning er skjulte øvelser ude af listen;
+ * søger man på navnet, findes de stadig (markeret "skjult"), så de kan tilføjes alligevel.
+ */
+export function hideUnlessSearched<T extends { exercise: Exercise }>(hits: T[], query: string): T[] {
+  return query.trim() ? hits : hits.filter((h) => !h.exercise.hidden);
+}

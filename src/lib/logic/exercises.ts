@@ -49,9 +49,11 @@ export function pickerGroups(
   n = 5,
 ): { favorites: string[]; recent: string[] } {
   const known = new Set(state.exercises.map((e) => e.id));
-  const favorites = (state.favorites ?? []).filter((id) => known.has(id));
-  const recent = recentExercises(state, n + favorites.length)
-    .filter((id) => !favorites.includes(id))
+  // Skjulte øvelser står hverken under favoritter eller senest brugt (#654)
+  const hidden = new Set(state.exercises.filter((e) => e.hidden).map((e) => e.id));
+  const favorites = (state.favorites ?? []).filter((id) => known.has(id) && !hidden.has(id));
+  const recent = recentExercises(state, n + favorites.length + hidden.size)
+    .filter((id) => !favorites.includes(id) && !hidden.has(id))
     .slice(0, n);
   return { favorites, recent };
 }

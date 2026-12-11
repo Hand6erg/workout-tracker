@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   hiddenExercises,
+  hideUnlessSearched,
+  pickerGroups,
+  searchExercises,
+  swapSuggestions,
   initialState,
   isExerciseHidden,
   lifetimeStats,
@@ -79,5 +83,30 @@ describe('skjul øvelser (#652)', () => {
     expect(hiddenExercises(old)).toEqual([]);
     const s = reducer(old, { type: 'SET_EXERCISE_HIDDEN', exerciseId: 'leg-press', hidden: true });
     expect(isExerciseHidden(loadState(JSON.stringify(s)), 'leg-press')).toBe(true);
+  });
+});
+
+describe('skjulte øvelser i vælgerne (#654)', () => {
+  it('uden søgning er Benpres væk; søger man "benpres", findes den', () => {
+    const s = reducer(initialState(), { type: 'SET_EXERCISE_HIDDEN', exerciseId: 'leg-press', hidden: true });
+    expect(hideUnlessSearched(searchExercises(s, ''), '').some((h) => h.exercise.id === 'leg-press')).toBe(false);
+    expect(hideUnlessSearched(searchExercises(s, 'benpres'), 'benpres').some((h) => h.exercise.id === 'leg-press')).toBe(true);
+  });
+
+  it('"Byt øvelse" foreslår aldrig en skjult øvelse', () => {
+    const base = initialState();
+    const leg = base.exercises.find((e) => e.id === 'leg-press')!;
+    const other = base.exercises.find((e) => e.muscle === leg.muscle && e.id !== 'leg-press')!;
+    expect(swapSuggestions(base, other.id, null).some((e) => e.id === 'leg-press')).toBe(true);
+    const s = reducer(base, { type: 'SET_EXERCISE_HIDDEN', exerciseId: 'leg-press', hidden: true });
+    expect(swapSuggestions(s, other.id, null).some((e) => e.id === 'leg-press')).toBe(false);
+  });
+
+  it('skjulte øvelser står hverken under favoritter eller senest brugt', () => {
+    let s = logged('leg-press');
+    s = { ...s, favorites: ['leg-press'] };
+    expect(pickerGroups(s).favorites).toEqual(['leg-press']);
+    s = reducer(s, { type: 'SET_EXERCISE_HIDDEN', exerciseId: 'leg-press', hidden: true });
+    expect(pickerGroups(s)).toEqual({ favorites: [], recent: [] });
   });
 });

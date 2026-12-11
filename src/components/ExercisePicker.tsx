@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { availableFirst, currentGym, gymLacks, pickerGroups, searchExercises, searchHint, type ExerciseSearchHit } from '../lib/logic';
+import { availableFirst, currentGym, gymLacks, hideUnlessSearched, pickerGroups, searchExercises, searchHint, type ExerciseSearchHit } from '../lib/logic';
 import { useStore } from '../lib/store';
 import { MUSCLES, type Exercise, type Muscle } from '../lib/types';
 import { NewExercise } from '../views/ExercisesView';
@@ -14,7 +14,7 @@ export function ExercisePicker({ onClose, onPick }: { onClose: () => void; onPic
 
   const list = useMemo(() => {
     // Tilgivende søgning (#611): bedste match først; uden søgning alfabetisk
-    const found = searchExercises(state, query).filter((h) => !muscle || h.exercise.muscle === muscle);
+    const found = hideUnlessSearched(searchExercises(state, query), query).filter((h) => !muscle || h.exercise.muscle === muscle);
     if (!query.trim()) found.sort((a, b) => a.exercise.name.localeCompare(b.exercise.name, 'da'));
     // Øvelser stedet mangler udstyr til kommer sidst (#505)
     return availableFirst(state, found.map((h) => ({ ...h, equipment: h.exercise.equipment })));
@@ -53,6 +53,7 @@ export function ExercisePicker({ onClose, onPick }: { onClose: () => void; onPic
             <small>
               {e.muscle} · {e.equipment}
               {lacks && <em className="gym-lacks-tag"> · Ikke i {gymName}</em>}
+              {e.hidden ? <b className="kind-tag hidden-tag">skjult</b> : null}
             </small>
           </span>
           <span className="check">{picked.includes(e.id) ? '✓' : ''}</span>
