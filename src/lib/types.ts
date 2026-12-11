@@ -34,6 +34,8 @@ export interface Exercise {
   backOffPct?: number;
   /** Hjælpemuskler for en egen øvelse (#568), tæller som ½ sæt. Mangler = ingen */
   secondaryMuscles?: Muscle[];
+  /** Skjult fra lister og vælgere (#652). Historik, rekorder og skabeloner er uændrede. Mangler = vist */
+  hidden?: true;
 }
 
 /** Bevægelsesmønster: pres, træk, ben eller mave (#367) */
