@@ -48,6 +48,8 @@ import {
   displayNumber,
   muscleDistribution,
   THEMES,
+  EFFORT_SCALES,
+  effortScaleOf,
   toCsv,
   weekStreak,
   weeklyVolume,
@@ -226,6 +228,26 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
         />
         Vis RPE-felt (hvor hårdt sættet føltes, 6–10)
       </label>
+      <div className="theme-setting">
+        <span id="effort-label">Hvor hårdt var sættet?</span>
+        <div className="seg" role="group" aria-labelledby="effort-label">
+          {EFFORT_SCALES.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              aria-pressed={effortScaleOf(state) === o.id}
+              onClick={() => dispatch({ type: 'SET_EFFORT_SCALE', scale: o.id })}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+        <p className="muted unit-note">
+          {effortScaleOf(state) === 'rir'
+            ? 'Hvor mange reps havde du tilbage? 0 = intet tilbage.'
+            : 'RPE: hvor hårdt sættet føltes, fra 6 (let) til 10 (max).'}
+        </p>
+      </div>
 
       <label className="toggle">
         <input

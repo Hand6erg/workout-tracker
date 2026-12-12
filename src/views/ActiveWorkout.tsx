@@ -73,7 +73,12 @@ import {
   bodyWeightOn,
   isBodyweightReps,
   formatRpe,
-  parseRpe,
+  effortScaleOf,
+  effortName,
+  effortRangeText,
+  formatEffortValue,
+  parseEffort,
+  isValidEffort,
   setLabel,
   SET_TAGS,
   formatRepRange,
@@ -94,7 +99,7 @@ import {
   cleanVariation,
   formatTempo,
 } from '../lib/logic';
-import type { SetTag, WeightUnit } from '../lib/types';
+import type { EffortScale, SetTag, WeightUnit } from '../lib/types';
 import { useNow, useStore, useUnit } from '../lib/store';
 import type { AppState, ExerciseKind, SetEntry, Workout, WorkoutExercise } from '../lib/types';
 import { FeelingPicker } from '../components/FeelingPicker';
@@ -713,13 +718,26 @@ const kgText = (n: number) => String(n).replace('.', ',');
  * RPE-felt (#238): kun gyldige værdier (6–10 i halve trin) gemmes. En ugyldig værdi bliver stående i feltet
  * med rød ramme og "RPE 6–10", men gemmes som tom, så den aldrig påvirker forslag eller historik.
  */
-function RpeInput({ label, value, onChange }: { label: string; value: string; onChange: (rpe: string) => void }) {
-  const [draft, setDraft] = useState(value);
+function RpeInput({
+  label,
+  value,
+  scale,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  scale: EffortScale;
+  onChange: (rpe: string) => void;
+}) {
+  // RIR (#678): feltet viser og læser RIR, men sættet gemmer altid RPE
+  const shown = (rpe: string) => (scale === 'rir' ? formatEffortValue(rpe, 'rir') : rpe);
+  const stored = (t: string) => (scale === 'rir' ? parseEffort(t, 'rir') : valid(t) ? t.trim() : '');
+  const [draft, setDraft] = useState(() => shown(value));
   const [focused, setFocused] = useState(false);
-  const valid = (t: string) => t.trim() === '' || parseRpe(t) !== null;
-  // Ændret udefra (fx Fortryd eller hint): vis den gemte værdi
+  const valid = (t: string) => isValidEffort(t, scale);
+  // Ændret udefra (fx Fortryd, hint eller skift af skala): vis den gemte værdi
   useEffect(() => {
-    if ((valid(draft) ? draft : '') !== value) setDraft(value);
+    if (stored(draft) !== value) setDraft(shown(value));
   }, [value]);
   const invalid = !valid(draft);
   const showError = invalid && !focused;
@@ -736,13 +754,13 @@ function RpeInput({ label, value, onChange }: { label: string; value: string; on
         onChange={(e) => {
           const t = e.target.value;
           setDraft(t);
-          const next = valid(t) ? t.trim() : '';
+          const next = stored(t);
           if (next !== value) onChange(next);
         }}
       />
       {showError && (
         <small className="rpe-error" role="alert">
-          RPE 6–10
+          {effortRangeText(scale)}
         </small>
       )}
     </>
@@ -942,6 +960,7 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   const hint = state.showHints && !edit ? progressionHint(state, we.exerciseId, we) : null;
   // "Vis RPE-felt" i Profil (#238): slået fra → ingen RPE-kolonne; loggede værdier beholdes
   const showRpe = state.showRpe !== false;
+  const effortScale = effortScaleOf(state);
   const [warmupMsg, setWarmupMsg] = useState(false);
   // Sæt-menuen (#244): id for sættet hvis menu er åben
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -1211,7 +1230,7 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
               <>
                 <th>{bw ? `+${unit}` : unit}</th>
                 <th>{oneSide ? 'V / H' : 'Reps'}</th>
-                {showRpe && <th>RPE</th>}
+                {showRpe && <th>{effortName(effortScale)}</th>}
               </>
             )}
             {kind === 'time' && <th colSpan={2}>Sek.</th>}
@@ -1425,8 +1444,10 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                 {showRpe && (
                   <td>
                     <RpeInput
-                      label={`RPE ${what} ${i + 1}`}
+                      key={effortScale}
+                      label={`${effortName(effortScale)} ${what} ${i + 1}`}
                       value={s.rpe}
+                      scale={effortScale}
                       onChange={(rpe) => dispatch({ type: 'UPDATE_SET', weId: we.id, setId: s.id, patch: { rpe } })}
                     />
                   </td>

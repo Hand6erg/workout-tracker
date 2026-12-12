@@ -72,3 +72,9 @@ export function formatEffort(rpe: string | undefined, scale: EffortScale): strin
   const v = formatEffortValue(rpe, scale);
   return v ? `${effortName(scale)} ${v}` : '';
 }
+
+/** Valgene i Profil (#678) */
+export const EFFORT_SCALES: { id: EffortScale; label: string }[] = [
+  { id: 'rpe', label: 'RPE (1–10)' },
+  { id: 'rir', label: 'RIR – reps i reserve' },
+];
