@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ACTIVITY_INFO, BREAK_INFO, activityDays, breakDayLine, breakOnDay, canAddPastOnDay, monthRecap, trainingDays } from '../lib/logic';
+import { useMemo, useState } from 'react';
+import { ACTIVITY_INFO, BREAK_INFO, activityDays, breakDayLine, breakOnDay, canAddPastOnDay, monthRecap, recordDayCount, recordDays, trainingDays } from '../lib/logic';
 import type { TrainingBreak } from '../lib/types';
 import { useStore } from '../lib/store';
 import { MonthRecapStats } from './MonthRecap';
@@ -27,12 +27,17 @@ export function MonthCalendar({
   const [shownBreak, setShownBreak] = useState<{ day: number; brk: TrainingBreak } | null>(null);
   // Empty day picked in the calendar (#639): shows "+ Tilføj træning denne dag" under the grid
   const [pickedDay, setPickedDay] = useState<number | null>(null);
+  // "Kun rekorddage" (#667): dims the other training days; only remembered while the screen is open
+  const [onlyRecords, setOnlyRecords] = useState(false);
   const first = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   const year = first.getFullYear();
   const month = first.getMonth();
   const days = trainingDays(state, year, month);
   // Andre aktiviteter (#806) med deres eget lille ikon
   const acts = activityDays(state, year, month);
+  // Dage med nye rekorder (#667)
+  const recs = useMemo(() => recordDays(state, year, month), [state, year, month]);
+  const recDays = recordDayCount(recs);
   const count = new Date(year, month + 1, 0).getDate();
   const lead = (first.getDay() + 6) % 7; // mandag først
   const name = (id: string) => state.history.find((w) => w.id === id)?.name ?? 'Træning';
@@ -77,8 +82,14 @@ export function MonthCalendar({
           const cls = `cal-day ${isToday(d) ? 'today' : ''}${brk ? ` brk brk-${brk.kind}` : ''}`;
           const dayActs = acts[d];
           const actText = dayActs ? dayActs.map((a) => `${ACTIVITY_INFO[a.kind].name} ${a.minutes} min`).join(', ') : '';
+          const rec = recs[d] ?? 0;
           const icon = (
             <>
+              {rec > 0 && (
+                <span className="cal-rec-icon" aria-hidden>
+                  🏆
+                </span>
+              )}
               {brk && (
                 <span className="cal-brk-icon" aria-hidden>
                   {BREAK_INFO[brk.kind].icon}
@@ -95,8 +106,8 @@ export function MonthCalendar({
             return (
               <button
                 key={d}
-                className={`${cls} on`}
-                aria-label={`${dayFmt.format(date)}: ${ids.map(name).join(', ')}${actText ? `, ${actText}` : ''}${brk ? ` (${brkName})` : ''}`}
+                className={`${cls} on${rec ? ' rec' : ''}${onlyRecords && !rec ? ' dim' : ''}`}
+                aria-label={`${dayFmt.format(date)}: ${ids.map(name).join(', ')}${actText ? `, ${actText}` : ''}${brk ? ` (${brkName})` : ''}${rec ? ` – ${rec === 1 ? '1 rekord' : `${rec} rekorder`}` : ''}`}
                 onClick={() => onOpen(ids[0])}
               >
                 {d}
@@ -168,6 +179,16 @@ export function MonthCalendar({
       <p className="muted cal-count">
         {total === 1 ? '1 træning' : `${total} træninger`} i {title.split(' ')[0]}
       </p>
+      {recDays > 0 && (
+        <div className="cal-rec-row">
+          <span className="cal-rec-line">
+            <span aria-hidden>🏆</span> {recDays === 1 ? '1 rekorddag' : `${recDays} rekorddage`} i {title.split(' ')[0]}
+          </span>
+          <button className={`chip small${onlyRecords ? ' on' : ''}`} aria-pressed={onlyRecords} onClick={() => setOnlyRecords(!onlyRecords)}>
+            Kun rekorddage
+          </button>
+        </div>
+      )}
       <button className="btn-secondary wide recap-open" onClick={() => setRecapOpen(true)}>
         <span aria-hidden>📅</span> Se månedens opsummering
       </button>
