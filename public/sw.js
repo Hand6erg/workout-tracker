@@ -14,3 +14,14 @@ self.addEventListener('fetch', (e) => {
       .catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html'))),
   );
 });
+
+// Tryk på pausebeskeden (#885): fokusér den åbne app, eller åbn den.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list[0];
+      return open ? open.focus() : self.clients.openWindow('./');
+    }),
+  );
+});
