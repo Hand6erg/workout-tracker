@@ -33,6 +33,11 @@ export function TrashSheet({ onClose }: { onClose: () => void }) {
               );
             })}
           </ul>
+          <div className="trash-empty-all">
+            <ConfirmButton confirmText="Tryk igen for at tømme" onConfirm={() => dispatch({ type: 'EMPTY_TRASH' })}>
+              Tøm papirkurv
+            </ConfirmButton>
+          </div>
         </>
       )}
     </Modal>

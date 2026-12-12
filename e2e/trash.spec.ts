@@ -67,3 +67,29 @@ test('"Slet for altid" removes the row, also after reload (#659)', async ({ page
   await openTrash(page, 0);
   await expect(page.getByRole('dialog', { name: 'Papirkurv' }).getByText('Papirkurven er tom')).toBeVisible();
 });
+
+test('the undo bar mentions "papirkurven", and "Tøm papirkurv" empties it for good (#660)', async ({ page }) => {
+  const pull = page.getByRole('article', { name: 'Skabelon Pull' });
+  await pull.getByRole('button', { name: '✕' }).click();
+  await pull.getByRole('button', { name: 'Slet?' }).click();
+  const bar = page.getByRole('status', { name: 'Fortryd sletning' });
+  await expect(bar).toContainText('Skabelon slettet');
+  await expect(bar).toContainText('Ligger i papirkurven i 30 dage');
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.screenshot({ path: 'test-results/trash-undo-hint.png' });
+
+  await pushWorkout(page);
+  await deleteFromHistory(page);
+  const trash = await openTrash(page, 2);
+  await expect(trash.getByRole('listitem')).toHaveCount(2);
+  await trash.getByRole('button', { name: 'Tøm papirkurv' }).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600); // let the sheet finish sliding in
+  await page.screenshot({ path: 'test-results/trash-empty-all.png' });
+  await trash.getByRole('button', { name: 'Tøm papirkurv' }).click();
+  await trash.getByRole('button', { name: 'Tryk igen for at tømme' }).click();
+  await expect(trash.getByText('Papirkurven er tom')).toBeVisible();
+
+  await page.reload();
+  await openTrash(page, 0);
+  await expect(page.getByRole('dialog', { name: 'Papirkurv' }).getByText('Papirkurven er tom')).toBeVisible();
+});
