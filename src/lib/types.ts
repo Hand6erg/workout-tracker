@@ -171,6 +171,13 @@ export interface Template {
   position?: number;
 }
 
+/** Et slettet element i papirkurven (#658) med tidspunktet for sletningen */
+export type TrashItem = { id: string; deletedAt: number } & (
+  | { kind: 'workout'; workout: Workout }
+  | { kind: 'template'; template: Template; index: number }
+  | { kind: 'measurement'; measurement: BodyMeasurement }
+);
+
 export interface RestTimer {
   endsAt: number;
   total: number;
@@ -318,6 +325,8 @@ export interface AppState {
   restVibrate: boolean;
   /** Besked på låseskærmen, når pausen er slut (#883). Slået fra som standard; mangler i gamle data. Kun på denne enhed. */
   restNotify?: boolean;
+  /** Papirkurv (#658): slettede træninger, skabeloner og kropsmål i 30 dage, nyeste først. Mangler i gamle data. */
+  trash?: TrashItem[];
   /** Hold skærmen tændt, mens en træning er i gang (#154) */
   keepAwake: boolean;
   /** Vis RPE-feltet i træningen (#237). Loggede RPE-værdier beholdes, når det er slået fra. */

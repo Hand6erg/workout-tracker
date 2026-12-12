@@ -5,6 +5,7 @@ import { MAX_TEMPLATE_REPS, MUSCLES } from '../types';
 import type { ActivityKind, AppState, BodyMeasurement, BreakKind, Equipment, Exercise, ExerciseKind, IntervalConfig, LiftGoal, MovementPattern, Muscle, OneRmCalcInput, SetEntry, StrengthFormula, Template, TemplateExercise, Theme, WeightUnit, Workout, WorkoutExercise } from '../types';
 import { DEFAULT_PLATES, DEFAULT_PLATES_LB, dropSetWeight, exerciseKind, isDropSet, isSetFilled, num, uid, withSideReps } from './core';
 import { suspectFixPatch, suspectSet } from './typos';
+import { dropFromTrash, restoreFromTrash } from './trash';
 import { fromDisplay, isWeightUnit, previousSetsFor, stopTimer, toDisplay } from './format';
 import { DAY_MS, cleanTrainingDays } from './calendar';
 import { clampSetTarget, setTargetsOf } from './muscles';
@@ -195,7 +196,10 @@ export type Action =
   | { type: 'DISMISS_STALL'; exerciseId: string }
   | { type: 'MERGE_REMOTE'; remote: AppState }
   /** Fortryd den seneste sletning (#221) – oplysningerne kommer fra `lastDeletion` */
-  | { type: 'UNDO_DELETE'; deletion: Deletion };
+  | { type: 'UNDO_DELETE'; deletion: Deletion }
+  // Papirkurv (#658)
+  | { type: 'RESTORE_FROM_TRASH'; id: string }
+  | { type: 'DELETE_FROM_TRASH'; id: string };
 
 /* ---------- Rep-intervaller (#257) ---------- */
 
@@ -1370,6 +1374,10 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       return mergeStates(state, action.remote);
     case 'UNDO_DELETE':
       return undoDelete(state, action.deletion);
+    case 'RESTORE_FROM_TRASH':
+      return restoreFromTrash(state, action.id);
+    case 'DELETE_FROM_TRASH':
+      return dropFromTrash(state, action.id);
   }
 }
 
@@ -1474,12 +1482,12 @@ function undoDelete(state: AppState, d: Deletion): AppState {
       return state.active ? state : { ...state, active: d.workout };
     case 'workout':
       if (state.history.some((w) => w.id === d.workout.id)) return state;
-      return unbury({ ...state, history: [...state.history, d.workout].sort((a, b) => b.startedAt - a.startedAt) }, d.workout.id);
+      return dropFromTrash(unbury({ ...state, history: [...state.history, d.workout].sort((a, b) => b.startedAt - a.startedAt) }, d.workout.id), d.workout.id);
     case 'template':
       if (state.templates.some((t) => t.id === d.template.id)) return state;
-      return unbury({ ...state, templates: insertAt(state.templates, d.index, d.template) }, d.template.id);
+      return dropFromTrash(unbury({ ...state, templates: insertAt(state.templates, d.index, d.template) }, d.template.id), d.template.id);
     case 'measurement':
       if (state.bodyLog.some((m) => m.id === d.measurement.id)) return state;
-      return unbury({ ...state, bodyLog: [...state.bodyLog, d.measurement].sort((a, b) => b.date - a.date) }, d.measurement.id);
+      return dropFromTrash(unbury({ ...state, bodyLog: [...state.bodyLog, d.measurement].sort((a, b) => b.date - a.date) }, d.measurement.id), d.measurement.id);
   }
 }

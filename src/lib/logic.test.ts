@@ -3182,7 +3182,9 @@ describe('fortryd sletning (#221)', () => {
     const back = trackedReducer(after, { type: 'UNDO_DELETE', deletion: d!, at: T0 + 2000 });
     return { after, d: d!, back };
   };
-  const strip = (s: AppState) => JSON.parse(JSON.stringify(s, (k, v) => (k === 'updatedAt' || k === 'settingsAt' ? undefined : v)));
+  // The trash bin (#658) is left out: undo also takes the item back out of the trash, leaving an empty list
+  const strip = (s: AppState) =>
+    JSON.parse(JSON.stringify(s, (k, v) => (k === 'updatedAt' || k === 'settingsAt' || (k === 'trash' && Array.isArray(v) && !v.length) ? undefined : v)));
 
   function workoutState(): AppState {
     let s = startWith(initialState(), 'tpl-push');
