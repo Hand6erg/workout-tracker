@@ -874,6 +874,11 @@ button.year-cell { cursor: pointer; }
 .forgotten-card { margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .forgotten-card p { margin: 0; flex: 1 1 180px; }
 .forgotten-actions { display: flex; gap: 6px; }
+.on-this-day { margin-top: 14px; display: flex; align-items: flex-start; gap: 8px; }
+.on-this-day-open { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.on-this-day-head { font-size: 0.85rem; color: var(--muted); }
+.on-this-day-head strong { color: var(--text); }
+.on-this-day-line { font-size: 0.95rem; overflow-wrap: anywhere; }
 .unfinished-card { border-color: var(--gold); margin-bottom: 12px; }
 .unfinished-card h2 { margin: 0 0 4px; font-size: 1.05rem; }
 .unfinished-card p { margin: 0 0 10px; }

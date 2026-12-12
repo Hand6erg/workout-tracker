@@ -3,6 +3,7 @@ import { GymPicker } from '../components/GymPicker';
 import { BackupCard } from '../components/BackupCard';
 import { InstallCard } from '../components/InstallCard';
 import { ForgottenCard } from '../components/ForgottenCard';
+import { OnThisDayCard } from '../components/OnThisDayCard';
 import { IntervalButton } from '../components/IntervalTimer';
 import { QuickWorkoutButton } from '../components/QuickWorkoutSheet';
 import { ActivityButton } from '../components/ActivitySheet';
@@ -174,6 +175,7 @@ export function StartView({ onOpenWorkout, onOpenChallenges }: { onOpenWorkout: 
       {!state.active && <BackupCard />}
       <InstallCard />
       {!state.active && <ForgottenCard onOpenWorkout={onOpenWorkout} />}
+      {!state.active && <OnThisDayCard onOpen={setOpenId} />}
 
       <div className="section-head">
         <h2 className="section">Skabeloner</h2>
