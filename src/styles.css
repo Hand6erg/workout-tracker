@@ -1154,3 +1154,10 @@ button.year-cell { cursor: pointer; }
 .trash-empty { margin: 12px 0; }
 .trash-empty-all { margin-top: 16px; display: grid; }
 .undo-hint { display: block; font-size: 0.8rem; opacity: 0.75; }
+
+/* Rekorddage i kalenderen (#667) */
+.cal-rec-icon { position: absolute; top: -4px; left: -3px; font-size: 0.6rem; line-height: 1; }
+.cal-day.dim { opacity: 0.3; }
+.cal-rec-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.cal-rec-line { font-size: 0.85rem; }
+.chip.small { padding: 4px 10px; font-size: 0.8rem; }
