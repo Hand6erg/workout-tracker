@@ -23,6 +23,7 @@ import { cleanCalcInput } from './oneRmCalc';
 import { cleanQuickPrefs } from './quickWorkout';
 import { isStrengthFormula } from './strength';
 import { cleanNotDuplicates } from './mergeExercises';
+import { cleanTrash, withPurgedTrash } from './trash';
 
 /* ---------- Gem/indlæs ---------- */
 
@@ -50,8 +51,10 @@ export function resolveTheme(theme: Theme | undefined, phonePrefersLight: boolea
   return 'dark';
 }
 
-export function loadState(raw: string | null): AppState {
-  return readState(raw) ?? initialState();
+export function loadState(raw: string | null, now = Date.now()): AppState {
+  const s = readState(raw);
+  // Papirkurven (#658) tømmes for elementer, der er over 30 dage gamle
+  return s ? withPurgedTrash(s, now) : initialState();
 }
 
 /**
@@ -166,6 +169,8 @@ function readState(raw: string | null): AppState | null {
       activitiesCount: parsed.activitiesCount === true,
       // Besked på låseskærmen fra før #883 findes ikke – slået fra
       restNotify: parsed.restNotify === true,
+      // Papirkurven fra før #658 findes ikke; ødelagte elementer fjernes
+      trash: cleanTrash(parsed.trash),
       // Pauser fra før #430 findes ikke
       breaks: Array.isArray(parsed.breaks) ? parsed.breaks.map(cleanBreak).filter((b): b is TrainingBreak => !!b) : [],
       // Ugeplanen fra før #322 findes ikke – ingen planlagte dage

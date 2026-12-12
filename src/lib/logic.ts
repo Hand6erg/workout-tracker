@@ -2,6 +2,7 @@
 // Import from here (`./logic`) – this file re-exports everything.
 
 export * from './logic/core';
+export * from './logic/trash';
 export * from './logic/format';
 export * from './logic/records';
 export * from './logic/summary';

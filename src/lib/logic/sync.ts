@@ -3,6 +3,7 @@
 import { BUILT_IN_CUES } from '../cues';
 import type { AppState, Workout } from '../types';
 import { reducer } from './reducer';
+import { trashDeleted } from './trash';
 import type { Action } from './reducer';
 
 /* ---------- Pausealarm (#80) ---------- */
@@ -202,7 +203,9 @@ export function mergeStates(local: AppState, remote: AppState): AppState {
 export function trackedReducer(state: AppState, action: Action & { at?: number }): AppState {
   const next = reducer(state, action);
   if (action.type === 'MERGE_REMOTE' || action.type === 'IMPORT_STATE') return next;
-  return stampChanges(state, next, action.at ?? Date.now());
+  const now = action.at ?? Date.now();
+  // Slettede træninger, skabeloner og kropsmål lægges i papirkurven (#658)
+  return stampChanges(state, trashDeleted(state, action, next, now), now);
 }
 
 /** Det, der sendes til serveren (pausetimeren og en kladde under redigering hører kun til denne enhed). */
