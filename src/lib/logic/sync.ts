@@ -70,6 +70,7 @@ const SETTINGS = [
   'restVibrate',
   'keepAwake',
   'showRpe',
+  'effortScale',
   'unit',
   'showTimeLeft',
   'recapDismissed',

@@ -23,6 +23,7 @@ import { cleanActivities } from './activities';
 import { cleanCalcInput } from './oneRmCalc';
 import { cleanQuickPrefs } from './quickWorkout';
 import { isStrengthFormula } from './strength';
+import { isEffortScale } from './effort';
 import { cleanNotDuplicates } from './mergeExercises';
 import { cleanTrash, withPurgedTrash } from './trash';
 
@@ -140,6 +141,8 @@ function readState(raw: string | null): AppState | null {
       strengthFormula: isStrengthFormula(parsed.strengthFormula) ? parsed.strengthFormula : null,
       // RPE-indstillingen fra før #237 findes ikke – feltet var altid vist
       showRpe: typeof parsed.showRpe === 'boolean' ? parsed.showRpe : true,
+      // RPE/RIR-valget fra før #677 findes ikke – alt var RPE
+      effortScale: isEffortScale(parsed.effortScale) ? parsed.effortScale : 'rpe',
       // Vægtenheden fra før #344 findes ikke – alt var i kg
       unit: isWeightUnit(parsed.unit) ? parsed.unit : 'kg',
       // Lb-stang og -skiver fra før #347 findes ikke; gamle barWeight/plates er kg-indstillingerne
