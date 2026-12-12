@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAY_MS, TRASH_DAYS, initialState, lastDeletion, loadState, reducer, trackedReducer, trashOf, type Action } from './logic';
+import { DAY_MS, TRASH_DAYS, initialState, lastDeletion, loadState, reducer, trackedReducer, trashItemText, trashNewestFirst, trashOf, type Action } from './logic';
 import type { AppState } from './types';
 
 const T0 = new Date(2026, 11, 8, 17).getTime();
@@ -93,5 +93,18 @@ describe('trash bin (#658)', () => {
     const s = withData();
     const imported = trackedReducer(s, { type: 'IMPORT_STATE', state: { ...s, history: [] }, at: T0 });
     expect(imported.trash).toBeUndefined();
+  });
+});
+
+describe('trash list text (#659)', () => {
+  it('names each row and says how long ago it was deleted, newest first', () => {
+    let s = withData();
+    const w = s.history[0];
+    s = run(s, { type: 'DELETE_WORKOUT', workoutId: w.id }, T0);
+    s = run(s, { type: 'DELETE_MEASUREMENT', id: 'm1' }, T0 + 3 * DAY_MS);
+    const list = trashNewestFirst(s);
+    expect(list.map((t) => t.kind)).toEqual(['measurement', 'workout']);
+    expect(trashItemText(list[1], T0 + 3 * DAY_MS)).toBe(`${w.name} · slettet for 3 dage siden`);
+    expect(trashItemText(list[0], T0 + 3 * DAY_MS)).toMatch(/· slettet i dag$/);
   });
 });

@@ -2,6 +2,7 @@
 
 import type { AppState, BodyMeasurement, Template, TrashItem, Workout } from '../types';
 import { DAY_MS } from './calendar';
+import { daysAgoText } from './stats';
 
 /** How long a deleted item stays in the trash */
 export const TRASH_DAYS = 30;
@@ -90,4 +91,24 @@ export function cleanTrash(v: unknown): TrashItem[] | undefined {
     if (x.kind === 'measurement') return has('measurement') && typeof (x.measurement as BodyMeasurement).date === 'number';
     return false;
   });
+}
+
+/** Kind label for a trash row (#659) */
+export const TRASH_KIND_LABEL: Record<TrashItem['kind'], string> = { workout: 'Træning', template: 'Skabelon', measurement: 'Kropsmål' };
+
+/** Name shown for a trash row (#659): the workout or template name, or the measurement date */
+export function trashItemName(item: TrashItem): string {
+  if (item.kind === 'workout') return item.workout.name || 'Træning';
+  if (item.kind === 'template') return item.template.name || 'Skabelon';
+  return new Date(item.measurement.date).toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/** "Push · slettet for 3 dage siden" (#659) */
+export function trashItemText(item: TrashItem, now: number): string {
+  return `${trashItemName(item)} · slettet ${daysAgoText(item.deletedAt, now)}`;
+}
+
+/** The trash newest first (#659) */
+export function trashNewestFirst(state: Pick<AppState, 'trash'>): TrashItem[] {
+  return [...trashOf(state)].sort((a, b) => b.deletedAt - a.deletedAt);
 }
