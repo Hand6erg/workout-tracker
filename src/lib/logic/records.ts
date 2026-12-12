@@ -219,3 +219,26 @@ export function newRecordsInMonth(state: AppState, now: number): number {
 export function recordsInMonth(state: AppState, year: number, month: number): number {
   return workoutsInMonth(state, year, month).reduce((n, w) => n + recordCount(workoutRecords(state, w.id)), 0);
 }
+
+/* ---------- Rekorddage (#666) ---------- */
+
+/**
+ * Dage i en kalendermåned (0 = januar) med nye personlige rekorder: dag i måneden → antal rekorder
+ * den dag. Samme regler som 🏆 på træningsoversigten (opvarmning og drop-sæt tæller aldrig).
+ * Flere træninger samme dag lægges sammen. Dage uden rekorder er ikke med.
+ */
+export function recordDays(state: AppState, year: number, month: number): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const w of workoutsInMonth(state, year, month)) {
+    const n = recordCount(workoutRecords(state, w.id));
+    if (!n) continue;
+    const day = new Date(w.startedAt).getDate();
+    out[day] = (out[day] ?? 0) + n;
+  }
+  return out;
+}
+
+/** Antal dage med mindst én ny rekord i en kalendermåned (#666) */
+export function recordDayCount(days: Record<number, number>): number {
+  return Object.keys(days).length;
+}
