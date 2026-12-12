@@ -1152,3 +1152,5 @@ button.year-cell { cursor: pointer; }
 .trash-kind { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .trash-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .trash-empty { margin: 12px 0; }
+.trash-empty-all { margin-top: 16px; display: grid; }
+.undo-hint { display: block; font-size: 0.8rem; opacity: 0.75; }

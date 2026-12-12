@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAY_MS, TRASH_DAYS, initialState, lastDeletion, loadState, reducer, trackedReducer, trashItemText, trashNewestFirst, trashOf, type Action } from './logic';
+import { DAY_MS, TRASH_DAYS, checkBackup, trashUndoHint, initialState, lastDeletion, loadState, reducer, trackedReducer, trashItemText, trashNewestFirst, trashOf, type Action } from './logic';
 import type { AppState } from './types';
 
 const T0 = new Date(2026, 11, 8, 17).getTime();
@@ -106,5 +106,37 @@ describe('trash list text (#659)', () => {
     expect(list.map((t) => t.kind)).toEqual(['measurement', 'workout']);
     expect(trashItemText(list[1], T0 + 3 * DAY_MS)).toBe(`${w.name} · slettet for 3 dage siden`);
     expect(trashItemText(list[0], T0 + 3 * DAY_MS)).toMatch(/· slettet i dag$/);
+  });
+});
+
+describe('empty trash and backups (#660)', () => {
+  it('"EMPTY_TRASH" removes every item', () => {
+    let s = withData();
+    s = run(s, { type: 'DELETE_WORKOUT', workoutId: s.history[0].id }, T0);
+    s = run(s, { type: 'DELETE_MEASUREMENT', id: 'm1' }, T0);
+    expect(trashOf(s)).toHaveLength(2);
+    const empty = run(s, { type: 'EMPTY_TRASH' }, T0);
+    expect(trashOf(empty)).toEqual([]);
+    expect(run(empty, { type: 'EMPTY_TRASH' }, T0).trash).toEqual([]);
+  });
+
+  it('the undo bar hint only shows for things that go into the trash', () => {
+    expect(trashUndoHint('workout')).toBe(`Ligger i papirkurven i ${TRASH_DAYS} dage`);
+    expect(trashUndoHint('template')).not.toBeNull();
+    expect(trashUndoHint('measurement')).not.toBeNull();
+    expect(trashUndoHint('set')).toBeNull();
+    expect(trashUndoHint('cancelled')).toBeNull();
+  });
+
+  it('a backup keeps the trash, and an old backup without it still loads', () => {
+    let s = withData();
+    s = run(s, { type: 'DELETE_WORKOUT', workoutId: s.history[0].id }, T0);
+    const back = checkBackup(JSON.stringify(s));
+    expect(back.ok && back.state.trash).toEqual(s.trash);
+    const { trash: _t, ...old } = withData();
+    const oldBack = checkBackup(JSON.stringify(old));
+    expect(oldBack.ok).toBe(true);
+    expect(oldBack.ok && oldBack.state.history).toHaveLength(1);
+    expect(oldBack.ok && trashOf(oldBack.state)).toEqual([]);
   });
 });

@@ -112,3 +112,13 @@ export function trashItemText(item: TrashItem, now: number): string {
 export function trashNewestFirst(state: Pick<AppState, 'trash'>): TrashItem[] {
   return [...trashOf(state)].sort((a, b) => b.deletedAt - a.deletedAt);
 }
+
+/** Empties the whole trash (#660). Same state when it is already empty. */
+export function emptyTrash(state: AppState): AppState {
+  return trashOf(state).length === 0 ? state : { ...state, trash: [] };
+}
+
+/** Hint in the undo bar after a delete that went into the trash (#660), otherwise null */
+export function trashUndoHint(kind: string): string | null {
+  return kind === 'workout' || kind === 'template' || kind === 'measurement' ? `Ligger i papirkurven i ${TRASH_DAYS} dage` : null;
+}

@@ -5,7 +5,7 @@ import { MAX_TEMPLATE_REPS, MUSCLES } from '../types';
 import type { ActivityKind, AppState, BodyMeasurement, BreakKind, Equipment, Exercise, ExerciseKind, IntervalConfig, LiftGoal, MovementPattern, Muscle, OneRmCalcInput, SetEntry, StrengthFormula, Template, TemplateExercise, Theme, WeightUnit, Workout, WorkoutExercise } from '../types';
 import { DEFAULT_PLATES, DEFAULT_PLATES_LB, dropSetWeight, exerciseKind, isDropSet, isSetFilled, num, uid, withSideReps } from './core';
 import { suspectFixPatch, suspectSet } from './typos';
-import { dropFromTrash, restoreFromTrash } from './trash';
+import { dropFromTrash, emptyTrash, restoreFromTrash } from './trash';
 import { fromDisplay, isWeightUnit, previousSetsFor, stopTimer, toDisplay } from './format';
 import { DAY_MS, cleanTrainingDays } from './calendar';
 import { clampSetTarget, setTargetsOf } from './muscles';
@@ -199,7 +199,8 @@ export type Action =
   | { type: 'UNDO_DELETE'; deletion: Deletion }
   // Papirkurv (#658)
   | { type: 'RESTORE_FROM_TRASH'; id: string }
-  | { type: 'DELETE_FROM_TRASH'; id: string };
+  | { type: 'DELETE_FROM_TRASH'; id: string }
+  | { type: 'EMPTY_TRASH' };
 
 /* ---------- Rep-intervaller (#257) ---------- */
 
@@ -1378,6 +1379,8 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       return restoreFromTrash(state, action.id);
     case 'DELETE_FROM_TRASH':
       return dropFromTrash(state, action.id);
+    case 'EMPTY_TRASH':
+      return emptyTrash(state);
   }
 }
 
