@@ -137,6 +137,7 @@ export type Action =
   | { type: 'DROP_EXERCISE'; exerciseId: string }
   | { type: 'UNDROP_EXERCISE'; exerciseId: string }
   | { type: 'SNOOZE_FORGOTTEN'; exerciseId: string; now: number }
+  | { type: 'HIDE_ON_THIS_DAY'; workoutId: string }
   | { type: 'SET_PROGRAM'; templateIds: string[] }
   | { type: 'USE_STARTER_PROGRAM'; programId: string; now: number }
   | { type: 'SET_SET_TARGET'; muscle: Muscle; value: number | null }
@@ -1111,6 +1112,8 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
         ? { ...state, droppedExercises: dropped.filter((id) => id !== action.exerciseId) }
         : state;
     }
+    case 'HIDE_ON_THIS_DAY':
+      return state.onThisDayHidden === action.workoutId ? state : { ...state, onThisDayHidden: action.workoutId };
     case 'SNOOZE_FORGOTTEN':
       return { ...state, forgottenSnoozed: { ...(state.forgottenSnoozed ?? {}), [action.exerciseId]: action.now + FORGOTTEN_SNOOZE_DAYS * DAY_MS } };
     case 'DISMISS_RECAP':

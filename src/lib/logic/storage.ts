@@ -11,6 +11,7 @@ import { INTERVAL_DEFAULTS, cleanIntervalConfig, finisherLabel } from './interva
 import { cleanStallDismissed } from './repMax';
 import { cleanTargetWeight } from './bodyTrend';
 import { cleanDroppedExercises, cleanForgottenSnoozed } from './forgotten';
+import { cleanOnThisDayHidden } from './onThisDay';
 import { cleanImportMatches } from './importMatch';
 import { cleanVariation, cleanWorkoutVariations } from './variations';
 import { formatTempo } from './tempo';
@@ -125,6 +126,8 @@ function readState(raw: string | null): AppState | null {
       importMatches: cleanImportMatches(parsed.importMatches, ids),
       // Skjulte "ikke lavet længe"-påmindelser fra før #452 findes ikke
       forgottenSnoozed: cleanForgottenSnoozed(parsed.forgottenSnoozed, ids),
+      // Skjult "På denne dag" fra før #672 findes ikke
+      onThisDayHidden: cleanOnThisDayHidden(parsed.onThisDayHidden),
       // Kropsvægt-indstillingen fra før #206 findes ikke
       bodyWeight: typeof parsed.bodyWeight === 'number' && parsed.bodyWeight > 0 ? parsed.bodyWeight : null,
       // Målvægten fra før #458 findes ikke

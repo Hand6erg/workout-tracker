@@ -357,6 +357,8 @@ export interface AppState {
   notDuplicates?: string[];
   /** "Skjul" på "Du har ikke lavet …"-kortet (#452): øvelses-id → skjult indtil dette tidspunkt. Kun på denne enhed. */
   forgottenSnoozed: Record<string, number>;
+  /** "Skjul" på "På denne dag"-kortet (#672): id for den skjulte træning. null = intet skjult. Mangler i gamle data. */
+  onThisDayHidden?: string | null;
   /** Kropsvægt (kg) fra Profil – bruges til kropsvægtsøvelser, når der ikke er et kropsmål (#206). null = ikke angivet. */
   bodyWeight: number | null;
   /** Målvægt i kg (#458). null = intet mål. */

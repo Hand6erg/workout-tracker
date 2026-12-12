@@ -71,6 +71,7 @@ export function initialState(): AppState {
     starterCardDismissed: false,
     installPrompt: { dismissedAt: null, asks: 0, openDays: [] },
     forgottenSnoozed: {},
+    onThisDayHidden: null,
     targetWeight: null,
     settingsAt: 0,
     deleted: {},
