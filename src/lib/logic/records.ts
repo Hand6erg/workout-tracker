@@ -3,6 +3,7 @@
 import type { AppState, ExerciseKind, Muscle, SetEntry, Workout } from '../types';
 import { estimate1RM, exerciseKind, isMainSet, isTimedSet, num } from './core';
 import { LOADED_SETS, isBodyweight, loadedState, setLoad } from './milestones';
+import { sameVariation } from './format';
 
 /* ---------- Rekorder ---------- */
 
@@ -88,16 +89,17 @@ export function brokenKinds(prev: PersonalRecords, c: ScoredSet, kind: ExerciseK
   return broken;
 }
 
-function historySets(history: Workout[], exerciseId: string, kind: ExerciseKind): ScoredSet[] {
+/** Sæt fra historikken for en øvelse. Med en variant (#481) kun sæt i samme variant ('' = standardudgaven). */
+function historySets(history: Workout[], exerciseId: string, kind: ExerciseKind, variation?: string): ScoredSet[] {
   return history.flatMap((w) =>
-    w.exercises.filter((e) => e.exerciseId === exerciseId).flatMap((e) => validSets(e.sets, w.startedAt, kind)),
+    w.exercises.filter((e) => e.exerciseId === exerciseId && (variation === undefined || sameVariation(e, variation))).flatMap((e) => validSets(e.sets, w.startedAt, kind)),
   );
 }
 
-/** Rekorder for en øvelse ud fra afsluttede træninger */
-export function personalRecords(state: AppState, exerciseId: string): PersonalRecords {
+/** Rekorder for en øvelse ud fra afsluttede træninger – for standardudgaven, en variant (#481) eller alle varianter (null, #482) */
+export function personalRecords(state: AppState, exerciseId: string, variation: string | null = ''): PersonalRecords {
   state = loadedState(state);
-  return recordsFrom(historySets(state.history, exerciseId, exerciseKind(state, exerciseId)));
+  return recordsFrom(historySets(state.history, exerciseId, exerciseKind(state, exerciseId), variation ?? undefined));
 }
 
 /**
@@ -111,9 +113,11 @@ export function recordsBrokenBy(state: AppState, exerciseId: string, set: SetEnt
   const kind = exerciseKind(state, exerciseId);
   const [candidate] = validSets([set], 0, kind);
   if (!candidate) return [];
-  const earlier: ScoredSet[] = historySets(state.history, exerciseId, kind);
+  // Rekorder gælder pr. variant (#481): sættets egen variant i træningen ('' = standardudgaven)
+  const variation = state.active?.exercises.find((we) => we.exerciseId === exerciseId && we.sets.some((s) => s.id === set.id))?.variation ?? '';
+  const earlier: ScoredSet[] = historySets(state.history, exerciseId, kind, variation);
   outer: for (const we of state.active?.exercises ?? []) {
-    if (we.exerciseId !== exerciseId) continue;
+    if (we.exerciseId !== exerciseId || !sameVariation(we, variation)) continue;
     for (const s of we.sets) {
       if (s.id === set.id) break outer;
       earlier.push(...validSets([s], 0, kind));
@@ -214,4 +218,27 @@ export function newRecordsInMonth(state: AppState, now: number): number {
 
 export function recordsInMonth(state: AppState, year: number, month: number): number {
   return workoutsInMonth(state, year, month).reduce((n, w) => n + recordCount(workoutRecords(state, w.id)), 0);
+}
+
+/* ---------- Rekorddage (#666) ---------- */
+
+/**
+ * Dage i en kalendermåned (0 = januar) med nye personlige rekorder: dag i måneden → antal rekorder
+ * den dag. Samme regler som 🏆 på træningsoversigten (opvarmning og drop-sæt tæller aldrig).
+ * Flere træninger samme dag lægges sammen. Dage uden rekorder er ikke med.
+ */
+export function recordDays(state: AppState, year: number, month: number): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const w of workoutsInMonth(state, year, month)) {
+    const n = recordCount(workoutRecords(state, w.id));
+    if (!n) continue;
+    const day = new Date(w.startedAt).getDate();
+    out[day] = (out[day] ?? 0) + n;
+  }
+  return out;
+}
+
+/** Antal dage med mindst én ny rekord i en kalendermåned (#666) */
+export function recordDayCount(days: Record<number, number>): number {
+  return Object.keys(days).length;
 }

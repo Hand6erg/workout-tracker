@@ -2,7 +2,7 @@
 
 import type { AppState, SetEntry, WeightUnit, Workout, WorkoutExercise } from '../types';
 import { estimate1RM, exerciseKind, isMainSet, isTimedSet, isWorkSet, num, setTagInfo, sideReps } from './core';
-import { bodyweightText, displayNumber, formatSet, formatWeight, toDisplay } from './format';
+import { bodyweightText, displayNumber, formatSet, formatWeight, onlyVariation, toDisplay } from './format';
 import { personalRecords, recordsBrokenBy } from './records';
 import { bodyWeightOn, isBodyweight, loadedState } from './milestones';
 import { nearestLoadableKg } from './plates';
@@ -10,6 +10,8 @@ import { supersetGroups } from './rest';
 import { workoutDuration } from './reducer';
 import { finisherLabel } from './interval';
 import { weightStep } from './weightStep';
+import { tempoSuffix } from './tempo';
+import { setNoteSuffix } from './setNotes';
 
 /* ---------- Kopiér træning som tekst (#409) ---------- */
 
@@ -54,7 +56,7 @@ export function workoutAsText(state: AppState, workoutId: string): string | null
       const rpe = s.rpe.trim() ? ` @${s.rpe.trim().replace('.', ',')}` : '';
       const tag = setTagInfo(s.tag);
       const record = recordsBrokenBy(before, we.exerciseId, s).length ? ' 🏆' : '';
-      const text = `${compactSet(s, bw, unit)}${rpe}${tag ? ` (${tag.letter})` : ''}${record}`;
+      const text = `${compactSet(s, bw, unit)}${rpe}${tag ? ` (${tag.letter})` : ''}${record}${setNoteSuffix(s.note)}`;
       if (text === last) count++;
       else {
         flush();
@@ -63,7 +65,7 @@ export function workoutAsText(state: AppState, workoutId: string): string | null
       }
     }
     flush();
-    return parts.length ? `${nameOf(we.exerciseId)}: ${parts.join(', ')}` : null;
+    return parts.length ? `${nameOf(we.exerciseId)}: ${parts.join(', ')}${tempoSuffix(we.tempo)}` : null;
   };
 
   const body: string[] = [];
@@ -109,11 +111,13 @@ const RECORD_CHANCE_SESSIONS = 3;
  * (b) den mindste vægt, der kan lægges på, som med dine sædvanlige reps slår din bedste estimerede 1RM.
  * Aldrig mere end +5 % over bedste 1RM. Tids- og distanceøvelser og øvelser uden historik giver ingen.
  */
-export function recordChances(state: AppState, exerciseId: string, unit: WeightUnit = 'kg', now = Date.now()): RecordChance[] {
+export function recordChances(state: AppState, exerciseId: string, unit: WeightUnit = 'kg', now = Date.now(), variation = ''): RecordChance[] {
   if (exerciseKind(state, exerciseId) !== 'reps') return [];
+  // Rekorder gælder pr. variant (#481): kun historik i samme variant ('' = standardudgaven)
+  state = { ...state, history: onlyVariation(state.history, exerciseId, variation) };
   const bodyweight = isBodyweight(state, exerciseId);
   const loaded = loadedState(state);
-  const best = personalRecords(state, exerciseId).best1RM?.value ?? 0;
+  const best = personalRecords(state, exerciseId, variation).best1RM?.value ?? 0;
   if (best <= 0) return [];
   const cap = best * RECORD_CHANCE_CAP;
 
@@ -205,7 +209,9 @@ export function templateRecordChanceList(
   if (!t) return [];
   const ids = [...new Set(t.exercises.map((e) => e.exerciseId))];
   return ids.flatMap((exerciseId) => {
-    const chance = recordChances(state, exerciseId, unit, now)[0];
+    // Variant fra skabelonen (#481): første forekomst af øvelsen
+    const variation = t.exercises.find((e) => e.exerciseId === exerciseId)?.variation ?? '';
+    const chance = recordChances(state, exerciseId, unit, now, variation)[0];
     return chance ? [{ exerciseId, chance }] : [];
   });
 }

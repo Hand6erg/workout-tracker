@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { seedState } from './seed';
 
 async function openExercises(page: import('@playwright/test').Page) {
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
@@ -41,9 +42,8 @@ test('fjern stjernen fra listen – øvelsen forsvinder fra "Favoritter" (#191)'
 });
 
 test('øvelsesvælgeren viser "Favoritter" og "Senest brugt" øverst og skjuler dem under søgning (#192)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   // Stjernemarkér Squat
   await openExercises(page);
   await page.getByRole('button', { name: 'Favorit Squat', exact: true }).click();

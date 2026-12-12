@@ -1,0 +1,6 @@
+# Caddy in front of the Løft API (production, see docker-compose.prod.yml).
+# Gets and renews an HTTPS certificate for SITE_DOMAIN automatically.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:8787
+}

@@ -1,17 +1,15 @@
 import { expect, test } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 test('"Pauser" i Profil: en pause over en tom uge holder stimen, og sletning fjerner den igen (#431)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   // Træning i denne uge og uge 1, 3 og 4 tilbage – uge 2 er tom. Mål: 1 træning pr. uge.
-  const week2 = await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  const week2 = await editState(page, (s) => {
     const day = 24 * 3600 * 1000;
     s.weeklyGoal = 1;
     s.history = [0, 1, 3, 4].map((k) => ({
@@ -21,7 +19,6 @@ test('"Pauser" i Profil: en pause over en tom uge holder stimen, og sletning fje
       finishedAt: Date.now() - 7 * k * day + 3600 * 1000,
       exercises: [],
     }));
-    localStorage.setItem(key, JSON.stringify(s));
     const d = new Date(Date.now() - 14 * day);
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
     const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
@@ -29,7 +26,6 @@ test('"Pauser" i Profil: en pause over en tom uge holder stimen, og sletning fje
     sunday.setDate(d.getDate() + 6);
     return { from: iso(d), to: iso(sunday) };
   });
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   const streak = page.getByRole('region', { name: 'Stime' });
   await expect(streak).toContainText('2 uger i træk');

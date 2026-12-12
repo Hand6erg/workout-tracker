@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 /** Logger en træning med Bænkpres 80×8 og 85×6 (2 arbejdssæt) */

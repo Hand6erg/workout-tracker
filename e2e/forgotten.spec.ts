@@ -1,30 +1,25 @@
 import { expect, test } from '@playwright/test';
+import { editState, seedState } from './seed';
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-});
+const week = 7 * 24 * 3600 * 1000;
+const workout = (now: number, k: number, exerciseId: string, weight: string) => {
+  const set = (id: string) => ({ id, weight, reps: '8', rpe: '', done: true });
+  return {
+    id: `w${k}${exerciseId}`,
+    name: 'Træning',
+    startedAt: now - k * week - 2 * 3600 * 1000,
+    finishedAt: now - k * week - 3600 * 1000,
+    exercises: [{ id: `we${k}${exerciseId}`, exerciseId, sets: [set(`s${k}${exerciseId}a`), set(`s${k}${exerciseId}b`)] }],
+  };
+};
 
 test('"Ikke trænet længe" i Øvelser: glemt Bænkpres kan droppes og hentes tilbage (#451)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   // 3 træninger med Bænkpres for 8, 7 og 6 uger siden; Squat i sidste uge
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
-    const week = 7 * 24 * 3600 * 1000;
-    const set = (id: string) => ({ id, weight: '80', reps: '8', rpe: '', done: true });
-    const workout = (k: number, exerciseId: string) => ({
-      id: `w${k}${exerciseId}`,
-      name: 'Træning',
-      startedAt: Date.now() - k * week - 2 * 3600 * 1000,
-      finishedAt: Date.now() - k * week - 3600 * 1000,
-      exercises: [{ id: `we${k}${exerciseId}`, exerciseId, sets: [set(`s${k}a`), set(`s${k}b`)] }],
-    });
-    s.history = [workout(1, 'squat'), workout(1.1, 'squat'), workout(1.2, 'squat'), workout(6, 'bench'), workout(7, 'bench'), workout(8, 'bench')];
-    localStorage.setItem(key, JSON.stringify(s));
-  });
-  await page.reload();
+  const now = Date.now();
+  const w = (k: number, id: string) => workout(now, k, id, '80');
+  await seedState(page, { version: 1, history: [w(1, 'squat'), w(1.1, 'squat'), w(1.2, 'squat'), w(6, 'bench'), w(7, 'bench'), w(8, 'bench')] });
+  await page.goto('/');
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
   await page.getByRole('button', { name: 'Ikke trænet længe' }).click();
 
@@ -57,24 +52,10 @@ test('"Ikke trænet længe" i Øvelser: glemt Bænkpres kan droppes og hentes ti
 test('"Du har ikke lavet … i 6 uger" på startskærmen: "Træn den nu" og "Skjul" (#452)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.clock.install({ time: new Date('2026-11-20T10:00:00') });
-  await page.goto('/');
   // 3 træninger med Pull-ups for 8, 7 og 6 uger siden
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
-    const week = 7 * 24 * 3600 * 1000;
-    const set = (id: string) => ({ id, weight: '0', reps: '8', rpe: '', done: true });
-    const workout = (k: number) => ({
-      id: `w${k}`,
-      name: 'Træning',
-      startedAt: Date.now() - k * week - 2 * 3600 * 1000,
-      finishedAt: Date.now() - k * week - 3600 * 1000,
-      exercises: [{ id: `we${k}`, exerciseId: 'pullup', sets: [set(`s${k}a`), set(`s${k}b`)] }],
-    });
-    s.history = [workout(6), workout(7), workout(8)];
-    localStorage.setItem(key, JSON.stringify(s));
-  });
-  await page.reload();
+  const now = new Date('2026-11-20T10:00:00').getTime();
+  await seedState(page, { version: 1, history: [6, 7, 8].map((k) => workout(now, k, 'pullup', '0')) });
+  await page.goto('/');
 
   const card = page.getByRole('region', { name: 'Ikke trænet længe' });
   await expect(card).toContainText('Du har ikke lavet Pull-up i 6 uger');
@@ -88,13 +69,10 @@ test('"Du har ikke lavet … i 6 uger" på startskærmen: "Træn den nu" og "Skj
   expect(active.exercises.map((e: { exerciseId: string }) => e.exerciseId)).toEqual(['pullup']);
 
   // Ny side uden aktiv træning: "Skjul" holder også efter genindlæsning
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  // (deliberately edits the running app's saved state mid-test; nothing is pending a save here)
+  await editState(page, (s) => {
     s.active = null;
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
   await card.getByRole('button', { name: 'Skjul Pull-up i 2 uger' }).click();
   await expect(card).toHaveCount(0);
   await page.reload();

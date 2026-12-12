@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 async function startBench(page: Page) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -28,9 +29,8 @@ async function resume(page: Page) {
 }
 
 test('Enhed lb i Profil: 225 lb gemmes i kg og vises som 102,1 kg, og "Forrige" er i lb (#345)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   await setUnit(page, 'lb');
   await page.getByRole('group', { name: 'Enhed' }).scrollIntoViewIfNeeded();
@@ -85,9 +85,8 @@ async function openBench(page: Page) {
 }
 
 test('med lb vises Historik, volumen, rekorder og mål i lb – og mål skifter til kg (#346)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await setUnit(page, 'lb');
   await logBench(page, '225', '5');
 
@@ -120,9 +119,8 @@ test('med lb vises Historik, volumen, rekorder og mål i lb – og mål skifter 
 });
 
 test('med lb bruger procenttabellen lb-skiver, og kropsvægt 180 lb vises som 81,6 kg (#347)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await setUnit(page, 'lb');
 
   // Stangvægt vises i lb
@@ -159,5 +157,5 @@ test('med lb bruger procenttabellen lb-skiver, og kropsvægt 180 lb vises som 81
   await setUnit(page, 'kg');
   await expect(page.getByLabel('Kropsvægt (kg)')).toHaveValue('81,6');
   await expect(body.getByRole('list', { name: 'Målinger' })).toContainText('90,72 kg');
-  await expect(page.getByRole('region', { name: 'Stang' }).getByLabel('Stangvægt')).toHaveValue('20');
+  await expect(page.getByRole('region', { name: 'Træningssted Mit gym' }).getByLabel('Stangvægt')).toHaveValue('20');
 });

@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { formatDuration, formatWeight, milestonesUnlockedBy, RECORD_NAMES, repMaxLine, restSummary, workoutRepMaxes, shareCardLines, templateOrderFromWorkout, volumeChangeText, workoutSummary } from '../lib/logic';
+import { challengesCompletedBy, formatDuration, formatTimeUnderTension, formatWeight, milestonesUnlockedBy, RECORD_NAMES, repMaxLine, restSummary, workoutRepMaxes, shareCardLines, templateOrderFromWorkout, volumeChangeText, workoutSummary, workoutTimeUnderTension, overTargetText, targetsBeaten, progressSummaryText } from '../lib/logic';
 import { shareSummaryImage } from '../lib/shareImage';
 import { useStore, useUnit } from '../lib/store';
 import { formatRest } from '../components/RestPicker';
 import { FinisherList } from '../components/IntervalTimer';
 import { FeelingPicker } from '../components/FeelingPicker';
 import { CopyWorkoutTextButton } from '../components/CopyTextButton';
+import { TemplateUpdateCard } from '../components/TemplateUpdateCard';
+import { challengeName } from '../components/ChallengesSection';
 
 /** Opsummering lige efter "Afslut" (#143) */
 export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void; onOpenMilestones: () => void }) {
@@ -17,11 +19,19 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
   if (!s) return null;
   const pct = s.volumeChangePct;
   const newBadges = milestonesUnlockedBy(state, s.workoutId);
+  // Udfordringer som denne træning bragte i mål (#543)
+  const wonChallenges = challengesCompletedBy(state, s.workoutId);
   const w = state.history.find((h) => h.id === s.workoutId);
   const rest = w ? restSummary(w, state) : null;
   const repMaxes = workoutRepMaxes(state, s.workoutId);
+  // Tid under spænding (#563) for øvelser med tempo
+  const tut = w ? workoutTimeUnderTension(w) : [];
+  // Tidssæt over skabelonens mål (#555)
+  const beaten = w ? targetsBeaten(w) : [];
   // Ny rækkefølge i forhold til skabelonen (#377)
   const newOrder = w ? templateOrderFromWorkout(state, w) : null;
+  // "Du nåede 18 af 20 planlagte sæt" (#577) – kun træninger med planlagte sæt
+  const planned = w ? progressSummaryText(w) : null;
   const orderTemplate = w?.templateId ? state.templates.find((t) => t.id === w.templateId) : undefined;
 
   return (
@@ -47,6 +57,13 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
           <strong>🏆 {s.recordCount}</strong>
         </div>
       </div>
+
+      {/* Planlagte sæt (#577) */}
+      {planned && (
+        <p className={`summary-planned ${planned.startsWith('Du nåede alle') ? 'all' : ''}`} aria-label="Planlagte sæt">
+          {planned}
+        </p>
+      )}
 
       {pct !== null && (
         <p className={`summary-change ${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}`} role="status">
@@ -79,6 +96,8 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
         </p>
       )}
 
+      {w && <TemplateUpdateCard workoutId={w.id} />}
+
       {rest && rest.count >= 2 && (
         <p className="card summary-rest" aria-label="Pauser">
           <span>
@@ -90,10 +109,54 @@ export function SummaryView({ onClose, onOpenMilestones }: { onClose: () => void
         </p>
       )}
 
+      {beaten.length > 0 && (
+        <section className="card summary-targets" aria-label="Over målet">
+          <p>⏱ Over målet</p>
+          <ul>
+            {beaten.map((b, k) => (
+              <li key={`${b.weId}-${k}`}>
+                {exerciseById(b.exerciseId)?.name ?? 'Ukendt øvelse'}: {b.held} sek. <span className="over-target">({overTargetText(b.over)})</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {tut.length > 0 && (
+        <section className="card summary-tut" aria-label="Tid under spænding">
+          <p>
+            🐢 Tid under spænding: <strong>{formatTimeUnderTension(tut.reduce((a, t) => a + t.seconds, 0))}</strong>
+          </p>
+          {tut.length > 1 && (
+            <ul className="muted">
+              {tut.map((t) => (
+                <li key={t.weId}>
+                  {exerciseById(t.exerciseId)?.name ?? 'Ukendt øvelse'} @ {t.tempo}: {formatTimeUnderTension(t.seconds)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {tut.length === 1 && (
+            <small className="muted">
+              {exerciseById(tut[0].exerciseId)?.name ?? 'Ukendt øvelse'} @ {tut[0].tempo}
+            </small>
+          )}
+        </section>
+      )}
+
       {!!w?.finishers?.length && (
         <section className="card summary-finishers" aria-label="Finisher">
           <h2>⏱ Finisher</h2>
           <FinisherList finishers={w.finishers} />
+        </section>
+      )}
+
+      {wonChallenges.length > 0 && (
+        <section className="card summary-challenges" aria-label="Udfordring klaret">
+          {wonChallenges.map((c) => (
+            <p key={c.id} className="summary-challenge" role="status">
+              🏁 <strong>Udfordring klaret: {challengeName(state, c)}</strong> 🎉
+            </p>
+          ))}
         </section>
       )}
 

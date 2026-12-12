@@ -5,6 +5,20 @@ import type { AppState, Muscle } from '../types';
 import { isWorkSet, setVolume } from './core';
 import { DAY_MS, startOfWeek } from './calendar';
 import { loadedState } from './milestones';
+import { musclesOf } from './secondaryMuscles';
+
+/** En hjælpemuskel tæller som et halvt sæt (#569) */
+export const SECONDARY_SHARE = 0.5;
+
+/** Hvor meget ét sæt af hver øvelse tæller for hver muskel: 1 for den primære, ½ for hver hjælpemuskel */
+export function muscleWeights(exercises: AppState['exercises']): Map<string, [Muscle, number][]> {
+  const out = new Map<string, [Muscle, number][]>();
+  for (const e of exercises) {
+    const { primary, secondary } = musclesOf(e);
+    out.set(e.id, [[primary, 1], ...secondary.map((m): [Muscle, number] => [m, SECONDARY_SHARE])]);
+  }
+  return out;
+}
 
 export interface MuscleShare {
   muscle: Muscle;
@@ -15,17 +29,19 @@ export interface MuscleShare {
 /** Udførte sæt og volumen pr. muskelgruppe for træninger fra `sinceMs` (0 = alt) */
 export function muscleDistribution(state: AppState, sinceMs: number): MuscleShare[] {
   state = loadedState(state);
-  const muscleOf = new Map(state.exercises.map((e) => [e.id, e.muscle]));
+  const weights = muscleWeights(state.exercises);
   const out = new Map<Muscle, MuscleShare>(MUSCLES.map((m) => [m, { muscle: m, sets: 0, volume: 0 }]));
   for (const w of state.history) {
     if (w.startedAt < sinceMs) continue;
     for (const we of w.exercises) {
-      const share = out.get(muscleOf.get(we.exerciseId) as Muscle);
-      if (!share) continue;
-      for (const s of we.sets) {
-        if (!isWorkSet(s)) continue;
-        share.sets++;
-        share.volume += setVolume(s);
+      for (const [m, part] of weights.get(we.exerciseId) ?? []) {
+        const share = out.get(m);
+        if (!share) continue;
+        for (const s of we.sets) {
+          if (!isWorkSet(s)) continue;
+          share.sets += part;
+          share.volume += setVolume(s) * part;
+        }
       }
     }
   }
@@ -58,7 +74,7 @@ export function setTargetsOf(state: Partial<Pick<AppState, 'setTargets'>>): Reco
 
 export interface WeeklySetRow {
   muscle: Muscle;
-  /** Udførte arbejdssæt i denne uge (mandag–søndag), inkl. den aktive træning */
+  /** Udførte arbejdssæt i denne uge (mandag–søndag), inkl. den aktive træning. Hjælpemuskler tæller ½ (#569). */
   done: number;
   target: number | null;
   reached: boolean;
@@ -69,15 +85,16 @@ export function weeklySetProgress(state: AppState, now: number): WeeklySetRow[] 
   const from = startOfWeek(now);
   // Næste mandag (tirsdag i næste uge → ugens start), så sommertid ikke flytter grænsen
   const nextMonday = startOfWeek(from + 8 * DAY_MS);
-  const muscleOf = new Map(state.exercises.map((e) => [e.id, e.muscle]));
+  const weights = muscleWeights(state.exercises);
   const counts = new Map<Muscle, number>(MUSCLES.map((m) => [m, 0]));
   const workouts = state.active ? [...state.history, state.active] : state.history;
   for (const w of workouts) {
     if (w.startedAt < from || w.startedAt >= nextMonday) continue;
     for (const we of w.exercises) {
-      const m = muscleOf.get(we.exerciseId);
-      if (!m || !counts.has(m)) continue;
-      counts.set(m, counts.get(m)! + we.sets.filter(isWorkSet).length);
+      const n = we.sets.filter(isWorkSet).length;
+      for (const [m, part] of weights.get(we.exerciseId) ?? []) {
+        if (counts.has(m)) counts.set(m, counts.get(m)! + n * part);
+      }
     }
   }
   const targets = setTargetsOf(state);
@@ -98,7 +115,7 @@ export interface MuscleRecovery {
   lastTrainedAt: number | null;
   /** Hele kalenderdage siden (0 = i dag, null = aldrig) */
   daysSince: number | null;
-  /** Udførte arbejdssæt de sidste 7 dage */
+  /** Udførte arbejdssæt de sidste 7 dage (hjælpemuskler tæller ½) */
   hardSets7d: number;
   lastWorkoutId: string | null;
   status: RecoveryStatus;
@@ -121,7 +138,7 @@ function calendarDaysBetween(from: number, to: number): number {
 
 /** Hvor hvilet er hver muskelgruppe? Udregnes fra historikken – intet gemmes. */
 export function muscleRecovery(state: Pick<AppState, 'history' | 'exercises'>, now: number): MuscleRecovery[] {
-  const muscleOf = new Map(state.exercises.map((e) => [e.id, e.muscle]));
+  const weights = muscleWeights(state.exercises);
   const rows = new Map<Muscle, MuscleRecovery & { sets48h: number }>(
     MUSCLES.map((m) => [
       m,
@@ -131,16 +148,20 @@ export function muscleRecovery(state: Pick<AppState, 'history' | 'exercises'>, n
   for (const w of state.history) {
     if (!w.finishedAt || w.startedAt > now) continue;
     for (const we of w.exercises) {
-      const row = rows.get(muscleOf.get(we.exerciseId) as Muscle);
-      if (!row) continue;
-      const sets = we.sets.filter(isWorkSet).length;
-      if (!sets) continue;
-      if (row.lastTrainedAt === null || w.startedAt > row.lastTrainedAt) {
-        row.lastTrainedAt = w.startedAt;
-        row.lastWorkoutId = w.id;
+      const done = we.sets.filter(isWorkSet).length;
+      if (!done) continue;
+      // Hjælpemuskler er også trænet, men med halv belastning (#569)
+      for (const [m, part] of weights.get(we.exerciseId) ?? []) {
+        const row = rows.get(m);
+        if (!row) continue;
+        const sets = done * part;
+        if (row.lastTrainedAt === null || w.startedAt > row.lastTrainedAt) {
+          row.lastTrainedAt = w.startedAt;
+          row.lastWorkoutId = w.id;
+        }
+        if (now - w.startedAt <= 7 * 24 * HOUR) row.hardSets7d += sets;
+        if (now - w.startedAt <= 48 * HOUR) row.sets48h += sets;
       }
-      if (now - w.startedAt <= 7 * 24 * HOUR) row.hardSets7d += sets;
-      if (now - w.startedAt <= 48 * HOUR) row.sets48h += sets;
     }
   }
   return [...rows.values()].map(({ sets48h, ...row }) => {

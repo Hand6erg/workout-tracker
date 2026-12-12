@@ -58,6 +58,20 @@ function blockSetOrder(block: WorkoutExercise[]): (SetRef & { done: boolean })[]
   return out;
 }
 
+/** Det første sæt i træningens rækkefølge (blok for blok, supersæt runde for runde), der opfylder `match` (#575) */
+export function firstSetInOrder(workout: Pick<Workout, 'exercises'>, match: (s: SetEntry) => boolean): SetRef | null {
+  for (const bl of exerciseBlocks(workout.exercises)) {
+    const rounds = Math.max(0, ...bl.map((e) => e.sets.length));
+    for (let k = 0; k < rounds; k++) {
+      for (const e of bl) {
+        const set = e.sets[k];
+        if (set && match(set)) return { weId: e.id, setId: set.id };
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * Næste ufærdige sæt efter det sæt, der lige er krydset af (#389): først resten af øvelsen (i et supersæt
  * skiftes der mellem øvelserne runde for runde), så den næste øvelse med ufærdige sæt, og til sidst evt.
@@ -134,6 +148,12 @@ export type WorkoutChange =
   | { type: 'FILL_BACK_OFF'; weId: string }
   | { type: 'RENAME_WORKOUT'; name: string }
   | { type: 'SET_EXERCISE_NOTE'; weId: string; note: string }
+  /** Variant af en øvelse i træningen (#479); tom tekst = ingen variant */
+  | { type: 'SET_EXERCISE_VARIATION'; weId: string; variation: string }
+  /** Løftetempo på en øvelse i træningen (#561), fx "3-1-1-0"; null = intet tempo. Ugyldigt tempo ignoreres. */
+  | { type: 'SET_EXERCISE_TEMPO'; weId: string; tempo: string | null }
+  /** Metronomens talte reps (#562) i øvelsens næste ikke-afkrydsede sæt */
+  | { type: 'FILL_TEMPO_REPS'; weId: string; reps: number }
   | { type: 'SET_WORKOUT_NOTE'; note: string }
   | { type: 'ADD_EXERCISES'; exerciseIds: string[] }
   | { type: 'REMOVE_EXERCISE'; weId: string }
@@ -154,6 +174,8 @@ export type WorkoutChange =
   | { type: 'STOP_SET_TIMER'; weId: string; setId: string; now: number }
   /** Sæt-mærke (#243): sæt eller fjern (tag: null) drop/failure/AMRAP på et sæt */
   | { type: 'SET_SET_TAG'; weId: string; setId: string; tag: SetTag | null }
+  /** Note on a single set (#644); empty text removes it, max 80 characters */
+  | { type: 'SET_SET_NOTE'; weId: string; setId: string; note: string }
   /** Indsætter et drop-sæt lige under sættet med ~20 % lettere vægt (#243) */
   | { type: 'ADD_DROP_SET'; weId: string; setId: string }
   /** Gør et sæt til opvarmning eller tilbage til arbejdssæt (#244). Opvarmning fjerner et evt. mærke. */
@@ -169,6 +191,9 @@ export type WorkoutChange =
 export const WORKOUT_CHANGES = new Set<string>([
   'RENAME_WORKOUT',
   'SET_EXERCISE_NOTE',
+  'SET_EXERCISE_VARIATION',
+  'SET_EXERCISE_TEMPO',
+  'FILL_TEMPO_REPS',
   'SET_WORKOUT_NOTE',
   'ADD_EXERCISES',
   'REMOVE_EXERCISE',
@@ -188,6 +213,7 @@ export const WORKOUT_CHANGES = new Set<string>([
   'START_SET_TIMER',
   'STOP_SET_TIMER',
   'SET_SET_TAG',
+  'SET_SET_NOTE',
   'ADD_DROP_SET',
   'SET_SET_WARMUP',
   'SET_DELOAD',

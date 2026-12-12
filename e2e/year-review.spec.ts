@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 async function pushWorkout(page: Page, weight: string) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -14,9 +15,8 @@ async function pushWorkout(page: Page, weight: string) {
 
 async function start(page: Page, at: Date) {
   await page.clock.setFixedTime(at);
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 }
 
 const history = (page: Page) => page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();

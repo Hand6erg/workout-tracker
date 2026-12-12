@@ -1,0 +1,42 @@
+# Løft backend on a real server (e.g. the Azure VM), with automatic HTTPS:
+#   cp .env.example .env   # then fill in real values
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#   curl https://$SITE_DOMAIN/health
+# Only Caddy (ports 80/443) is reachable from the internet. The API and the
+# database are only reachable inside the compose network.
+# Memory limits fit a small ~1 GB RAM VM (add a swap file on the VM too).
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    mem_limit: 384m
+
+  api:
+    environment:
+      DATABASE_URL: postgres://loeft:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@db:5432/loeft
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env (at least 32 random characters)}
+      CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS must be set in .env}
+    ports: !reset []
+    mem_limit: 256m
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN must be set in .env (e.g. loeft.westeurope.cloudapp.azure.com)}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 128m
+
+volumes:
+  caddy-data:
+  caddy-config:

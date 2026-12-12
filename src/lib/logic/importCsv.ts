@@ -178,7 +178,7 @@ export function parseImportDuration(v: string | undefined): number | null {
 }
 
 /** Kort, stabil hash (FNV-1a) til id'er */
-function hash(s: string): string {
+export function importHash(s: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
@@ -254,7 +254,7 @@ export function parseImportCsv(text: string): ImportParseResult {
     const key = `${startedAt}|${workoutName}`;
     let w = workouts.get(key);
     if (!w) {
-      const id = `import-${hash(key)}`;
+      const id = `import-${importHash(key)}`;
       w = { id, name: workoutName, startedAt, exercises: [] };
       const dur = parseImportDuration(get(r, 'duration'));
       if (dur) w.finishedAt = startedAt + dur * 1000;

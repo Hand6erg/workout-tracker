@@ -4,12 +4,19 @@ import { useMemo, useState } from 'react';
 import { GoalsSection } from '../components/GoalsSection';
 import { LifetimeCard } from '../components/LifetimeCard';
 import { PercentTable } from '../components/PercentTable';
+import { OneRmCalcButton } from '../components/OneRmCalc';
 import { RepMaxTable } from '../components/RepMaxTable';
 import { RestControls } from '../components/RestPicker';
 import { WeightStepSection } from '../components/WeightStepSection';
+import { MergeSheet } from '../components/MergeSheet';
+import { DuplicateCard } from '../components/DuplicateCard';
 import { Chips, ConfirmButton, Empty, Modal } from '../components/ui';
 import {
   exerciseHistory,
+  historyForVariation,
+  variationsUsed,
+  tempoSuffix,
+  setNoteLabel,
   formatRpe,
   exerciseKind,
   formatClock,
@@ -25,6 +32,11 @@ import {
   defaultPattern,
   exercisePattern,
   forgottenExercises,
+  musclesOf,
+  musclesText,
+  searchExercises,
+  hiddenExercises,
+  searchHint,
   MOVEMENT_PATTERNS,
   PATTERN_NAMES,
   type PersonalRecords,
@@ -48,15 +60,18 @@ export function ExercisesView() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const favs = new Set(state.favorites ?? []);
     const match = (e: Exercise) => (filter === FAVORITES ? favs.has(e.id) : !filter || e.muscle === filter);
-    return state.exercises
-      .filter((e) => match(e) && (!q || e.name.toLowerCase().includes(q)))
-      .sort((a, b) => a.name.localeCompare(b.name, 'da'));
-  }, [state.exercises, state.favorites, query, filter]);
+    // Tilgivende søgning (#611): bedste match først; uden søgning alfabetisk
+    // Skjulte øvelser (#653) står kun i listen, når man søger efter dem
+    const searching = !!query.trim();
+    const hits = searchExercises(state, query).filter((h) => match(h.exercise) && (searching || !h.exercise.hidden));
+    if (!query.trim()) hits.sort((a, b) => a.exercise.name.localeCompare(b.exercise.name, 'da'));
+    return hits;
+  }, [state, query, filter]);
 
   const open = state.exercises.find((e) => e.id === openId);
+  const hidden = hiddenExercises(state);
 
   return (
     <div className="page">
@@ -66,6 +81,7 @@ export function ExercisesView() {
           + Ny
         </button>
       </div>
+      <DuplicateCard />
       <input className="search" type="search" placeholder="Søg" value={query} onChange={(e) => setQuery(e.target.value)} />
       <Chips<Filter> options={[FAVORITES, FORGOTTEN, ...MUSCLES]} value={filter} onChange={setFilter} label="Filtrer øvelser" />
       {filter === FORGOTTEN ? (
@@ -73,31 +89,65 @@ export function ExercisesView() {
       ) : (
         <>
           <ul className="list">
-            {list.map((e) => (
+            {list.map((h) => {
+              const e = h.exercise;
+              const hint = searchHint(h);
+              return (
               <li key={e.id} className="fav-row">
                 <FavoriteButton exerciseId={e.id} name={e.name} />
                 <button className="list-row" onClick={() => setOpenId(e.id)}>
                   <span>
                     <strong>{e.name}</strong>
+                    {hint && <small className="search-hint">{hint}</small>}
                     <small>
                       {e.muscle} · {e.equipment}
                       {e.custom ? ' · egen' : ''}
                       {e.kind === 'time' || e.kind === 'distance' ? <b className="kind-tag">{KIND_LABEL[e.kind]}</b> : null}
+                      {e.hidden ? <b className="kind-tag hidden-tag">skjult</b> : null}
                     </small>
                   </span>
                   <span className="muted">›</span>
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
           {!list.length && (
             <Empty>{filter === FAVORITES && !query.trim() ? 'Ingen favoritter endnu – tryk ☆ ved en øvelse.' : 'Ingen øvelser matcher.'}</Empty>
           )}
+          {hidden.length > 0 && !query.trim() && <HiddenList hidden={hidden} onOpen={setOpenId} />}
         </>
       )}
       {creating && <NewExercise onClose={() => setCreating(false)} />}
-      {open && <ExerciseDetail ex={open} onClose={() => setOpenId(null)} />}
+      {open && <ExerciseDetail ex={open} onClose={() => setOpenId(null)} onOpen={setOpenId} />}
     </div>
+  );
+}
+
+/** "Vis skjulte (n)" (#653): de skjulte øvelser nederst i listen, hver med "Vis igen" */
+function HiddenList({ hidden, onOpen }: { hidden: Exercise[]; onOpen: (id: string) => void }) {
+  const { dispatch } = useStore();
+  const sorted = [...hidden].sort((a, b) => a.name.localeCompare(b.name, 'da'));
+  return (
+    <details className="dropped hidden-list">
+      <summary>Vis skjulte ({hidden.length})</summary>
+      <ul className="list" aria-label="Skjulte øvelser">
+        {sorted.map((e) => (
+          <li key={e.id} className="dropped-row">
+            <button className="link-like" onClick={() => onOpen(e.id)}>
+              {e.name}
+            </button>
+            <button
+              className="btn-secondary small"
+              aria-label={`Vis ${e.name} igen`}
+              onClick={() => dispatch({ type: 'SET_EXERCISE_HIDDEN', exerciseId: e.id, hidden: false })}
+            >
+              Vis igen
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -105,9 +155,9 @@ export function ExercisesView() {
 function ForgottenList({ query, onOpen }: { query: string; onOpen: (id: string) => void }) {
   const { state, dispatch } = useStore();
   const now = Date.now();
-  const q = query.trim().toLowerCase();
   const byId = new Map(state.exercises.map((e) => [e.id, e]));
-  const matches = (id: string) => !q || (byId.get(id)?.name.toLowerCase().includes(q) ?? false);
+  const found = new Set(searchExercises(state, query).map((h) => h.exercise.id));
+  const matches = (id: string) => found.has(id);
   const list = forgottenExercises(state, now).filter((x) => matches(x.exerciseId));
   const dropped = (state.droppedExercises ?? []).filter((id) => byId.has(id));
   return (
@@ -139,7 +189,7 @@ function ForgottenList({ query, onOpen }: { query: string; onOpen: (id: string) 
           })}
         </ul>
       ) : (
-        <Empty>{q ? 'Ingen øvelser matcher.' : 'Ingen glemte øvelser – flot!'}</Empty>
+        <Empty>{query.trim() ? 'Ingen øvelser matcher.' : 'Ingen glemte øvelser – flot!'}</Empty>
       )}
       {dropped.length > 0 && (
         <details className="dropped">
@@ -182,19 +232,24 @@ export function FavoriteButton({ exerciseId, name, big }: { exerciseId: string; 
   );
 }
 
-function NewExercise({ onClose }: { onClose: () => void }) {
+export function NewExercise({ onClose, initialName = '', onSaved }: { onClose: () => void; initialName?: string; onSaved?: (id: string) => void }) {
   const { dispatch } = useStore();
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName);
   const [muscle, setMuscle] = useState<Muscle>('Bryst');
   const [equipment, setEquipment] = useState<Equipment>('Stang');
   const [kind, setKind] = useState<ExerciseKind>('reps');
   // Bevægelse (#369): følger muskelgruppen, indtil brugeren selv vælger
   const [pickedPattern, setPickedPattern] = useState<MovementPattern | null>(null);
   const pattern = pickedPattern ?? defaultPattern(muscle, name);
+  // Sekundære muskler (#570): den primære kan aldrig også være sekundær
+  const [secondary, setSecondary] = useState<Muscle[]>([]);
+  const helpers = secondary.filter((m) => m !== muscle);
 
   const save = () => {
     if (!name.trim()) return;
-    dispatch({ type: 'ADD_CUSTOM_EXERCISE', id: uid(), name, muscle, equipment, kind, pattern });
+    const id = uid();
+    dispatch({ type: 'ADD_CUSTOM_EXERCISE', id, name, muscle, equipment, kind, pattern, secondaryMuscles: helpers });
+    onSaved?.(id);
     onClose();
   };
 
@@ -220,6 +275,7 @@ function NewExercise({ onClose }: { onClose: () => void }) {
           ))}
         </select>
       </label>
+      <SecondaryMusclesField primary={muscle} value={helpers} onChange={setSecondary} />
       <PatternField value={pattern} onChange={setPickedPattern} />
       <label className="field">
         Udstyr
@@ -240,6 +296,23 @@ function NewExercise({ onClose }: { onClose: () => void }) {
         </select>
       </label>
     </Modal>
+  );
+}
+
+/** "Sekundære muskler": slå hjælpemuskler til og fra – alle muskler undtagen den primære (#570) */
+function SecondaryMusclesField({ primary, value, onChange }: { primary: Muscle; value: Muscle[]; onChange: (m: Muscle[]) => void }) {
+  const toggle = (m: Muscle) => onChange(value.includes(m) ? value.filter((x) => x !== m) : [...value, m]);
+  return (
+    <div className="field secondary-muscles">
+      <span id="secondary-muscles-label">Sekundære muskler</span>
+      <div className="chips" role="group" aria-labelledby="secondary-muscles-label">
+        {MUSCLES.filter((m) => m !== primary).map((m) => (
+          <button key={m} type="button" className={`chip${value.includes(m) ? ' on' : ''}`} aria-pressed={value.includes(m)} onClick={() => toggle(m)}>
+            {m}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -272,10 +345,16 @@ function SideBalanceLine({ exerciseId }: { exerciseId: string }) {
 }
 
 /** Øvelsens side med rekorder og graf – bruges også fra "Rekorder" i Profil (#164) */
-export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
+export function ExerciseDetail({ ex, onClose, onOpen }: { ex: Exercise; onClose: () => void; onOpen?: (exerciseId: string) => void }) {
   const unit = useUnit();
   const { state, dispatch } = useStore();
-  const hist = exerciseHistory(state.history, ex.id, state);
+  const [merging, setMerging] = useState(false);
+  // Variant-filter (#482): null = "Alle", '' = "Standard", ellers en brugt variant
+  const used = variationsUsed(state, ex.id);
+  const [filter, setFilter] = useState<string | null>(null);
+  const active = filter !== null && filter !== '' && !used.some((v) => v.toLowerCase() === filter.toLowerCase()) ? null : filter;
+  const shown = active === null ? state : { ...state, history: historyForVariation(state.history, ex.id, active) };
+  const hist = exerciseHistory(shown.history, ex.id, state);
   const pattern = exercisePattern(ex);
   const best = Math.max(0, ...hist.map((h) => h.best1RM));
   const kind = exerciseKind(state, ex.id);
@@ -298,6 +377,14 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
         </p>
         <FavoriteButton exerciseId={ex.id} big />
       </div>
+      <p className="muscles-line">{musclesText(ex)}</p>
+      {ex.custom && (
+        <SecondaryMusclesField
+          primary={ex.muscle}
+          value={musclesOf(ex).secondary}
+          onChange={(muscles) => dispatch({ type: 'SET_SECONDARY_MUSCLES', exerciseId: ex.id, muscles, now: Date.now() })}
+        />
+      )}
       {ex.custom && (
         <PatternField value={pattern} onChange={(p) => dispatch({ type: 'SET_EXERCISE_PATTERN', exerciseId: ex.id, pattern: p })} />
       )}
@@ -320,10 +407,24 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
       {kind === 'reps' && <WeightStepSection exerciseId={ex.id} />}
       {kind === 'reps' && <GoalsSection exerciseId={ex.id} />}
       <PercentTable exerciseId={ex.id} />
+      {kind === 'reps' && <OneRmCalcButton exerciseId={ex.id} />}
+      {used.length > 0 && (
+        <div className="chips variation-filter" role="group" aria-label="Vis variant">
+          {[
+            { id: null, label: 'Alle' },
+            { id: '', label: 'Standard' },
+            ...used.map((v) => ({ id: v, label: v })),
+          ].map((c) => (
+            <button key={c.id === null ? '*' : `v:${c.id}`} className={`chip${active === c.id ? ' on' : ''}`} aria-pressed={active === c.id} onClick={() => setFilter(c.id)}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
       {!hist.length ? (
         <>
           <Empty>Du har ikke lavet denne øvelse endnu.</Empty>
-          <Records records={personalRecords(state, ex.id)} />
+          <Records records={personalRecords(state, ex.id, active)} />
         </>
       ) : (
         <>
@@ -345,18 +446,22 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
             </div>
           </div>
           <LifetimeCard exerciseId={ex.id} />
-          <StrengthChart exerciseId={ex.id} />
-          <RepMaxTable exerciseId={ex.id} />
-          <Records records={personalRecords(state, ex.id)} />
+          <StrengthChart exerciseId={ex.id} history={shown.history} />
+          <RepMaxTable exerciseId={ex.id} history={shown.history} />
+          <Records records={personalRecords(state, ex.id, active)} />
           <h3 className="section">Historik</h3>
           <ul className="list">
             {hist.map((h) => (
               <li key={h.workoutId} className="list-row static">
                 <span>
-                  <strong>{shortDate.format(h.date)}</strong>
+                  <strong>
+                    {shortDate.format(h.date)}
+                    {h.variation && <span className="muted"> · {h.variation}</span>}
+                    {h.tempo && <span className="muted">{tempoSuffix(h.tempo)}</span>}
+                  </strong>
                   <small>
                     {h.sets
-                      .map((s) => formatSet(s, isBodyweightReps(state, ex.id), unit) + (formatRpe(s.rpe) ? ` @ RPE ${formatRpe(s.rpe)}` : '') + setTagSuffix(s))
+                      .map((s) => formatSet(s, isBodyweightReps(state, ex.id), unit) + (formatRpe(s.rpe) ? ` @ RPE ${formatRpe(s.rpe)}` : '') + setTagSuffix(s) + (s.note ? ` (${setNoteLabel(s.note)})` : ''))
                       .join(' · ')}
                   </small>
                 </span>
@@ -365,6 +470,39 @@ export function ExerciseDetail({ ex, onClose }: { ex: Exercise; onClose: () => v
             ))}
           </ul>
         </>
+      )}
+      <section className="hide-exercise" aria-label="Skjul øvelse">
+        {ex.hidden ? (
+          <>
+            <p className="muted">Øvelsen er skjult fra listerne. Historik og rekorder er gemt.</p>
+            <button className="btn-secondary" onClick={() => dispatch({ type: 'SET_EXERCISE_HIDDEN', exerciseId: ex.id, hidden: false })}>
+              Vis igen
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="btn-secondary" onClick={() => dispatch({ type: 'SET_EXERCISE_HIDDEN', exerciseId: ex.id, hidden: true })}>
+              Skjul øvelsen
+            </button>
+            <p className="muted small-note">Bruger du den aldrig? Skjul den fra listerne – historik og rekorder beholdes.</p>
+          </>
+        )}
+      </section>
+      {ex.custom && (
+        <button className="btn-secondary merge-open" onClick={() => setMerging(true)}>
+          Slå sammen med …
+        </button>
+      )}
+      {merging && (
+        <MergeSheet
+          fromId={ex.id}
+          onClose={() => setMerging(false)}
+          onMerged={(intoId) => {
+            setMerging(false);
+            if (onOpen) onOpen(intoId);
+            else onClose();
+          }}
+        />
       )}
     </Modal>
   );

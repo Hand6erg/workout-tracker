@@ -32,6 +32,10 @@ export interface Exercise {
   weightStep?: number;
   /** Back-off-procent (#465), 5–30 i spring af 5. Mangler = 10 % */
   backOffPct?: number;
+  /** Hjælpemuskler for en egen øvelse (#568), tæller som ½ sæt. Mangler = ingen */
+  secondaryMuscles?: Muscle[];
+  /** Skjult fra lister og vælgere (#652). Historik, rekorder og skabeloner er uændrede. Mangler = vist */
+  hidden?: true;
 }
 
 /** Bevægelsesmønster: pres, træk, ben eller mave (#367) */
@@ -63,6 +67,8 @@ export interface SetEntry {
   repsRight?: string;
   /** "Det er rigtigt" (#443): sættet er bekræftet og markeres aldrig som en mulig tastefejl. Mangler i gamle data. */
   confirmed?: true;
+  /** Short note on this set (#644), e.g. "Fik hjælp". Max 80 characters. Missing in old data. */
+  note?: string;
 }
 
 /** Sæt-mærker (#243). Drop-sæt tæller i volumen, men aldrig som rekord eller "sidste gang". */
@@ -81,6 +87,14 @@ export interface WorkoutExercise {
   repMax?: number;
   /** "1 topsæt + back-off" fra skabelonen (#467): udfyld resten, når topsættet krydses af */
   backOff?: boolean;
+  /** Variant af øvelsen i denne træning (#479), fx "Pause" eller "Smalt greb". Mangler = standardudgaven. */
+  variation?: string;
+  /** Løftetempo (#561), fx "3-1-1-0" (ned – bund – op – top i sekunder, X = eksplosivt). Mangler = intet tempo. */
+  tempo?: string;
+  /** Måltid i sekunder for tidssæt (#553), fra skabelonen. Mangler = intet mål (så bruges sidste gang). */
+  targetSeconds?: number;
+  /** Venter på en ledig maskine (#627) – flyttet til sidst i træningen. Mangler = ikke parkeret. */
+  parked?: boolean;
 }
 
 export interface Workout {
@@ -97,6 +111,8 @@ export interface Workout {
   note?: string;
   /** Skabelonen træningen blev startet fra (til programmet, #106) */
   templateId?: string;
+  /** Træningsstedet træningen blev lavet på (#502). Mangler i gamle data. */
+  gymId?: string;
   /** Den afsluttede træning, denne gentager (#149). "Forrige" hentes derfra. Mangler = seneste gang. */
   repeatOf?: string;
   /** Hvornår træningen sidst blev rettet efter den var afsluttet (til fletning mellem enheder, #91) */
@@ -109,6 +125,12 @@ export interface Workout {
   feeling?: number;
   /** Energi før træningen (#381). Mangler = ikke angivet. */
   energy?: Energy;
+  /** "Fortsæt træningen" (#526): when the "forgot to finish?" question was last dismissed (ms). Only on the running workout. */
+  keptGoingAt?: number;
+  /** Arbejdssæt i træningen, da den blev afsluttet (#575) – før uafkrydsede sæt blev fjernet. Mangler i gamle data. */
+  plannedSets?: number;
+  /** Set only on a new past workout in the editor (#637) that is not saved to History yet. Removed on save. */
+  pastDraft?: true;
 }
 
 /** Energi før en træning (#381) */
@@ -124,6 +146,12 @@ export interface TemplateExercise {
   repMax?: number;
   /** "1 topsæt + back-off" (#467): resten af sættene udfyldes automatisk fra topsættet */
   backOff?: boolean;
+  /** Variant (#480), fx "Pause". Mangler = standardudgaven. */
+  variation?: string;
+  /** Løftetempo (#561), fx "3-1-1-0". Mangler = intet tempo. */
+  tempo?: string;
+  /** Måltid i sekunder for tidssæt (#553), fx 60 for planke. Mangler = intet mål. */
+  targetSeconds?: number;
 }
 
 /** Største tilladte rep-tal i et rep-interval (#257) */
@@ -135,7 +163,20 @@ export interface Template {
   exercises: TemplateExercise[];
   /** Hvornår skabelonen sidst blev ændret (til fletning mellem enheder) */
   updatedAt?: number;
+  /** Mappen, skabelonen ligger i (#517). Ingen = uden mappe. */
+  folder?: string;
+  /** Lagt i "Arkiv" (#517) – mappen huskes, så den kommer tilbage samme sted */
+  archived?: true;
+  /** Plads i sin gruppe på startskærmen (#517). Ingen = rækkefølgen i listen. */
+  position?: number;
 }
+
+/** Et slettet element i papirkurven (#658) med tidspunktet for sletningen */
+export type TrashItem = { id: string; deletedAt: number } & (
+  | { kind: 'workout'; workout: Workout }
+  | { kind: 'template'; template: Template; index: number }
+  | { kind: 'measurement'; measurement: BodyMeasurement }
+);
 
 export interface RestTimer {
   endsAt: number;
@@ -219,6 +260,27 @@ export interface StallDismissal {
   sessions: number;
 }
 
+/** Et træningssted (#502), fx "Hjemme" med 15 kg stang og få skiver */
+export interface Gym {
+  id: string;
+  name: string;
+  /** Stangvægt i kg */
+  barWeight: number;
+  /** Skivestørrelser (kg), tungeste først */
+  plates: number[];
+  /** Udstyr, stedet ikke har */
+  missingEquipment: Equipment[];
+}
+
+/** En indtastning i 1RM-beregneren (#547): vægt i kg × reps */
+export interface OneRmCalcInput {
+  weight: number;
+  reps: number;
+}
+
+/** Formel til DOTS-styrkescoren (#603) */
+export type StrengthFormula = 'male' | 'female';
+
 export interface AppState {
   version: 1;
   exercises: Exercise[];
@@ -239,6 +301,14 @@ export interface AppState {
   barWeight: number;
   /** Skivestørrelser man har adgang til (kg) */
   plates: number[];
+  /** Træningssteder med egen stang, skiver og manglende udstyr (#502). Mangler i gamle data. */
+  gyms?: Gym[];
+  /** Skabelonmapper i den gemte rækkefølge (#517). "Arkiv" er ikke med – den ligger altid sidst. */
+  templateFolders?: string[];
+  /** Sammenfoldede mapper på startskærmen (#518) – kun på denne enhed. Mangler = kun "Arkiv" er foldet sammen. */
+  collapsedFolders?: string[];
+  /** Det valgte træningssted (#502). `barWeight`/`plates` ovenfor er altid dets stang og skiver. */
+  activeGymId?: string;
   /** Stangvægt i lb, når enheden er lb (#347). Kg-indstillingen ovenfor røres ikke. */
   barWeightLb: number;
   /** Skivestørrelser i lb, når enheden er lb (#347) */
@@ -253,6 +323,10 @@ export interface AppState {
   restSound: boolean;
   /** Vibration, når pausen er ved at være / er slut */
   restVibrate: boolean;
+  /** Besked på låseskærmen, når pausen er slut (#883). Slået fra som standard; mangler i gamle data. Kun på denne enhed. */
+  restNotify?: boolean;
+  /** Papirkurv (#658): slettede træninger, skabeloner og kropsmål i 30 dage, nyeste først. Mangler i gamle data. */
+  trash?: TrashItem[];
   /** Hold skærmen tændt, mens en træning er i gang (#154) */
   keepAwake: boolean;
   /** Vis RPE-feltet i træningen (#237). Loggede RPE-værdier beholdes, når det er slået fra. */
@@ -279,12 +353,22 @@ export interface AppState {
   favorites: string[];
   /** Øvelser, brugeren bevidst har droppet (#450) – vises ikke som "Ikke trænet længe". Tom i gamle data. */
   droppedExercises: string[];
+  /** Par af øvelser, brugeren har sagt er "to forskellige" (#583) – nøgler fra `duplicatePairKey`. Mangler i gamle data. */
+  notDuplicates?: string[];
   /** "Skjul" på "Du har ikke lavet …"-kortet (#452): øvelses-id → skjult indtil dette tidspunkt. Kun på denne enhed. */
   forgottenSnoozed: Record<string, number>;
+  /** "Skjul" på "På denne dag"-kortet (#672): id for den skjulte træning. null = intet skjult. Mangler i gamle data. */
+  onThisDayHidden?: string | null;
   /** Kropsvægt (kg) fra Profil – bruges til kropsvægtsøvelser, når der ikke er et kropsmål (#206). null = ikke angivet. */
   bodyWeight: number | null;
   /** Målvægt i kg (#458). null = intet mål. */
   targetWeight: number | null;
+  /** Sidste vægt × reps i 1RM-beregneren (#547), så den er udfyldt næste gang. Mangler i data fra før. */
+  calcInput?: OneRmCalcInput | null;
+  /** DOTS-formel til styrkescoren (#603). Mangler/null = ikke valgt endnu. */
+  strengthFormula?: StrengthFormula | null;
+  /** Sidst valgte tid og muskler i "Lav en træning" (#597). Mangler i data fra før. */
+  quickPrefs?: { minutes: number; muscles: Muscle[] } | null;
   /** Ugentligt mål for arbejdssæt pr. muskelgruppe (#300). null = slået fra for den muskel. */
   setTargets: Record<Muscle, number | null>;
   /** Planlagte træningsdage (#322): 0 = mandag … 6 = søndag. Tom = ingen ugeplan. */
@@ -293,6 +377,12 @@ export interface AppState {
   goals: LiftGoal[];
   /** Pauser – ferie, sygdom – der ikke bryder stimen (#430) */
   breaks: TrainingBreak[];
+  /** Andre aktiviteter (#804), nyeste først. Mangler i gamle data. */
+  activities?: Activity[];
+  /** Tæl andre aktiviteter med i ugemål og stime (#804). Slået fra som standard. */
+  activitiesCount?: boolean;
+  /** Udfordringer (#540), fx "12 træninger på 30 dage". Mangler i gamle data. */
+  challenges?: Challenge[];
   /** Program: skabelon-id'er i rækkefølge (tom = intet program, #106) */
   program: string[];
   /** Antal "Spring over" siden den seneste træning i programmet (`after` = den træning, null = ingen endnu) */
@@ -303,10 +393,65 @@ export interface AppState {
   backupSnoozeUntil: number | null;
   /** "Nej tak" til kortet "Kom i gang med et færdigt program" (#425). Kun på denne enhed. */
   starterCardDismissed: boolean;
+  /** "Installér Løft"-kortet (#510): "Ikke nu" og de dage, appen er åbnet. Kun på denne enhed. Mangler i gamle data. */
+  installPrompt: InstallPrompt;
+  /** Import fra anden app (#473): navn i den importerede fil → Løfts øvelses-id. Huskes til næste import. Tom i gamle data. */
+  importMatches: Record<string, string>;
   /** Hvornår indstillingerne sidst blev ændret (0 = aldrig). Den nyeste ændring vinder ved fletning. */
   settingsAt: number;
   /** Slettede træninger, skabeloner, øvelser og kropsmål: id → tidspunkt. Så de forbliver slettede på alle enheder. */
   deleted: Record<string, number>;
+}
+
+/** Hvad der tæller i en udfordring (#540): træninger, kg løftet, reps af én øvelse eller uger i træk */
+export type ChallengeKind = 'workouts' | 'volume' | 'reps' | 'weeks';
+
+/** En udfordring med et mål og en frist (#540) */
+export interface Challenge {
+  id: string;
+  kind: ChallengeKind;
+  /** Målet: antal træninger, kg (volume), reps eller uger i træk */
+  target: number;
+  /** Midnat (lokal tid) for første dag */
+  startAt: number;
+  /** Længde i dage */
+  days: number;
+  /** Øvelsen for en reps-udfordring */
+  exerciseId?: string;
+  /** Navnet fra en indbygget udfordring, fx "50 tons på en måned" */
+  name?: string;
+  /** Hvornår målet blev nået (afslutningstidspunktet for træningen) */
+  completedAt?: number;
+  /** Hvornår udfordringen blev stoppet */
+  cancelledAt?: number;
+  /** Hvornår udfordringen sidst blev ændret (til fletning mellem enheder) */
+  updatedAt?: number;
+}
+
+/** "Installér Løft"-kortet (#510) */
+export interface InstallPrompt {
+  /** Seneste "Ikke nu" (null = aldrig) */
+  dismissedAt: number | null;
+  /** Antal gange "Ikke nu" er trykket (efter 2 vises kortet aldrig igen) */
+  asks: number;
+  /** Op til 2 forskellige dage (midnat), appen er åbnet */
+  openDays: number[];
+}
+
+/** Slags anden aktivitet (#804) */
+export type ActivityKind = 'løb' | 'gåtur' | 'cykling' | 'svømning' | 'fodbold' | 'yoga' | 'andet';
+
+/** En anden aktivitet (#804), fx en løbetur. Tæller aldrig i løftevolumen, rekorder eller styrketal. */
+export interface Activity {
+  id: string;
+  kind: ActivityKind;
+  /** Starttidspunkt */
+  startedAt: number;
+  /** Varighed i hele minutter (1–1440) */
+  minutes: number;
+  note?: string;
+  /** Hvornår aktiviteten sidst blev ændret (til fletning mellem enheder) */
+  updatedAt?: number;
 }
 
 /** Slags pause i træningen (#430) */
