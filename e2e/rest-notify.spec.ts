@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 /** Replaces the browser's Notification with a mock that answers `answer` and records every notification shown. */
 async function mockNotification(page: Page, answer: 'granted' | 'denied' | 'unsupported') {
@@ -76,4 +77,63 @@ test('uden understøttelse af beskeder er kontakten slået fra og forklaret (#88
   await openProfile(page);
   await expect(page.getByLabel(SWITCH)).toBeDisabled();
   await expect(page.getByText(/understøtter ikke beskeder/)).toBeVisible();
+});
+
+/** Pretends the phone is locked / another app is open (or back on screen) */
+async function setHidden(page: Page, hidden: boolean) {
+  await page.evaluate((hidden) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+}
+
+const shown = (page: Page) => page.evaluate(() => (window as unknown as { __shown: unknown[] }).__shown);
+
+/** Turns the alert on, sets a 30 s rest and finishes set 1 of bench press so the rest timer starts */
+async function startRestWithAlert(page: Page) {
+  await mockNotification(page, 'granted');
+  await page.clock.install();
+  await seedState(page, null);
+  await openProfile(page);
+  await page.getByLabel(SWITCH).check();
+  await page.getByLabel(/Pausetimer efter hvert sæt/).fill('30');
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+  await page.getByRole('button', { name: 'Start Push' }).click();
+  const bench = page.getByRole('region', { name: 'Aktiv træning' }).getByRole('article', { name: 'Bænkpres', exact: true });
+  await bench.getByLabel('Vægt sæt 1').fill('60');
+  await bench.getByLabel('Reps sæt 1').fill('5');
+  await bench.getByRole('button', { name: 'Udført sæt 1' }).click();
+  await expect(page.getByRole('status', { name: 'Pausetimer' })).toBeVisible();
+}
+
+test('pausen slutter mens appen er skjult: præcis én besked med næste sæt (#885)', async ({ page }) => {
+  await startRestWithAlert(page);
+  await setHidden(page, true);
+  await page.clock.runFor(10_000);
+  expect(await shown(page)).toEqual([]);
+  await page.clock.runFor(25_000);
+  await expect.poll(() => shown(page)).toEqual([{ title: 'Pausen er slut', body: 'Bænkpres – sæt 2' }]);
+  await page.clock.runFor(30_000);
+  await setHidden(page, false);
+  await setHidden(page, true);
+  await page.clock.runFor(5_000);
+  expect(await shown(page)).toHaveLength(1);
+});
+
+test('ingen besked, når appen er på skærmen (#885)', async ({ page }) => {
+  await startRestWithAlert(page);
+  await page.clock.runFor(35_000);
+  await expect(page.getByText('Pausen er slut 💪')).toBeVisible();
+  await page.clock.runFor(5_000);
+  expect(await shown(page)).toEqual([]);
+});
+
+test('ingen besked efter "Spring over" (#885)', async ({ page }) => {
+  await startRestWithAlert(page);
+  await page.getByRole('button', { name: 'Spring over' }).click();
+  await expect(page.getByRole('status', { name: 'Pausetimer' })).toHaveCount(0);
+  await setHidden(page, true);
+  await page.clock.runFor(40_000);
+  expect(await shown(page)).toEqual([]);
 });

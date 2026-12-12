@@ -33,7 +33,12 @@ export async function showNotification(n: RestNotification): Promise<boolean> {
     // fall through to the plain notification
   }
   try {
-    new Notification(n.title, options);
+    const shown = new Notification(n.title, options);
+    // Et tryk på beskeden bringer appen (og træningen) frem
+    shown.onclick = () => {
+      window.focus();
+      shown.close?.();
+    };
     return true;
   } catch {
     return false;

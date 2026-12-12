@@ -44,6 +44,9 @@ export function RestNotifySetting() {
         </p>
       )}
       {on && (
+        <p className="muted rest-global-note">Nogle telefoner (især iPhone) kan forsinke beskeden, mens appen ligger i baggrunden.</p>
+      )}
+      {on && (
         <button type="button" className="btn-ghost small" onClick={() => void showNotification(sampleRestNotification())}>
           🔔 Test besked
         </button>
