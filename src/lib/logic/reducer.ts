@@ -2,7 +2,7 @@
 
 import { STARTER_PROGRAMS } from '../starterPrograms';
 import { MAX_TEMPLATE_REPS, MUSCLES } from '../types';
-import type { ActivityKind, AppState, BodyMeasurement, BreakKind, Equipment, Exercise, ExerciseKind, IntervalConfig, LiftGoal, MovementPattern, Muscle, OneRmCalcInput, SetEntry, StrengthFormula, Template, TemplateExercise, Theme, WeightUnit, Workout, WorkoutExercise } from '../types';
+import type { ActivityKind, AppState, BodyMeasurement, BreakKind, EffortScale, Equipment, Exercise, ExerciseKind, IntervalConfig, LiftGoal, MovementPattern, Muscle, OneRmCalcInput, SetEntry, StrengthFormula, Template, TemplateExercise, Theme, WeightUnit, Workout, WorkoutExercise } from '../types';
 import { DEFAULT_PLATES, DEFAULT_PLATES_LB, dropSetWeight, exerciseKind, isDropSet, isSetFilled, num, uid, withSideReps } from './core';
 import { suspectFixPatch, suspectSet } from './typos';
 import { dropFromTrash, emptyTrash, restoreFromTrash } from './trash';
@@ -31,6 +31,7 @@ import { cleanTargetWeight } from './bodyTrend';
 import { PAST_DEFAULT_MINUTES, defaultPastStart } from './pastWorkout';
 import { withHidden } from './hiddenExercises';
 import { withSetNote } from './setNotes';
+import { isEffortScale } from './effort';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
 import { duplicatePairKey, mergeExercises } from './mergeExercises';
@@ -115,6 +116,7 @@ export type Action =
   | { type: 'SET_KEEP_AWAKE'; on: boolean }
   | { type: 'SET_REST_NOTIFY'; on: boolean }
   | { type: 'SET_SHOW_RPE'; on: boolean }
+  | { type: 'SET_EFFORT_SCALE'; scale: EffortScale }
   | { type: 'SET_UNIT'; unit: WeightUnit }
   | { type: 'SET_SHOW_TIME_LEFT'; on: boolean }
   /** Farvetema (#293). Ukendte værdier ignoreres. */
@@ -1017,6 +1019,8 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       return { ...state, keepAwake: action.on };
     case 'SET_SHOW_RPE':
       return { ...state, showRpe: action.on };
+    case 'SET_EFFORT_SCALE':
+      return isEffortScale(action.scale) ? { ...state, effortScale: action.scale } : state;
     case 'SET_UNIT':
       return isWeightUnit(action.unit) && action.unit !== state.unit ? { ...state, unit: action.unit } : state;
     case 'SET_SHOW_TIME_LEFT':

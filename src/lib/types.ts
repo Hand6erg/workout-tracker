@@ -281,6 +281,9 @@ export interface OneRmCalcInput {
 /** Formel til DOTS-styrkescoren (#603) */
 export type StrengthFormula = 'male' | 'female';
 
+/** Skala for anstrengelse (#677): RPE 6–10 eller RIR 0–4+ */
+export type EffortScale = 'rpe' | 'rir';
+
 export interface AppState {
   version: 1;
   exercises: Exercise[];
@@ -331,6 +334,8 @@ export interface AppState {
   keepAwake: boolean;
   /** Vis RPE-feltet i træningen (#237). Loggede RPE-værdier beholdes, når det er slået fra. */
   showRpe: boolean;
+  /** Skala for hvor hårdt et sæt var (#677): 'rpe' (standard) eller 'rir' (reps i reserve). Sæt gemmer altid RPE. Mangler i gamle data. */
+  effortScale?: EffortScale;
   /** Vægtenhed (#344): 'kg' (standard) eller 'lb'. Loggen gemmes altid i kg. */
   unit: WeightUnit;
   /** "ca. 15 min tilbage" i den aktive træning (#281) */

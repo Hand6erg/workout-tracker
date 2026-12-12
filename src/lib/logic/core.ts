@@ -43,6 +43,7 @@ export function initialState(): AppState {
     restNotify: false,
     keepAwake: true,
     showRpe: true,
+    effortScale: 'rpe',
     unit: 'kg',
     showTimeLeft: true,
     theme: 'dark',
