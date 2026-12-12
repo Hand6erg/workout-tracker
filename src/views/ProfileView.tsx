@@ -25,6 +25,7 @@ import { ChallengesSection } from '../components/ChallengesSection';
 import { OneRmCalcSection } from '../components/OneRmCalc';
 import { StrengthScoreCard } from '../components/StrengthScoreCard';
 import { ConfirmButton, Empty } from '../components/ui';
+import { TrashSheet } from '../components/TrashSheet';
 import {
   BAR_OPTIONS_KG,
   BREAK_INFO,
@@ -52,6 +53,7 @@ import {
   weeklyVolume,
   withLoads,
   workoutVolume,
+  trashOf,
 } from '../lib/logic';
 import type { AppState } from '../lib/types';
 import type { ImportParseResult } from '../lib/logic';
@@ -66,6 +68,7 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
   const [msg, setMsg] = useState('');
   const [pendingRestore, setPendingRestore] = useState<AppState | null>(null);
   const [typoCheck, setTypoCheck] = useState(false);
+  const [trashOpen, setTrashOpen] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
   const [imported, setImported] = useState<ImportParseResult | null>(null);
   const restore = (next: AppState) => {
@@ -294,6 +297,10 @@ export function ProfileView({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
           Tjek for tastefejl
         </button>
         {typoCheck && <TypoCheckSheet onClose={() => setTypoCheck(false)} />}
+        <button className="btn-secondary" onClick={() => setTrashOpen(true)}>
+          Papirkurv ({trashOf(state).length})
+        </button>
+        {trashOpen && <TrashSheet onClose={() => setTrashOpen(false)} />}
         <button className="btn-secondary" onClick={() => fileRef.current?.click()}>
           Gendan backup
         </button>

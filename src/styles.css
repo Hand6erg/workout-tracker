@@ -1145,3 +1145,10 @@ button.year-cell { cursor: pointer; }
 .hidden-list .dropped-row > button:first-child { background: none; border: 0; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .rest-notify-setting { margin-bottom: 14px; }
 .rest-notify-setting .btn-ghost { margin-top: 4px; }
+
+/* Papirkurv (#659) */
+.trash-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.trash-item { display: grid; gap: 6px; }
+.trash-kind { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.trash-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.trash-empty { margin: 12px 0; }
