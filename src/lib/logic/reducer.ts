@@ -12,7 +12,8 @@ import { clampSetTarget, setTargetsOf } from './muscles';
 import { warmupBaseWeight, warmupSets, warmupSetsFor } from './plates';
 import { MAX_REST, normalizeSupersets, restAfterSet, roundComplete, withFreshSupersetIds, workIdxOf } from './rest';
 import { withNote } from './exercises';
-import { createTemplate } from './pasteProgram';
+import { createTemplate, createTemplates } from './pasteProgram';
+import { addInjury, deleteInjury, endInjury, skipInjuredExercise, type NewInjury } from './injuries';
 import { bumpWeightValue, validWeightStep, weightStep, weightStepLb } from './weightStep';
 import { isBodyweight } from './milestones';
 import { markGoalsReached, programPosition, programTemplates, starterPrefix } from './goals';
@@ -77,6 +78,10 @@ export type Action =
   /** Start en udfordring (#540) – en indbygget (`presetId`) eller ens egen (`challenge`) */
   | { type: 'START_CHALLENGE'; presetId?: string; challenge?: NewChallenge; now: number }
   | { type: 'CANCEL_CHALLENGE'; id: string; now: number }
+  | { type: 'ADD_INJURY'; injury: NewInjury; now: number; id?: string }
+  | { type: 'END_INJURY'; id: string; now: number }
+  | { type: 'DELETE_INJURY'; id: string }
+  | { type: 'SKIP_INJURED_EXERCISE'; weId: string }
   | { type: 'REPEAT_WORKOUT'; workoutId: string; now: number; replace?: boolean }
   | { type: 'CANCEL_WORKOUT' }
   | { type: 'FINISH_WORKOUT'; now: number; includeUnchecked?: boolean; endAt?: number }
@@ -164,6 +169,7 @@ export type Action =
   | { type: 'SAVE_TEMPLATE_FROM_WORKOUT'; workoutId: string; name: string }
   | { type: 'ADD_SHARED_TEMPLATE'; shared: SharedTemplate; now: number; id?: string }
   | { type: 'CREATE_TEMPLATE'; name: string; exercises: TemplateExercise[]; now: number; id?: string }
+  | { type: 'CREATE_TEMPLATES'; templates: { name: string; exercises: TemplateExercise[]; id?: string }[]; now: number }
   | { type: 'DELETE_TEMPLATE'; templateId: string }
   | { type: 'ADD_TEMPLATE_FOLDER'; name: string }
   | { type: 'MOVE_TEMPLATE_TO_FOLDER'; templateId: string; folder: string | null }
@@ -526,6 +532,16 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       if (!c) return state;
       return { ...state, challenges: [...(state.challenges ?? []), c] };
     }
+    case 'ADD_INJURY':
+      // Skånetilstand (#812)
+      return addInjury(state, action.injury, action.now, action.id);
+    case 'END_INJURY':
+      return endInjury(state, action.id, action.now);
+    case 'DELETE_INJURY':
+      return deleteInjury(state, action.id);
+    case 'SKIP_INJURED_EXERCISE':
+      // "Spring over" på en skånet øvelse (#814): kun i denne træning, skabelonen røres ikke
+      return mapActive(state, (w) => skipInjuredExercise(w, action.weId));
     case 'CANCEL_CHALLENGE': {
       const list = state.challenges ?? [];
       const c = list.find((x) => x.id === action.id);
@@ -1284,6 +1300,9 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
     case 'CREATE_TEMPLATE':
       // Indsat program (#691): almindelig skabelon fra læste linjer
       return createTemplate(state, action.name, action.exercises, action.now, action.id);
+    case 'CREATE_TEMPLATES':
+      // Indsat program med flere dage (#693): én skabelon pr. dag
+      return createTemplates(state, action.templates, action.now);
     case 'ADD_SHARED_TEMPLATE':
       // Delt skabelon (#798): ny skabelon med nye id'er, egne øvelser genbruges eller oprettes
       return addSharedTemplate(state, action.shared, action.now, action.id);

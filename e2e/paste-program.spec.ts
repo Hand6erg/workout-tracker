@@ -50,3 +50,20 @@ test('"Indsæt program": en linje kan fjernes, og knappen er slået fra uden gen
   await sheet.getByRole('button', { name: 'Fjern Noget helt ukendt' }).click();
   await expect(sheet.getByRole('list', { name: 'Forhåndsvisning' })).toBeHidden();
 });
+
+test('"Indsæt program": et program med to dage bliver til to skabeloner (#693)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Indsæt program' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Indsæt program' });
+  await sheet.getByLabel('Navn').fill('5x5');
+  await sheet.getByLabel('Programtekst').fill('Dag 1\nSquat 3×5\nBænkpres 4x8\n\nDag 2:\nDeadlift 1x5\nPull-ups 3 x AMRAP');
+
+  const preview = sheet.getByRole('list', { name: 'Forhåndsvisning' });
+  await expect(preview.locator('.paste-day')).toHaveText(['5x5 – Dag 1', '5x5 – Dag 2']);
+  await expect(preview.locator('.paste-line.matched')).toHaveCount(4);
+  await page.screenshot({ path: 'test-results/paste-program-days.png' });
+
+  await sheet.getByRole('button', { name: 'Opret 2 skabeloner' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('article', { name: 'Skabelon 5x5 – Dag 1' })).toContainText('Squat 3 × 5, Bænkpres 4 × 8');
+  await expect(page.getByRole('article', { name: 'Skabelon 5x5 – Dag 2' })).toContainText('Dødløft 1 × 5');
+});

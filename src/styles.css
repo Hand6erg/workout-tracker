@@ -483,6 +483,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .break-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 14px; margin: 0; }
 .break-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .break-dates input { min-width: 0; width: 100%; }
+.injury-note { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.spare-exercise { margin-top: 12px; }
 .hint { display: block; width: 100%; text-align: left; font-size: 0.8rem; color: var(--muted); padding: 2px 0 8px; }
 .hint strong { color: var(--ok); }
 .last-note { font-size: 0.8rem; color: var(--muted); margin: 0 0 8px; overflow-wrap: anywhere; }
@@ -550,6 +552,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .modal-body .search + section { margin-top: 6px; }
 .swap-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; margin: 4px 0 8px; font-size: 0.9rem; }
 .swap-ask span { flex: 1 1 100%; }
+.injury-flag { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; margin: 4px 0 8px; font-size: 0.9rem; }
+.injury-flag span { flex: 1 1 100%; }
 .swap-saved { color: var(--muted); font-size: 0.85rem; margin: 2px 0 6px; }
 
 /* Opsummering efter træning (#143) */
@@ -1188,3 +1192,4 @@ button.year-cell { cursor: pointer; }
 .paste-line.unmatched .paste-mark { color: var(--muted); }
 .paste-main { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; overflow-wrap: anywhere; }
 .paste-main small { width: 100%; }
+.paste-day { padding: 12px 4px 4px; border-bottom: 1px solid var(--line); color: var(--accent); font-size: 0.9rem; }

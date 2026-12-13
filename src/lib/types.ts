@@ -129,6 +129,8 @@ export interface Workout {
   keptGoingAt?: number;
   /** Arbejdssæt i træningen, da den blev afsluttet (#575) – før uafkrydsede sæt blev fjernet. Mangler i gamle data. */
   plannedSets?: number;
+  /** Øvelser (exerciseId) sprunget over pga. en skade (#814) – tæller ikke som missede. Mangler i gamle data. */
+  injurySkipped?: string[];
   /** Set only on a new past workout in the editor (#637) that is not saved to History yet. Removed on save. */
   pastDraft?: true;
 }
@@ -390,6 +392,8 @@ export interface AppState {
   activitiesCount?: boolean;
   /** Udfordringer (#540), fx "12 træninger på 30 dage". Mangler i gamle data. */
   challenges?: Challenge[];
+  /** Skader/skånede øvelser og kropsdele (#812). Mangler i gamle data. */
+  injuries?: Injury[];
   /** Program: skabelon-id'er i rækkefølge (tom = intet program, #106) */
   program: string[];
   /** Antal "Spring over" siden den seneste træning i programmet (`after` = den træning, null = ingen endnu) */
@@ -414,6 +418,24 @@ export interface AppState {
 export type ChallengeKind = 'workouts' | 'volume' | 'reps' | 'weeks';
 
 /** En udfordring med et mål og en frist (#540) */
+/** Kropsdele, der kan skånes (#812) */
+export const INJURY_AREAS = ['Knæ', 'Skulder', 'Lænd', 'Albue', 'Håndled', 'Hofte'] as const;
+export type InjuryArea = (typeof INJURY_AREAS)[number];
+
+/** En skade (#812): enten én øvelse eller en kropsdel skånes fra `startAt` til `endAt` (mangler = indtil videre) */
+export interface Injury {
+  id: string;
+  /** Den skånede øvelse – eller */
+  exerciseId?: string;
+  /** den skånede kropsdel */
+  area?: InjuryArea;
+  note?: string;
+  startAt: number;
+  endAt?: number;
+  /** Hvornår skaden sidst blev ændret (til fletning mellem enheder) */
+  updatedAt?: number;
+}
+
 export interface Challenge {
   id: string;
   kind: ChallengeKind;

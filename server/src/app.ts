@@ -2,7 +2,8 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import type pg from 'pg';
-import { hashPassword, RateLimiter, requireAuth, signToken, verifyPassword, type AuthEnv } from './auth.js';
+import { buildOverview, overviewState } from '../../src/lib/logic/overview';
+import { hashPassword, RateLimiter, requireAuth, safeEqual, signToken, verifyPassword, type AuthEnv } from './auth.js';
 import type { Config } from './config.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -112,6 +113,23 @@ export function createApp(pool: pg.Pool, config: Config) {
       return c.json({ error: 'conflict', current: stateJson(current.rows[0]) }, 409);
     },
   );
+
+  // Read-only training summary for the OverView screen (#1089). Its own key, never a login token.
+  app.get('/overview', async (c) => {
+    const { overviewToken, overviewUserEmail } = config;
+    if (!overviewToken || !overviewUserEmail) return c.json({ error: 'not_found' }, 404);
+    const header = c.req.header('Authorization') ?? '';
+    if (!header.startsWith('Bearer ') || !safeEqual(header.slice(7), overviewToken)) {
+      return c.json({ error: 'unauthorized' }, 401);
+    }
+    const { rows } = await pool.query<{ state: unknown }>(
+      'SELECT s.state FROM user_state s JOIN users u ON u.id = s.user_id WHERE lower(u.email) = $1',
+      [overviewUserEmail],
+    );
+    if (!rows[0]) return c.json({ error: 'no_data' }, 404);
+    c.header('Cache-Control', 'no-store');
+    return c.json(buildOverview(overviewState(rows[0].state), Date.now()));
+  });
 
   app.onError((err, c) => {
     console.error(err);

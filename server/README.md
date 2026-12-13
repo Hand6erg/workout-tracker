@@ -45,6 +45,28 @@ Without the variable the app is built exactly as before: offline only, and Profi
 isn't set up. The address is not a secret, but it lives only in the variable – never in the repo.
 `scripts/check-api-url.sh` (run in CI) checks that the address reaches the build.
 
+## OverView screen (`GET /overview`)
+A read-only training summary for the owner's stats screen ([Hand6erg/OverView](https://github.com/Hand6erg/OverView)):
+workouts this week vs. goal, streak, last workout, pinned key lifts and recent records. It is computed with the
+app's own logic (`src/lib/logic/overview.ts`), so the numbers match the app.
+
+Turn it on in the server's `.env` (off when `OVERVIEW_TOKEN` is empty):
+
+```sh
+OVERVIEW_TOKEN=<openssl rand -hex 32>     # its own key – not a login, can only read the summary
+OVERVIEW_USER_EMAIL=<the account to show>
+```
+
+```sh
+curl -H "Authorization: Bearer $OVERVIEW_TOKEN" http://localhost:8787/overview
+```
+
+401 = wrong key, 404 `no_data` = that account hasn't synced yet. The response format is version 1; new fields may
+be added, existing ones keep their meaning. Weeks and dates follow `TZ` (default `Europe/Copenhagen`).
+
+The API image is built from the repo root (`docker build -f server/Dockerfile .`), because esbuild bundles that
+logic from `src/lib` into `server/dist`.
+
 ## Backups
 `server/scripts/backup.sh` saves the database (`pg_dump`) as `backups/loeft-YYYY-MM-DD.sql.gz` and keeps
 the newest 7. `server/scripts/restore.sh <file>` puts a backup back (replaces the current data) –
@@ -57,6 +79,25 @@ Nightly at 03:30 on the server (`crontab -e`; adjust the path):
 ```
 
 Optional settings: `BACKUP_DIR` (folder), `KEEP` (number of backups), `COMPOSE_FILE` (as above).
+
+## Automatic updates
+The server updates itself when `main` changes, so merging on GitHub is enough. `deploy/update.sh` checks GitHub every
+5 minutes (systemd timer): nothing new → it does nothing. A new commit → `git pull` + `docker compose up -d --build`,
+then it waits for `/health`. If the new version doesn't get healthy, it goes back to the previous commit, starts that
+again, and skips the bad commit until a newer one arrives.
+
+Install on the server (repo at `/srv/loeft`, owned by the user `loeft`, who is in the `docker` group – otherwise change
+`User`, `WorkingDirectory` and `ExecStart` in `deploy/loeft-update.service`):
+
+```sh
+sudo cp deploy/loeft-update.service deploy/loeft-update.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now loeft-update.timer
+systemctl list-timers loeft-update.timer      # next check
+journalctl -u loeft-update.service -n 50      # what happened
+sudo systemctl start loeft-update.service     # check right now
+```
+
+`deploy/test-update.sh` (run in CI) tests the script with a fake `docker`.
 
 ## Develop / test
 ```sh

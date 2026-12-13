@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, loadState, parseProgramLine, parseProgramText, programTemplateExercises, reducer } from './logic';
+import { initialState, loadState, parseProgramDays, parseProgramLine, parseProgramText, programDayHeading, programDayName, programTemplateExercises, reducer } from './logic';
 
 const NOW = new Date('2026-12-13T10:00:00').getTime();
 
@@ -68,5 +68,60 @@ describe('Paste a program (#691)', () => {
   it('old data loads unchanged', () => {
     const old = initialState();
     expect(loadState(JSON.stringify(old)).templates).toEqual(old.templates);
+  });
+});
+
+describe('Paste a program with several days (#693)', () => {
+  const s = initialState();
+
+  it('splits a text with "Dag 1" and "Dag 2" headings into two days with the right lines', () => {
+    const days = parseProgramDays(s, 'Dag 1\nSquat 3×5\nBænkpres 4x8\n\nDag 2\nDeadlift 1x5\nPull-ups 3 x AMRAP');
+    expect(days.map((d) => d.title)).toEqual(['Dag 1', 'Dag 2']);
+    expect(days[0].lines.map((l) => l.exerciseId)).toEqual(['squat', 'bench']);
+    expect(days[1].lines.map((l) => l.exerciseId)).toEqual(['deadlift', 'pullup']);
+  });
+
+  it('recognises "Day A", weekdays, markdown and lines ending in ":" as headings', () => {
+    expect(programDayHeading('Day A')).toBe('Day A');
+    expect(programDayHeading('Mandag – Push')).toBe('Mandag – Push');
+    expect(programDayHeading('## Dag 3: Ben')).toBe('Dag 3: Ben');
+    expect(programDayHeading('Overkrop:')).toBe('Overkrop');
+    expect(programDayHeading('Squat 3×5')).toBeNull();
+    expect(programDayHeading('Dagens fokus er teknik')).toBeNull();
+    expect(programDayHeading('Push dag')).toBeNull();
+    expect(programDayHeading('')).toBeNull();
+  });
+
+  it('a paste without headings is one untitled day, like before', () => {
+    const days = parseProgramDays(s, 'Squat 3×5\nBænkpres 4x8');
+    expect(days).toHaveLength(1);
+    expect(days[0].title).toBeNull();
+    expect(days[0].lines).toEqual(parseProgramText(s, 'Squat 3×5\nBænkpres 4x8'));
+  });
+
+  it('drops headings without exercises and keeps lines before the first heading', () => {
+    const days = parseProgramDays(s, 'Planke\nDag 1\nDag 2\nSquat 3x5');
+    expect(days.map((d) => d.title)).toEqual([null, 'Dag 2']);
+  });
+
+  it('names each template after its heading, prefixed with the program name', () => {
+    expect(programDayName('5/3/1', 'Dag 1')).toBe('5/3/1 – Dag 1');
+    expect(programDayName('  ', 'Dag 1')).toBe('Dag 1');
+    expect(programDayName('', null)).toBe('Mit program');
+    expect(programDayName('Fra træneren', null)).toBe('Fra træneren');
+  });
+
+  it('CREATE_TEMPLATES adds one template per day with free names', () => {
+    const days = parseProgramDays(s, 'Dag 1\nSquat 3×5\nDag 1\nBænkpres 4x8\nDag 2\nUkendt 3x10');
+    const next = reducer(s, {
+      type: 'CREATE_TEMPLATES',
+      now: NOW,
+      templates: days.map((d, i) => ({ id: `d${i}`, name: programDayName('', d.title), exercises: programTemplateExercises(d.lines) })),
+    });
+    expect(next.templates.length).toBe(s.templates.length + 2);
+    expect(next.templates.find((t) => t.id === 'd0')!.name).toBe('Dag 1');
+    expect(next.templates.find((t) => t.id === 'd1')!.name).toBe('Dag 1 (2)');
+    expect(next.templates.find((t) => t.id === 'd2')).toBeUndefined();
+    expect(loadState(JSON.stringify(next)).templates).toEqual(next.templates);
   });
 });
