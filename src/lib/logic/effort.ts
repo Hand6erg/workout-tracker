@@ -73,6 +73,20 @@ export function formatEffort(rpe: string | undefined, scale: EffortScale): strin
   return v ? `${effortName(scale)} ${v}` : '';
 }
 
+/** Forklaring i progressionsforslaget (#679): " (RPE 10)" / " (RIR 0)". Ingen værdi → ''. */
+export function progressionEffortText(rpe: number | undefined, scale: EffortScale): string {
+  if (rpe === undefined) return '';
+  const t = formatEffort(String(rpe), scale);
+  return t ? ` (${t})` : '';
+}
+
+/** Kort form i "Kopiér som tekst" (#679): " @8" (RPE) / " @RIR 2". Ugyldig eller tom → ''. */
+export function compactEffortText(rpe: string | undefined, scale: EffortScale): string {
+  const v = formatEffortValue(rpe, scale);
+  if (!v) return '';
+  return scale === 'rir' ? ` @RIR ${v}` : ` @${v}`;
+}
+
 /** Valgene i Profil (#678) */
 export const EFFORT_SCALES: { id: EffortScale; label: string }[] = [
   { id: 'rpe', label: 'RPE (1–10)' },

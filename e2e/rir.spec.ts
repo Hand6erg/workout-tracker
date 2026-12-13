@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seedState } from './seed';
+import { editState, seedState } from './seed';
 
 async function startBench(page: Page) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -78,4 +78,38 @@ test('RIR 7 viser "RIR 0–4" og gemmes ikke (#678)', async ({ page }) => {
   await bench.getByLabel('Reps sæt 1').click();
   await expect(bench.getByRole('alert')).toHaveCount(0);
   await expect.poll(() => savedRpe(page)).toBe('6');
+});
+
+test('RIR i Historik og på øvelsessiden: "RIR 1" ↔ "RPE 9" (#679)', async ({ page }) => {
+  await seedState(page, null);
+  await page.goto('./');
+  await editState(page, (state) => {
+    const at = Date.now() - 86_400_000;
+    state.effortScale = 'rir';
+    state.history = [
+      { id: 'w1', name: 'Pres', startedAt: at, finishedAt: at + 3_600_000, exercises: [{ id: 'e1', exerciseId: 'bench', sets: [{ id: 's1', weight: '80', reps: '8', rpe: '9', done: true }] }] },
+    ];
+  });
+
+  const checkEverywhere = async (text: string, shot?: string) => {
+    await page.getByRole('navigation').getByRole('button', { name: /Historik/ }).click();
+    await page.getByRole('button', { name: /^Træning / }).first().click();
+    const detail = page.getByRole('dialog');
+    await expect(detail.getByRole('listitem').first()).toContainText(`@ ${text}`);
+    if (shot) {
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `test-results/${shot}` });
+    }
+    await detail.getByRole('button', { name: 'Luk', exact: true }).click();
+
+    await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
+    await page.getByRole('button', { name: /^Bænkpres/ }).first().click();
+    const exercise = page.getByRole('dialog', { name: 'Bænkpres' });
+    await expect(exercise).toContainText(`80 kg × 8 @ ${text}`);
+    await exercise.getByRole('button', { name: 'Luk', exact: true }).click();
+  };
+
+  await checkEverywhere('RIR 1', 'rir-history.png');
+  await pickScale(page, /^RPE/);
+  await checkEverywhere('RPE 9');
 });

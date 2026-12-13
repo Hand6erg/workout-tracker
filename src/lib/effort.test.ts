@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { effortScaleOf, formatEffort, formatEffortValue, initialState, isValidEffort, loadState, parseEffort, reducer, rirToRpe, rpeToRir } from './logic';
+import { effortScaleOf, formatEffort, formatEffortValue, initialState, isValidEffort, loadState, parseEffort, progressionEffortText, reducer, rirToRpe, rpeToRir, toCsv, workoutAsText } from './logic';
 
 describe('reps in reserve (#677)', () => {
   it('converts RIR and RPE both ways', () => {
@@ -73,5 +73,41 @@ describe('reps in reserve (#677)', () => {
     s = reducer(s, { type: 'SET_EFFORT_SCALE', scale: 'rir' });
     s = reducer(s, { type: 'SET_EFFORT_SCALE', scale: 'rpe' });
     expect(s.active!.exercises[0].sets[0].rpe).toBe('8');
+  });
+});
+
+describe('effort shown on the chosen scale (#679)', () => {
+  const T0 = Date.UTC(2026, 10, 3, 8);
+  const withSet = (rpe: string, scale: 'rpe' | 'rir') => ({
+    ...initialState(),
+    effortScale: scale,
+    history: [
+      {
+        id: 'w1',
+        name: 'Bryst',
+        startedAt: T0,
+        finishedAt: T0 + 3_600_000,
+        exercises: [{ id: 'e1', exerciseId: 'bench', sets: [{ id: 's1', weight: '80', reps: '8', rpe, done: true }] }],
+      },
+    ],
+  });
+
+  it('explains the progression hint as RPE or RIR', () => {
+    expect(progressionEffortText(10, 'rpe')).toBe(' (RPE 10)');
+    expect(progressionEffortText(10, 'rir')).toBe(' (RIR 0)');
+    expect(progressionEffortText(7, 'rir')).toBe(' (RIR 3)');
+    expect(progressionEffortText(undefined, 'rir')).toBe('');
+  });
+
+  it('writes the effort in "Kopiér som tekst" on the chosen scale', () => {
+    expect(workoutAsText(withSet('9', 'rpe'), 'w1')).toContain('Bænkpres: 80×8 @9');
+    expect(workoutAsText(withSet('9', 'rir'), 'w1')).toContain('Bænkpres: 80×8 @RIR 1');
+    expect(workoutAsText(withSet('', 'rir'), 'w1')).toContain('Bænkpres: 80×8');
+    expect(workoutAsText(withSet('', 'rir'), 'w1')).not.toContain('@');
+  });
+
+  it('keeps the stored RPE in the CSV export', () => {
+    const csv = toCsv(withSet('9', 'rir'));
+    expect(csv.split('\n')[1].split(',')[6]).toBe('9');
   });
 });
