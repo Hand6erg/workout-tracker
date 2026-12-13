@@ -32,6 +32,7 @@ import type { AppState } from '../lib/types';
 import { RepRangeSheet } from '../components/RepRangeSheet';
 import { MoveToFolderSheet, RenameFolderSheet } from '../components/TemplateFolderSheets';
 import { ShareTemplateSheet } from '../components/ShareTemplateSheet';
+import { PasteProgramButton } from '../components/PasteProgramSheet';
 import { useMemo, useState } from 'react';
 import { WorkoutDetail } from './HistoryView';
 import type { Template } from '../lib/types';
@@ -181,6 +182,8 @@ export function StartView({ onOpenWorkout, onOpenChallenges }: { onOpenWorkout: 
 
       <div className="section-head">
         <h2 className="section">Skabeloner</h2>
+        <span className="section-tools">
+        {!sorting && <PasteProgramButton />}
         {(sorting || canSort) && (
           <button
             className={sorting ? 'btn-secondary small' : 'btn-ghost small'}
@@ -190,6 +193,7 @@ export function StartView({ onOpenWorkout, onOpenChallenges }: { onOpenWorkout: 
             {sorting ? 'Færdig' : '↕ Sortér'}
           </button>
         )}
+        </span>
       </div>
       {!state.templates.length && <Empty>Ingen skabeloner endnu. Gem en træning som skabelon fra Historik.</Empty>}
       {sorting &&
