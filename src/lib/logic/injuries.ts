@@ -3,6 +3,8 @@
 import type { AppState, Exercise, Injury, InjuryArea } from '../types';
 import { INJURY_AREAS } from '../types';
 import { uid } from './core';
+import { DAY_MS, startOfDay } from './calendar';
+import { parseDateInput } from './breaks';
 
 /** Højst så mange sikre alternativer */
 export const SAFE_SWAPS_MAX = 3;
@@ -121,4 +123,34 @@ export function cleanInjuries(v: unknown): Injury[] {
     });
   }
   return out;
+}
+
+// Injury mode 2/4 (#813): texts and dates for "Skånes" in Profile and on the exercise page.
+
+/** Hvad skaden skåner: kropsdelen eller øvelsens navn */
+export function injuryName(state: Pick<AppState, 'exercises'>, injury: Injury): string {
+  if (injury.area) return injury.area;
+  return state.exercises.find((e) => e.id === injury.exerciseId)?.name ?? 'Ukendt øvelse';
+}
+
+/** "til 20. dec." (sidste dag, skaden gælder) eller "ingen slutdato" */
+export function injuryEndText(injury: Injury): string {
+  if (injury.endAt == null) return 'ingen slutdato';
+  return `til ${new Date(injury.endAt - 1).toLocaleDateString('da-DK', { day: 'numeric', month: 'short' })}`;
+}
+
+/** Slut-tidspunkt for en valgt sidste dag ("2026-12-20"): midnat efter den dag. Tom/ugyldig = ingen slutdato. */
+export function injuryEndFromDate(v: string): number | undefined {
+  const day = parseDateInput(v);
+  return day == null ? undefined : startOfDay(day + DAY_MS * 1.5);
+}
+
+/** Aktive skader, der slutter først (uden slutdato sidst) */
+export function activeInjuriesSorted(state: Pick<AppState, 'injuries'>, now: number): Injury[] {
+  return activeInjuries(state, now).sort((a, b) => (a.endAt ?? Infinity) - (b.endAt ?? Infinity) || a.startAt - b.startAt);
+}
+
+/** Den aktive skade på netop denne øvelse (ikke via kropsdel) – til "Skån øvelsen"-knappen */
+export function exerciseInjury(state: Pick<AppState, 'injuries'>, exerciseId: string, now: number): Injury | null {
+  return activeInjuries(state, now).find((i) => i.exerciseId === exerciseId) ?? null;
 }

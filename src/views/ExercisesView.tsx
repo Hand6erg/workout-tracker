@@ -43,6 +43,8 @@ import {
   MOVEMENT_PATTERNS,
   PATTERN_NAMES,
   type PersonalRecords,
+  exerciseInjury,
+  injuryEndText,
 } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
 import { EQUIPMENT, MUSCLES, type Equipment, type Exercise, type ExerciseKind, type MovementPattern, type Muscle } from '../lib/types';
@@ -232,6 +234,31 @@ export function FavoriteButton({ exerciseId, name, big }: { exerciseId: string; 
       {on ? '★' : '☆'}
       {big && <span>{on ? ' Favorit' : ' Gør til favorit'}</span>}
     </button>
+  );
+}
+
+/** "Skån øvelsen" / "Skånes – Rask igen" på øvelsessiden (#813) */
+function SpareExerciseButton({ exerciseId }: { exerciseId: string }) {
+  const { state, dispatch } = useStore();
+  const injury = exerciseInjury(state, exerciseId, Date.now());
+  return (
+    <section className="spare-exercise" aria-label="Skån øvelse">
+      {injury ? (
+        <>
+          <p className="muted">
+            🩹 Skånes · {injuryEndText(injury)}
+            {injury.note ? ` · ${injury.note}` : ''}
+          </p>
+          <button className="btn-secondary" onClick={() => dispatch({ type: 'END_INJURY', id: injury.id, now: Date.now() })}>
+            Skånes – Rask igen
+          </button>
+        </>
+      ) : (
+        <button className="btn-secondary" onClick={() => dispatch({ type: 'ADD_INJURY', injury: { exerciseId }, now: Date.now() })}>
+          🩹 Skån øvelsen
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -501,6 +528,7 @@ export function ExerciseDetail({ ex, onClose, onOpen }: { ex: Exercise; onClose:
           </ul>
         </>
       )}
+      <SpareExerciseButton exerciseId={ex.id} />
       <section className="hide-exercise" aria-label="Skjul øvelse">
         {ex.hidden ? (
           <>
