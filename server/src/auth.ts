@@ -22,6 +22,13 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return timingSafeEqual(actual, expected);
 }
 
+/** Constant-time string comparison (for fixed keys such as OVERVIEW_TOKEN) */
+export function safeEqual(a: string, b: string): boolean {
+  const x = createHmac('sha256', 'cmp').update(a).digest();
+  const y = createHmac('sha256', 'cmp').update(b).digest();
+  return timingSafeEqual(x, y);
+}
+
 /* ---------- Tokens (HS256 JWT) ---------- */
 
 const b64url = (buf: Buffer | string) => Buffer.from(buf).toString('base64url');

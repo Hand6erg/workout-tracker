@@ -1,0 +1,10 @@
+# Only server/ and src/lib are needed to build the API image (server/Dockerfile).
+**/node_modules
+**/dist
+.git
+e2e
+test-results
+playwright-report
+public
+backups
+.env

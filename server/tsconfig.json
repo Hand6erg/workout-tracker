@@ -1,14 +1,17 @@
 {
+  // Type-check only. The build bundles src/index.ts with esbuild, so the server can use the app's own
+  // logic from ../src/lib/logic (e.g. GET /overview) and the numbers always match the app.
   "compilerOptions": {
     "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "outDir": "dist",
-    "rootDir": "src",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "skipLibCheck": true,
+    "isolatedModules": true,
     "types": ["node"]
   },
   "include": ["src"],
