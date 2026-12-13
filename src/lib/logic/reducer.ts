@@ -32,6 +32,7 @@ import { PAST_DEFAULT_MINUTES, defaultPastStart } from './pastWorkout';
 import { withHidden } from './hiddenExercises';
 import { withSetNote } from './setNotes';
 import { isEffortScale } from './effort';
+import { pinKeyLift, unpinKeyLift } from './keyLifts';
 import { backOffFill, backOffWeightText, validBackOffPct } from './backOff';
 import { importWorkouts } from './importMatch';
 import { duplicatePairKey, mergeExercises } from './mergeExercises';
@@ -117,6 +118,8 @@ export type Action =
   | { type: 'SET_REST_NOTIFY'; on: boolean }
   | { type: 'SET_SHOW_RPE'; on: boolean }
   | { type: 'SET_EFFORT_SCALE'; scale: EffortScale }
+  | { type: 'PIN_KEY_LIFT'; exerciseId: string }
+  | { type: 'UNPIN_KEY_LIFT'; exerciseId: string }
   | { type: 'SET_UNIT'; unit: WeightUnit }
   | { type: 'SET_SHOW_TIME_LEFT'; on: boolean }
   /** Farvetema (#293). Ukendte værdier ignoreres. */
@@ -1019,6 +1022,10 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       return { ...state, keepAwake: action.on };
     case 'SET_SHOW_RPE':
       return { ...state, showRpe: action.on };
+    case 'PIN_KEY_LIFT':
+      return pinKeyLift(state, action.exerciseId);
+    case 'UNPIN_KEY_LIFT':
+      return unpinKeyLift(state, action.exerciseId);
     case 'SET_EFFORT_SCALE':
       return isEffortScale(action.scale) ? { ...state, effortScale: action.scale } : state;
     case 'SET_UNIT':

@@ -54,6 +54,7 @@ export function initialState(): AppState {
     yearReviewHidden: [],
     stallDismissed: {},
     favorites: [],
+    keyLifts: [],
     droppedExercises: [],
     importMatches: {},
     gyms: [{ id: 'gym-default', name: 'Mit gym', barWeight: DEFAULT_BAR, plates: [...DEFAULT_PLATES], missingEquipment: [] }],

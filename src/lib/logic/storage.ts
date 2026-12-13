@@ -24,6 +24,7 @@ import { cleanCalcInput } from './oneRmCalc';
 import { cleanQuickPrefs } from './quickWorkout';
 import { isStrengthFormula } from './strength';
 import { isEffortScale } from './effort';
+import { cleanKeyLifts } from './keyLifts';
 import { cleanNotDuplicates } from './mergeExercises';
 import { cleanTrash, withPurgedTrash } from './trash';
 
@@ -118,6 +119,8 @@ function readState(raw: string | null): AppState | null {
       favorites: Array.isArray(parsed.favorites) ? [...new Set(parsed.favorites)].filter((id) => ids.has(id)) : [],
       // Droppede øvelser fra før #450 findes ikke; ukendte øvelser fjernes
       droppedExercises: cleanDroppedExercises(parsed.droppedExercises, ids),
+      // Nøgleløft fra før #683 findes ikke; ukendte øvelser fjernes
+      keyLifts: cleanKeyLifts(parsed.keyLifts, ids),
       // "To forskellige"-par fra før #583 findes ikke
       notDuplicates: cleanNotDuplicates(parsed.notDuplicates),
       // Varianter fra før #479 findes ikke; ugyldige varianter fjernes

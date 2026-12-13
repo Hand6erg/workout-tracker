@@ -77,6 +77,7 @@ const SETTINGS = [
   'yearReviewHidden',
   'stallDismissed',
   'favorites',
+  'keyLifts',
   'droppedExercises',
   'notDuplicates',
   'program',
@@ -171,6 +172,7 @@ export function mergeStates(local: AppState, remote: AppState): AppState {
     ...local,
     ...settings,
     favorites,
+    keyLifts: ((settings as Partial<AppState>).keyLifts ?? local.keyLifts ?? []).filter((id) => !(id in deleted)),
     droppedExercises: ((settings as Partial<AppState>).droppedExercises ?? local.droppedExercises ?? []).filter((id) => !(id in deleted)),
     // Huskede importnavne (#473) samles fra begge enheder; den lokale vinder ved samme navn
     importMatches: Object.fromEntries(
