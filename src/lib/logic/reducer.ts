@@ -13,6 +13,7 @@ import { warmupBaseWeight, warmupSets, warmupSetsFor } from './plates';
 import { MAX_REST, normalizeSupersets, restAfterSet, roundComplete, withFreshSupersetIds, workIdxOf } from './rest';
 import { withNote } from './exercises';
 import { createTemplate, createTemplates } from './pasteProgram';
+import { addInjury, deleteInjury, endInjury, type NewInjury } from './injuries';
 import { bumpWeightValue, validWeightStep, weightStep, weightStepLb } from './weightStep';
 import { isBodyweight } from './milestones';
 import { markGoalsReached, programPosition, programTemplates, starterPrefix } from './goals';
@@ -77,6 +78,9 @@ export type Action =
   /** Start en udfordring (#540) – en indbygget (`presetId`) eller ens egen (`challenge`) */
   | { type: 'START_CHALLENGE'; presetId?: string; challenge?: NewChallenge; now: number }
   | { type: 'CANCEL_CHALLENGE'; id: string; now: number }
+  | { type: 'ADD_INJURY'; injury: NewInjury; now: number; id?: string }
+  | { type: 'END_INJURY'; id: string; now: number }
+  | { type: 'DELETE_INJURY'; id: string }
   | { type: 'REPEAT_WORKOUT'; workoutId: string; now: number; replace?: boolean }
   | { type: 'CANCEL_WORKOUT' }
   | { type: 'FINISH_WORKOUT'; now: number; includeUnchecked?: boolean; endAt?: number }
@@ -527,6 +531,13 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       if (!c) return state;
       return { ...state, challenges: [...(state.challenges ?? []), c] };
     }
+    case 'ADD_INJURY':
+      // Skånetilstand (#812)
+      return addInjury(state, action.injury, action.now, action.id);
+    case 'END_INJURY':
+      return endInjury(state, action.id, action.now);
+    case 'DELETE_INJURY':
+      return deleteInjury(state, action.id);
     case 'CANCEL_CHALLENGE': {
       const list = state.challenges ?? [];
       const c = list.find((x) => x.id === action.id);
