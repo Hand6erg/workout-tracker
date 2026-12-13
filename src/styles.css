@@ -874,6 +874,15 @@ button.year-cell { cursor: pointer; }
 .forgotten-card { margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .forgotten-card p { margin: 0; flex: 1 1 180px; }
 .forgotten-actions { display: flex; gap: 6px; }
+.key-lifts { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.key-lift-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 10px; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.key-lift-name { font-size: 0.85rem; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.key-lift-max { font-size: 1.2rem; }
+.key-lift-trend { font-size: 0.75rem; }
+.key-lift-trend.up { color: var(--ok); }
+.key-lift-trend.down { color: var(--danger); }
+.key-lift-trend.flat { color: var(--muted); }
+.key-lift-spark { width: 100%; height: 24px; color: var(--accent); margin-top: 4px; }
 .on-this-day { margin-top: 14px; display: flex; align-items: flex-start; gap: 8px; }
 .on-this-day-open { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 .on-this-day-head { font-size: 0.85rem; color: var(--muted); }
