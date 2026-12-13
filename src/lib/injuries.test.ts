@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeInjuries, checkBackup, cleanInjuries, initialState, injuryFor, loadState, mergeStates, reducer, safeSwaps, trackedReducer } from './logic';
+import { activeInjuries, activeInjuriesSorted, exerciseInjury, injuryEndFromDate, injuryEndText, injuryName, checkBackup, cleanInjuries, initialState, injuryFor, loadState, mergeStates, reducer, safeSwaps, trackedReducer } from './logic';
 import type { AppState, Workout } from './types';
 
 const DAY = 86_400_000;
@@ -135,5 +135,26 @@ describe('Injury mode (#812)', () => {
     const merged = reducer(s, { type: 'MERGE_EXERCISES', fromId: 'own-bench', intoId: 'bench', now: NOW + 1 });
     expect(merged.injuries![0].exerciseId).toBe('bench');
     expect(injuryFor(merged, 'bench', NOW + 1)?.id).toBe('x');
+  });
+});
+
+describe('Injury mode texts (#813)', () => {
+  it('names, end texts and the chosen last day', () => {
+    const s0 = initialState();
+    const end = injuryEndFromDate('2026-12-20')!;
+    expect(new Date(end - 1).getDate()).toBe(20);
+    expect(new Date(end).getDate()).toBe(21);
+    expect(injuryEndFromDate('')).toBeUndefined();
+    let s = reducer(s0, { type: 'ADD_INJURY', injury: { area: 'Knæ', endAt: end }, now: NOW, id: 'k' });
+    s = reducer(s, { type: 'ADD_INJURY', injury: { exerciseId: 'bench' }, now: NOW, id: 'b' });
+    const [knee, bench] = s.injuries!;
+    expect(injuryName(s, knee)).toBe('Knæ');
+    expect(injuryName(s, bench)).toBe('Bænkpres');
+    expect(injuryEndText(knee)).toMatch(/^til 20\. dec/);
+    expect(injuryEndText(bench)).toBe('ingen slutdato');
+    expect(activeInjuriesSorted(s, NOW + 1).map((i) => i.id)).toEqual(['k', 'b']);
+    expect(exerciseInjury(s, 'bench', NOW + 1)?.id).toBe('b');
+    expect(exerciseInjury(s, 'squat', NOW + 1)).toBeNull();
+    expect(activeInjuriesSorted(s, end).map((i) => i.id)).toEqual(['b']);
   });
 });
