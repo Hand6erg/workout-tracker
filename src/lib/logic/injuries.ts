@@ -1,6 +1,7 @@
 // Injury mode 1/4 (#812): spare an exercise or a body part for a while, and find safe swaps.
 
-import type { AppState, Exercise, Injury, InjuryArea } from '../types';
+import type { AppState, Exercise, Injury, InjuryArea, Workout } from '../types';
+import { normalizeSupersets } from './rest';
 import { INJURY_AREAS } from '../types';
 import { uid } from './core';
 import { DAY_MS, startOfDay } from './calendar';
@@ -46,7 +47,13 @@ export function injuryFor(state: Pick<AppState, 'injuries'>, exerciseId: string,
  * Op til 3 øvelser for samme muskelgruppe, som ingen aktiv skade rammer.
  * Øvelser fra historikken først (flest gange), derefter alfabetisk. Aldrig øvelsen selv eller skjulte øvelser.
  */
-export function safeSwaps(state: Pick<AppState, 'injuries' | 'exercises' | 'history'>, exerciseId: string, now: number): Exercise[] {
+export function safeSwaps(
+  state: Pick<AppState, 'injuries' | 'exercises' | 'history'>,
+  exerciseId: string,
+  now: number,
+  /** Øvelser, der ikke må foreslås (fx dem, der allerede er i træningen) */
+  exclude: readonly string[] = [],
+): Exercise[] {
   const ex = state.exercises.find((e) => e.id === exerciseId);
   if (!ex) return [];
   const active = activeInjuries(state, now);
@@ -55,7 +62,7 @@ export function safeSwaps(state: Pick<AppState, 'injuries' | 'exercises' | 'hist
     for (const id of new Set(w.exercises.map((e) => e.exerciseId))) logged.set(id, (logged.get(id) ?? 0) + 1);
   }
   return state.exercises
-    .filter((e) => e.id !== exerciseId && e.muscle === ex.muscle && !e.hidden && !active.some((i) => injuryAffects(i, e.id)))
+    .filter((e) => e.id !== exerciseId && !exclude.includes(e.id) && e.muscle === ex.muscle && !e.hidden && !active.some((i) => injuryAffects(i, e.id)))
     .sort((a, b) => (logged.get(b.id) ?? 0) - (logged.get(a.id) ?? 0) || a.name.localeCompare(b.name, 'da'))
     .slice(0, SAFE_SWAPS_MAX);
 }
@@ -153,4 +160,38 @@ export function activeInjuriesSorted(state: Pick<AppState, 'injuries'>, now: num
 /** Den aktive skade på netop denne øvelse (ikke via kropsdel) – til "Skån øvelsen"-knappen */
 export function exerciseInjury(state: Pick<AppState, 'injuries'>, exerciseId: string, now: number): Injury | null {
   return activeInjuries(state, now).find((i) => i.exerciseId === exerciseId) ?? null;
+}
+
+// Injury mode 3/4 (#814): flag spared exercises in the workout, with a swap or a skip.
+
+/** Flaget på en øvelse i træningen: skaden, hvad den hedder ("Knæ"), og det første sikre alternativ */
+export interface InjuryFlag {
+  injury: Injury;
+  label: string;
+  swap: Exercise | null;
+}
+
+/** null når ingen aktiv skade rammer øvelsen */
+export function injuryFlag(
+  state: Pick<AppState, 'injuries' | 'exercises' | 'history'>,
+  exerciseId: string,
+  now: number,
+  /** Øvelser, der allerede er i træningen, foreslås ikke */
+  inWorkout: readonly string[] = [],
+): InjuryFlag | null {
+  const injury = injuryFor(state, exerciseId, now);
+  if (!injury) return null;
+  return { injury, label: injuryName(state, injury), swap: safeSwaps(state, exerciseId, now, inWorkout)[0] ?? null };
+}
+
+/** Fjern en skånet øvelse fra denne træning og husk, at den blev sprunget over (tæller ikke som missede sæt) */
+export function skipInjuredExercise(w: Workout, weId: string): Workout {
+  const we = w.exercises.find((e) => e.id === weId);
+  if (!we) return w;
+  const skipped = w.injurySkipped ?? [];
+  return {
+    ...w,
+    exercises: normalizeSupersets(w.exercises.filter((e) => e !== we)),
+    injurySkipped: skipped.includes(we.exerciseId) ? skipped : [...skipped, we.exerciseId],
+  };
 }

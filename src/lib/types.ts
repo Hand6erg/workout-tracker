@@ -129,6 +129,8 @@ export interface Workout {
   keptGoingAt?: number;
   /** Arbejdssæt i træningen, da den blev afsluttet (#575) – før uafkrydsede sæt blev fjernet. Mangler i gamle data. */
   plannedSets?: number;
+  /** Øvelser (exerciseId) sprunget over pga. en skade (#814) – tæller ikke som missede. Mangler i gamle data. */
+  injurySkipped?: string[];
   /** Set only on a new past workout in the editor (#637) that is not saved to History yet. Removed on save. */
   pastDraft?: true;
 }

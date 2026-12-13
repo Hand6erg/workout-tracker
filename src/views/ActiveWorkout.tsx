@@ -98,6 +98,7 @@ import {
   BACK_OFF_PCTS,
   cleanVariation,
   formatTempo,
+  injuryFlag,
 } from '../lib/logic';
 import type { EffortScale, SetTag, WeightUnit } from '../lib/types';
 import { useNow, useStore, useUnit } from '../lib/store';
@@ -1041,6 +1042,8 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   // Hurtigt kig (#621): tryk på navnet → seneste 3 gange, bedste sæt og 1RM-linje
   const [peekOpen, setPeekOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
+  // Skånetilstand (#814): en øvelse, som en aktiv skade rammer
+  const injury = !edit ? injuryFlag(live, we.exerciseId, Date.now(), w.exercises.map((e) => e.exerciseId)) : null;
 
   return (
     <article className="ex-block" id={`ex-${we.id}`} aria-label={ex?.name}>
@@ -1096,6 +1099,22 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
           Fjern
         </ConfirmButton>
       </header>
+      {injury && (
+        <div className="injury-flag" role="group" aria-label={`Skånes: ${name}`}>
+          <span>🩹 Skånes ({injury.label})</span>
+          {injury.swap && (
+            <button className="btn-secondary small" onClick={() => dispatch({ type: 'SWAP_EXERCISE', weId: we.id, exerciseId: injury.swap!.id })}>
+              Byt til {injury.swap.name}
+            </button>
+          )}
+          <button className="btn-ghost small" aria-label={`Andre øvelser i stedet for ${name}`} onClick={() => setSwapOpen(true)}>
+            Andre
+          </button>
+          <button className="btn-ghost small" aria-label={`Spring ${name} over`} onClick={() => liveDispatch({ type: 'SKIP_INJURED_EXERCISE', weId: we.id })}>
+            Spring over
+          </button>
+        </div>
+      )}
       {peekOpen && ex && (
         <PeekSheet
           ex={ex}
