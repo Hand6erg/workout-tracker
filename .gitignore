@@ -9,3 +9,5 @@ playwright-report
 server/node_modules
 server/dist
 backups/
+.update.lock
+.update-bad
