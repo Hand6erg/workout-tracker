@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import { activeInjuries, checkBackup, cleanInjuries, initialState, injuryFor, loadState, mergeStates, reducer, safeSwaps, trackedReducer } from './logic';
+import type { AppState, Workout } from './types';
+
+const DAY = 86_400_000;
+const NOW = new Date('2026-12-13T10:00:00').getTime();
+
+const workout = (id: string, ids: string[], at: number): Workout => ({
+  id,
+  name: 'Træning',
+  startedAt: at,
+  finishedAt: at + 3_600_000,
+  exercises: ids.map((exerciseId) => ({ id: `${id}-${exerciseId}`, exerciseId, sets: [{ id: 's', weight: '20', reps: '5', rpe: '', done: true }] })),
+});
+
+const withInjuries = (s: AppState = initialState()): AppState => {
+  s = reducer(s, { type: 'ADD_INJURY', injury: { exerciseId: 'bench', note: '  ondt i brystet ' }, now: NOW, id: 'i-bench' });
+  s = reducer(s, { type: 'ADD_INJURY', injury: { area: 'Knæ' }, now: NOW, id: 'i-knee' });
+  return s;
+};
+
+describe('Injury mode (#812)', () => {
+  it('an exercise injury and a body-part injury affect the right exercises', () => {
+    const s = withInjuries();
+    expect(s.injuries).toEqual([
+      { id: 'i-bench', exerciseId: 'bench', note: 'ondt i brystet', startAt: NOW },
+      { id: 'i-knee', area: 'Knæ', startAt: NOW },
+    ]);
+    expect(injuryFor(s, 'bench', NOW + 1)?.id).toBe('i-bench');
+    expect(injuryFor(s, 'squat', NOW + 1)?.id).toBe('i-knee');
+    expect(injuryFor(s, 'lunge', NOW + 1)?.id).toBe('i-knee');
+    expect(injuryFor(s, 'deadlift', NOW + 1)).toBeNull();
+    expect(injuryFor(s, 'ohp', NOW + 1)).toBeNull();
+    // Ikke startet endnu
+    expect(injuryFor(s, 'bench', NOW - 1)).toBeNull();
+  });
+
+  it('an ended injury affects nothing', () => {
+    let s = withInjuries();
+    s = reducer(s, { type: 'END_INJURY', id: 'i-knee', now: NOW + DAY });
+    expect(s.injuries!.find((i) => i.id === 'i-knee')!.endAt).toBe(NOW + DAY);
+    expect(injuryFor(s, 'squat', NOW + DAY)).toBeNull();
+    expect(injuryFor(s, 'squat', NOW + DAY - 1)?.id).toBe('i-knee');
+    expect(activeInjuries(s, NOW + DAY).map((i) => i.id)).toEqual(['i-bench']);
+    // En skade med slutdato slutter af sig selv
+    const planned = reducer(initialState(), { type: 'ADD_INJURY', injury: { area: 'Albue', endAt: NOW + 7 * DAY }, now: NOW });
+    expect(injuryFor(planned, 'curl', NOW + 6 * DAY)).not.toBeNull();
+    expect(injuryFor(planned, 'curl', NOW + 7 * DAY)).toBeNull();
+  });
+
+  it('a direct exercise injury wins over a body part', () => {
+    let s = reducer(initialState(), { type: 'ADD_INJURY', injury: { area: 'Skulder' }, now: NOW, id: 'a' });
+    s = reducer(s, { type: 'ADD_INJURY', injury: { exerciseId: 'bench' }, now: NOW, id: 'b' });
+    expect(injuryFor(s, 'bench', NOW)?.id).toBe('b');
+  });
+
+  it('ignores invalid injuries, and END/DELETE work', () => {
+    const s = initialState();
+    expect(reducer(s, { type: 'ADD_INJURY', injury: {}, now: NOW })).toBe(s);
+    expect(reducer(s, { type: 'ADD_INJURY', injury: { exerciseId: 'nope' }, now: NOW })).toBe(s);
+    expect(reducer(s, { type: 'ADD_INJURY', injury: { area: 'Næse' as never }, now: NOW })).toBe(s);
+    expect(reducer(s, { type: 'ADD_INJURY', injury: { exerciseId: 'bench', area: 'Knæ' }, now: NOW })).toBe(s);
+    expect(reducer(s, { type: 'ADD_INJURY', injury: { area: 'Knæ', endAt: NOW }, now: NOW })).toBe(s);
+    const w = withInjuries();
+    expect(reducer(w, { type: 'END_INJURY', id: 'nope', now: NOW })).toBe(w);
+    expect(reducer(w, { type: 'DELETE_INJURY', id: 'nope' })).toBe(w);
+    expect(reducer(w, { type: 'DELETE_INJURY', id: 'i-bench' }).injuries!.map((i) => i.id)).toEqual(['i-knee']);
+  });
+
+  it('safeSwaps never suggests an affected exercise and prefers exercises from your history', () => {
+    let s = withInjuries();
+    // Ben: squat, leg-press, lunge, leg-ext, leg-curl er ramt af knæet → rdl, calf tilbage
+    expect(safeSwaps(s, 'squat', NOW).map((e) => e.id).sort()).toEqual(['calf', 'rdl']);
+    // Bryst: bench er ramt → incline-db, dips, cable-fly; den med mest historik først
+    s = { ...s, history: [workout('w1', ['cable-fly'], NOW - 2 * DAY), workout('w2', ['cable-fly', 'dips'], NOW - DAY)] };
+    expect(safeSwaps(s, 'bench', NOW).map((e) => e.id)).toEqual(['cable-fly', 'dips', 'incline-db']);
+    // Skulder rammer også de andre brystøvelser
+    s = reducer(s, { type: 'ADD_INJURY', injury: { area: 'Skulder' }, now: NOW });
+    expect(safeSwaps(s, 'bench', NOW)).toEqual([]);
+    for (const id of ['curl', 'row', 'ohp', 'leg-press']) {
+      for (const e of safeSwaps(s, id, NOW)) expect(injuryFor(s, e.id, NOW)).toBeNull();
+    }
+    expect(safeSwaps(s, 'nope', NOW)).toEqual([]);
+  });
+
+  it('old state without injuries loads unchanged; broken rows are dropped', () => {
+    const old = initialState();
+    delete (old as Partial<AppState>).injuries;
+    const loaded = loadState(JSON.stringify(old));
+    expect(loaded.injuries).toEqual([]);
+    expect(loaded.templates).toEqual(old.templates);
+    expect(loaded.exercises).toEqual(old.exercises);
+    expect(
+      cleanInjuries([
+        null,
+        { id: 'a', area: 'Knæ', startAt: 1 },
+        { id: 'b', area: 'Knæ' },
+        { id: 'c', area: 'Næse', startAt: 1 },
+        { id: 'd', exerciseId: 'bench', area: 'Knæ', startAt: 1 },
+        { id: 'e', exerciseId: 'bench', startAt: 5, endAt: 2, note: 3 },
+      ]),
+    ).toEqual([
+      { id: 'a', area: 'Knæ', startAt: 1 },
+      { id: 'e', exerciseId: 'bench', startAt: 5 },
+    ]);
+    expect(cleanInjuries('x')).toEqual([]);
+  });
+
+  it('injuries survive backup/restore', () => {
+    const s = withInjuries();
+    const r = checkBackup(JSON.stringify(s));
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.state.injuries).toEqual(s.injuries);
+    expect(loadState(JSON.stringify(s)).injuries).toEqual(s.injuries);
+  });
+
+  it('injuries merge from two devices, and deletions and ends carry over', () => {
+    const base = initialState();
+    const phone = trackedReducer(base, { type: 'ADD_INJURY', injury: { area: 'Knæ' }, now: NOW, id: 'p', at: NOW });
+    const pc = trackedReducer(base, { type: 'ADD_INJURY', injury: { exerciseId: 'ohp' }, now: NOW, id: 'c', at: NOW });
+    const m = mergeStates(phone, pc);
+    expect(m.injuries!.map((i) => i.id)).toEqual(['p', 'c']);
+    // Telefonen afslutter knæet, pc'en sletter ohp – begge dele når frem
+    const phone2 = trackedReducer(m, { type: 'END_INJURY', id: 'p', now: NOW + DAY, at: NOW + DAY });
+    const pc2 = trackedReducer(m, { type: 'DELETE_INJURY', id: 'c', at: NOW + DAY });
+    const m2 = mergeStates(pc2, phone2);
+    expect(m2.injuries).toHaveLength(1);
+    expect(m2.injuries![0]).toMatchObject({ id: 'p', endAt: NOW + DAY });
+  });
+
+  it('merging two exercises moves the injury along', () => {
+    const own = { ...initialState() };
+    own.exercises = [...own.exercises, { id: 'own-bench', name: 'Bænk', muscle: 'Bryst', equipment: 'Stang', custom: true }];
+    const s = reducer(own, { type: 'ADD_INJURY', injury: { exerciseId: 'own-bench' }, now: NOW, id: 'x' });
+    const merged = reducer(s, { type: 'MERGE_EXERCISES', fromId: 'own-bench', intoId: 'bench', now: NOW + 1 });
+    expect(merged.injuries![0].exerciseId).toBe('bench');
+    expect(injuryFor(merged, 'bench', NOW + 1)?.id).toBe('x');
+  });
+});

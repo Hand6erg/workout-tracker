@@ -105,6 +105,9 @@ export function mergeExercises(state: AppState, fromId: string, intoId: string, 
     ...(state.challenges
       ? { challenges: state.challenges.map((c) => (c.exerciseId === fromId ? { ...c, exerciseId: intoId, updatedAt: now } : c)) }
       : {}),
+    ...(state.injuries
+      ? { injuries: state.injuries.map((i) => (i.exerciseId === fromId ? { ...i, exerciseId: intoId, updatedAt: now } : i)) }
+      : {}),
     favorites: moveId(state.favorites, fromId, intoId),
     keyLifts: moveId(state.keyLifts, fromId, intoId),
     droppedExercises: moveId(state.droppedExercises, fromId, intoId),
