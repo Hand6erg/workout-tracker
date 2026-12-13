@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeInjuries, activeInjuriesSorted, exerciseInjury, injuryEndFromDate, injuryEndText, injuryName, checkBackup, cleanInjuries, initialState, injuryFor, loadState, mergeStates, reducer, safeSwaps, trackedReducer } from './logic';
+import { activeInjuries, injuryFlag, progressSummaryText, activeInjuriesSorted, exerciseInjury, injuryEndFromDate, injuryEndText, injuryName, checkBackup, cleanInjuries, initialState, injuryFor, loadState, mergeStates, reducer, safeSwaps, trackedReducer } from './logic';
 import type { AppState, Workout } from './types';
 
 const DAY = 86_400_000;
@@ -156,5 +156,39 @@ describe('Injury mode texts (#813)', () => {
     expect(exerciseInjury(s, 'bench', NOW + 1)?.id).toBe('b');
     expect(exerciseInjury(s, 'squat', NOW + 1)).toBeNull();
     expect(activeInjuriesSorted(s, end).map((i) => i.id)).toEqual(['b']);
+  });
+});
+
+describe('Injury mode in the workout (#814)', () => {
+  it('flags an affected exercise with the first safe swap', () => {
+    const s = withInjuries();
+    const flag = injuryFlag(s, 'squat', NOW + 1)!;
+    expect(flag.label).toBe('Knæ');
+    expect(flag.swap?.id).toBe(safeSwaps(s, 'squat', NOW + 1)[0]?.id);
+    expect(injuryFlag(s, 'bench', NOW + 1)?.label).toBe('Bænkpres');
+    expect(injuryFlag(s, 'deadlift', NOW + 1)).toBeNull();
+    // An exercise already in the workout is never the suggested swap
+    expect(injuryFlag(s, 'squat', NOW + 1, [flag.swap!.id])?.swap?.id).not.toBe(flag.swap!.id);
+  });
+
+  it('skipping removes the exercise from this workout only and is not counted as missed planned sets', () => {
+    let s = withInjuries();
+    const tpl = s.templates.find((t) => t.exercises.some((e) => e.exerciseId === 'squat'))!;
+    s = reducer(s, { type: 'START_WORKOUT', templateId: tpl.id, now: NOW });
+    const active = s.active!;
+    const squat = active.exercises.find((e) => e.exerciseId === 'squat')!;
+    const squatSets = squat.sets.filter((x) => !x.warmup).length;
+    const totalBefore = active.exercises.reduce((n, e) => n + e.sets.filter((x) => !x.warmup).length, 0);
+    s = reducer(s, { type: 'SKIP_INJURED_EXERCISE', weId: squat.id });
+    expect(s.active!.exercises.some((e) => e.exerciseId === 'squat')).toBe(false);
+    expect(s.active!.injurySkipped).toEqual(['squat']);
+    expect(s.templates.find((t) => t.id === tpl.id)).toEqual(tpl);
+    // Tick off every remaining set and finish: all planned sets reached
+    for (const e of s.active!.exercises) for (const set of e.sets) s = reducer(s, { type: 'UPDATE_SET', weId: e.id, setId: set.id, patch: { done: true, weight: set.weight || '20', reps: set.reps || '5' } });
+    s = reducer(s, { type: 'FINISH_WORKOUT', now: NOW + 3_600_000 });
+    const done = s.history[0];
+    expect(done.injurySkipped).toEqual(['squat']);
+    expect(done.plannedSets).toBe(totalBefore - squatSets);
+    expect(progressSummaryText(done)).toMatch(/alle/);
   });
 });

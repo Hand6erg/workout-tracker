@@ -61,3 +61,52 @@ test('"Skån øvelsen" på Bænkpres-siden dukker op i Profil (#813)', async ({ 
   await page.getByRole('dialog', { name: 'Bænkpres' }).getByRole('button', { name: 'Skånes – Rask igen' }).click();
   await expect(page.getByRole('dialog', { name: 'Bænkpres' }).getByRole('button', { name: /Skån øvelsen/ })).toBeVisible();
 });
+
+async function spareArea(page: Page, area: string) {
+  await openProfile(page);
+  const section = page.getByRole('region', { name: 'Skånes' });
+  await section.getByRole('button', { name: '+ Skån noget' }).click();
+  await section.getByRole('group', { name: 'Skån noget' }).getByRole('combobox', { name: /Kropsdel/ }).selectOption(area);
+  await section.getByRole('button', { name: 'Gem' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
+}
+
+test('med "Knæ" skånet får Squat et flag i Ben-træningen, "Spring over" fjerner en øvelse, og skabelonen er uændret (#814)', async ({ page }) => {
+  await page.goto('./');
+  await spareArea(page, 'Knæ');
+  await page.getByRole('button', { name: 'Start Ben' }).click();
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  const flag = workout.getByRole('group', { name: 'Skånes: Squat' });
+  await expect(flag).toContainText('🩹 Skånes (Knæ)');
+  // Exercises the knee doesn't affect get no flag
+  await expect(workout.getByRole('group', { name: 'Skånes: Rumænsk dødløft' })).toHaveCount(0);
+  // "Andre" opens the normal swap picker
+  await flag.getByRole('button', { name: 'Andre øvelser i stedet for Squat' }).click();
+  await expect(page.getByRole('dialog', { name: 'Byt øvelse' })).toBeVisible();
+  await page.getByRole('dialog', { name: 'Byt øvelse' }).getByRole('button', { name: 'Luk' }).click();
+
+  await workout.getByRole('group', { name: 'Skånes: Benpres' }).getByRole('button', { name: 'Spring Benpres over' }).click();
+  await expect(workout.getByRole('article', { name: 'Benpres', exact: true })).toHaveCount(0);
+  await expect(workout.getByRole('article', { name: 'Squat', exact: true })).toHaveCount(1);
+
+  // The template is unchanged: a new session of "Ben" starts with Benpres again
+  await workout.getByRole('button', { name: 'Annullér træning' }).click();
+  await workout.getByRole('button', { name: 'Tryk igen for at bekræfte' }).click();
+  await page.getByRole('button', { name: 'Start Ben' }).click();
+  await expect(workout.getByRole('article', { name: 'Benpres', exact: true })).toHaveCount(1);
+});
+
+test('"Byt til …" bytter en skånet øvelse til et sikkert alternativ, der ikke allerede er i træningen (#814)', async ({ page }) => {
+  await page.goto('./');
+  await spareArea(page, 'Håndled');
+  await page.getByRole('button', { name: 'Start Push' }).click();
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  const flag = workout.getByRole('group', { name: 'Skånes: Bænkpres' });
+  await expect(flag).toContainText('🩹 Skånes (Håndled)');
+  const swapBtn = flag.getByRole('button', { name: /^Byt til / });
+  await expect(swapBtn).toHaveText('Byt til Kabel flyes');
+  await swapBtn.click();
+  await expect(workout.getByRole('article', { name: 'Bænkpres', exact: true })).toHaveCount(0);
+  await expect(workout.getByRole('article', { name: 'Kabel flyes', exact: true })).toHaveCount(1);
+  await expect(workout.getByRole('group', { name: 'Skånes: Kabel flyes' })).toHaveCount(0);
+});
