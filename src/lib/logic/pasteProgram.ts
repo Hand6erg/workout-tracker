@@ -131,3 +131,53 @@ export function createTemplate(state: AppState, name: string, exercises: Templat
   const tpl: Template = { id: templateId, name: freeTemplateName(state.templates, name.trim() || 'Mit program'), exercises: lines, updatedAt: now };
   return { ...state, templates: [...state.templates, tpl] };
 }
+
+// Paste a program 3/3 (#693): several days in one paste become several templates.
+
+/** Én dag i et indsat program */
+export interface ProgramDay {
+  /** Overskriften, fx "Dag 1" eller "Mandag – Push"; null = linjer før første overskrift / ingen overskrifter */
+  title: string | null;
+  lines: ProgramLine[];
+}
+
+const WEEKDAYS = 'mandag|tirsdag|onsdag|torsdag|fredag|lørdag|søndag|monday|tuesday|wednesday|thursday|friday|saturday|sunday';
+// "Dag 1", "Day A", "Dag 2 – Ben", "Uge 1 dag 2", "Mandag", "Mandag – Push"
+const DAY_HEADING = new RegExp(`^(?:(?:dag|day|workout|træning|session)\\s*(?:\\d{1,2}|[a-f])\\b|(?:uge|week)\\s*\\d{1,2}\\b|(?:${WEEKDAYS})\\b)`, 'i');
+
+/** Overskriften på en linje, der starter en ny dag – null hvis linjen ikke er en dagsoverskrift */
+export function programDayHeading(raw: string): string | null {
+  const line = stripBullet(raw.replace(/^#+\s*/, ''));
+  if (!line || SETS_REPS.test(line)) return null;
+  const isHeading = DAY_HEADING.test(line) || (/:\s*$/.test(line) && /[a-zæøå]/i.test(line));
+  if (!isHeading) return null;
+  const title = cleanName(line).replace(/\s+/g, ' ');
+  return title ? title.slice(0, 60) : null;
+}
+
+/** Del en indsat tekst op i dage ved overskrifter; dage uden øvelser droppes */
+export function parseProgramDays(state: Pick<AppState, 'exercises'>, text: string): ProgramDay[] {
+  const days: ProgramDay[] = [{ title: null, lines: [] }];
+  for (const raw of text.split(/\r?\n/)) {
+    const title = programDayHeading(raw);
+    if (title) {
+      days.push({ title, lines: [] });
+      continue;
+    }
+    const line = parseProgramLine(state, raw);
+    if (line) days[days.length - 1].lines.push(line);
+  }
+  return days.filter((d) => d.lines.length > 0);
+}
+
+/** Skabelonnavnet for en dag: "Program – Dag 1", "Dag 1" eller programnavnet */
+export function programDayName(programName: string, title: string | null): string {
+  const name = programName.trim();
+  if (!title) return name || 'Mit program';
+  return name ? `${name} – ${title}` : title;
+}
+
+/** Opret flere skabeloner på én gang (#693) – hver får et ledigt navn; tomme springes over */
+export function createTemplates(state: AppState, templates: { name: string; exercises: TemplateExercise[]; id?: string }[], now: number): AppState {
+  return templates.reduce((s, t) => createTemplate(s, t.name, t.exercises, now, t.id), state);
+}
