@@ -38,6 +38,8 @@ import {
   searchExercises,
   hiddenExercises,
   searchHint,
+  keyLiftsOf,
+  MAX_KEY_LIFTS,
   MOVEMENT_PATTERNS,
   PATTERN_NAMES,
   type PersonalRecords,
@@ -233,6 +235,32 @@ export function FavoriteButton({ exerciseId, name, big }: { exerciseId: string; 
   );
 }
 
+/** "📌 Fastgør på forsiden" / "Fjern fra forsiden" – op til 3 nøgleløft på startskærmen (#684) */
+function KeyLiftPinButton({ exerciseId }: { exerciseId: string }) {
+  const { state, dispatch } = useStore();
+  const pinned = keyLiftsOf(state);
+  const on = pinned.includes(exerciseId);
+  const full = !on && pinned.length >= MAX_KEY_LIFTS;
+  return (
+    <div className="key-lift-pin">
+      <button
+        className="btn-secondary small"
+        aria-pressed={on}
+        disabled={full}
+        aria-describedby={full ? 'key-lift-full' : undefined}
+        onClick={() => dispatch({ type: on ? 'UNPIN_KEY_LIFT' : 'PIN_KEY_LIFT', exerciseId })}
+      >
+        {on ? 'Fjern fra forsiden' : '📌 Fastgør på forsiden'}
+      </button>
+      {full && (
+        <p id="key-lift-full" className="muted small-note">
+          Du kan fastgøre op til {MAX_KEY_LIFTS} løft
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function NewExercise({ onClose, initialName = '', onSaved }: { onClose: () => void; initialName?: string; onSaved?: (id: string) => void }) {
   const { dispatch } = useStore();
   const [name, setName] = useState(initialName);
@@ -379,6 +407,7 @@ export function ExerciseDetail({ ex, onClose, onOpen }: { ex: Exercise; onClose:
         <FavoriteButton exerciseId={ex.id} big />
       </div>
       <p className="muscles-line">{musclesText(ex)}</p>
+      {kind === 'reps' && <KeyLiftPinButton exerciseId={ex.id} />}
       {ex.custom && (
         <SecondaryMusclesField
           primary={ex.muscle}
