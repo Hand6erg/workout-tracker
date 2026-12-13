@@ -72,11 +72,11 @@ import {
   displayNumber,
   bodyWeightOn,
   isBodyweightReps,
-  formatRpe,
   effortScaleOf,
   effortName,
   effortRangeText,
   formatEffortValue,
+  progressionEffortText,
   parseEffort,
   isValidEffort,
   setLabel,
@@ -796,15 +796,16 @@ function TimedHintButton({ weId, timed }: { weId: string; timed: NonNullable<Pro
 
 function RepsHintButton({ weId, hint }: { weId: string; hint: ProgressionHint }) {
   const { send: dispatch } = useWorkout();
-  const unit = useStore().state.unit ?? 'kg';
+  const { state } = useStore();
+  const unit = state.unit ?? 'kg';
   const { last, next } = hint;
   const same = last.repsList.every((r) => r === last.reps);
   const repsText = same ? `${last.sets} × ${last.reps}` : `${last.repsList.join(', ')} reps`;
   // Kropsvægtsøvelser (#209): "@ KV +10" og "prøv KV −17,5"
   const w = (n: number) =>
     hint.bodyweight ? bodyweightText(String(n), unit) : unit === 'lb' ? formatWeight(n, 'lb') : `${kgText(n)} kg`;
-  // RPE (#238): forklar hvorfor forslaget blev ændret, fx "(RPE 10)"
-  const rpeText = hint.rpe !== undefined ? ` (RPE ${formatRpe(String(hint.rpe))})` : '';
+  // RPE (#238): forklar hvorfor forslaget blev ændret, fx "(RPE 10)" – eller "(RIR 0)" med RIR valgt (#679)
+  const rpeText = progressionEffortText(hint.rpe, effortScaleOf(state));
   const lastText = `${repsText}${last.weight ? ` @ ${w(last.weight)}` : ''}${rpeText}`;
   const nextText = next.weight !== last.weight ? w(next.weight) : `${next.reps} reps`;
   // Dobbelt progression (#259): "Alle sæt nåede 12 – prøv 62,5 kg × 8" / "Bliv på 60 kg og gå efter 10 reps"

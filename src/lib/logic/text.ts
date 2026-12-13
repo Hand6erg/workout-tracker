@@ -12,6 +12,7 @@ import { finisherLabel } from './interval';
 import { weightStep } from './weightStep';
 import { tempoSuffix } from './tempo';
 import { setNoteSuffix } from './setNotes';
+import { compactEffortText, effortScaleOf } from './effort';
 
 /* ---------- Kopiér træning som tekst (#409) ---------- */
 
@@ -37,6 +38,7 @@ export function workoutAsText(state: AppState, workoutId: string): string | null
   const w = state.history.find((x) => x.id === workoutId);
   if (!w) return null;
   const unit = state.unit ?? 'kg';
+  const scale = effortScaleOf(state);
   const names = new Map(state.exercises.map((e) => [e.id, e.name]));
   const nameOf = (id: string) => names.get(id) ?? id;
   // Rekorder pr. sæt: sammenlignet med træninger før denne og de tidligere sæt i den (som workoutRecords)
@@ -53,7 +55,7 @@ export function workoutAsText(state: AppState, workoutId: string): string | null
     };
     for (const s of we.sets) {
       if (!isWorkSet(s)) continue;
-      const rpe = s.rpe.trim() ? ` @${s.rpe.trim().replace('.', ',')}` : '';
+      const rpe = compactEffortText(s.rpe, scale);
       const tag = setTagInfo(s.tag);
       const record = recordsBrokenBy(before, we.exerciseId, s).length ? ' 🏆' : '';
       const text = `${compactSet(s, bw, unit)}${rpe}${tag ? ` (${tag.letter})` : ''}${record}${setNoteSuffix(s.note)}`;

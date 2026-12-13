@@ -17,7 +17,8 @@ import {
   variationsUsed,
   tempoSuffix,
   setNoteLabel,
-  formatRpe,
+  formatEffort,
+  effortScaleOf,
   exerciseKind,
   formatClock,
   formatWeight,
@@ -461,7 +462,7 @@ export function ExerciseDetail({ ex, onClose, onOpen }: { ex: Exercise; onClose:
                   </strong>
                   <small>
                     {h.sets
-                      .map((s) => formatSet(s, isBodyweightReps(state, ex.id), unit) + (formatRpe(s.rpe) ? ` @ RPE ${formatRpe(s.rpe)}` : '') + setTagSuffix(s) + (s.note ? ` (${setNoteLabel(s.note)})` : ''))
+                      .map((s) => formatSet(s, isBodyweightReps(state, ex.id), unit) + (formatEffort(s.rpe, effortScaleOf(state)) ? ` @ ${formatEffort(s.rpe, effortScaleOf(state))}` : '') + setTagSuffix(s) + (s.note ? ` (${setNoteLabel(s.note)})` : ''))
                       .join(' · ')}
                   </small>
                 </span>

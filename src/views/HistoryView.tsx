@@ -33,7 +33,8 @@ import {
   withLoads,
   workoutVolume,
   workoutDuration,
-  formatRpe,
+  formatEffort,
+  effortScaleOf,
   actualRests,
   formatClock,
   finisherLabel,
@@ -377,7 +378,7 @@ export function WorkoutDetail({ w, onClose, onOpenWorkout }: { w: Workout; onClo
             {e.sets.map((s) => (
               <li key={s.id}>
                 {formatSet(s, isBodyweightReps(state, e.exerciseId), unit)}
-                {formatRpe(s.rpe) && <span className="muted"> @ RPE {formatRpe(s.rpe)}</span>}
+                {formatEffort(s.rpe, effortScaleOf(state)) && <span className="muted"> @ {formatEffort(s.rpe, effortScaleOf(state))}</span>}
                 {s.warmup && <span className="muted"> (opvarmning)</span>}
                 {setTagSuffix(s) && <span className="set-tag-note"> {setTagSuffix(s).trim()}</span>}
                 {secondsOverTarget(e, s) !== null && <span className="over-target"> ({overTargetText(secondsOverTarget(e, s)!)})</span>}
