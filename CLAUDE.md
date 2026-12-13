@@ -10,7 +10,7 @@ The owner only describes what to build. Claude builds, tests and pushes on its o
 ## The project
 - Workout log app (inspired by Strong, but with its own name and design – never use Strong's name, logo or graphics).
 - Web app/PWA: React 19 + TypeScript + Vite. Data is stored in `localStorage` (key `loeft-state-v1`); the app must always work offline.
-- Backend (in progress, #7): `server/` – Node 22 + TypeScript API (Hono + pg) with PostgreSQL, run with `docker compose up` from the repo root.
+- Backend (#7, being deployed to the owner's Tinker Board at home, #866): `server/` – Node 22 + TypeScript API (Hono + pg) with PostgreSQL, run with `docker compose up` from the repo root.
 - Mobile first (test at phone width).
 - Hosted on GitHub Pages via `.github/workflows/ci.yml` (`base: './'` in `vite.config.ts`).
   - `main` = the real app: https://hand6erg.github.io/workout-tracker/
@@ -81,7 +81,7 @@ No other sections, no implementation details unless something needs the owner's 
 
 ## Current priority
 Build ideas in this order (overrides "lowest number first" between ideas; bugs still come first):
-1. #7 Database (PostgreSQL + own API in Docker, see `server/`), then #6 Sync, then #8 Server.
+1. #866 Tinker Board server at home: its `ready` tasks first (#1085–#1090, in number order). Tasks labelled `question` wait for the owner – skip them. The OverView side lives in `Hand6erg/OverView` (#1, #2).
 2. Then the rest by lowest number.
 
 ## Scheduled run (every 5 hours)
