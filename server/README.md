@@ -15,6 +15,49 @@ Data lives in the `db-data` Docker volume and survives restarts. `docker compose
 Settings (see `.env.example` in the repo root): copy to `.env` to change the database password,
 `JWT_SECRET` (at least 32 random characters on a real server) and `CORS_ORIGINS`.
 
+## Run on a server (production, HTTPS)
+`docker-compose.prod.yml` adds [Caddy](https://caddyserver.com) in front of the API. Caddy gets and renews
+an HTTPS certificate for `SITE_DOMAIN` by itself. Only ports 80 and 443 are published; the API and
+PostgreSQL are only reachable inside the compose network. Memory limits fit a ~1 GB RAM VM.
+
+```sh
+cp .env.example .env   # then set real values – all four are required, there are no defaults
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+curl https://$SITE_DOMAIN/health   # → {"ok":true}
+```
+
+A missing value stops `docker compose` with a message naming it. Try it locally with `SITE_DOMAIN=localhost`
+(Caddy then uses its own local certificate: `curl -k https://localhost/health`).
+
+## Connect the app
+The GitHub Pages builds (`main` and `staging`) read the server address from the repository variable
+`LOEFT_API_URL`. Once the server answers on `https://<name>/health`:
+
+1. GitHub → the repo → **Settings → Secrets and variables → Actions → Variables → New repository variable**.
+2. Name `LOEFT_API_URL`, value `https://<name>` (no trailing slash needed, no path).
+3. Add the Pages origin to `CORS_ORIGINS` in the server's `.env`: `https://hand6erg.github.io`.
+4. Re-run the latest CI run on `main` (or merge anything) so the site is rebuilt.
+
+The staging site uses the same server unless `LOEFT_API_URL_STAGING` is set. Log in on staging with a
+separate test account (another e-mail), so test workouts never sync into the real account.
+
+Without the variable the app is built exactly as before: offline only, and Profile says online saving
+isn't set up. The address is not a secret, but it lives only in the variable – never in the repo.
+`scripts/check-api-url.sh` (run in CI) checks that the address reaches the build.
+
+## Backups
+`server/scripts/backup.sh` saves the database (`pg_dump`) as `backups/loeft-YYYY-MM-DD.sql.gz` and keeps
+the newest 7. `server/scripts/restore.sh <file>` puts a backup back (replaces the current data) –
+also the way to move to another server. Both stop with an error message and a non-zero exit code on failure.
+
+Nightly at 03:30 on the server (`crontab -e`; adjust the path):
+
+```sh
+30 3 * * * cd /home/azureuser/workout-tracker && COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml server/scripts/backup.sh >> $HOME/loeft-backup.log 2>&1
+```
+
+Optional settings: `BACKUP_DIR` (folder), `KEEP` (number of backups), `COMPOSE_FILE` (as above).
+
 ## Develop / test
 ```sh
 docker run -d --name loeft-testdb -e POSTGRES_USER=loeft -e POSTGRES_PASSWORD=loeft \

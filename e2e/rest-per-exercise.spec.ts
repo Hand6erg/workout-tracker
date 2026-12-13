@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 async function startWithBench(page: Page) {
@@ -93,7 +93,7 @@ test('pausetid på øvelsessiden bruges i træningen og overlever backup (#121)'
   const backup = await (await dl).path();
   await page.getByRole('button', { name: 'Slet alle data' }).click();
   await page.getByRole('button', { name: 'Tryk igen for at bekræfte' }).click();
-  await page.locator('input[type="file"]').setInputFiles(backup!);
+  await page.locator('input[type="file"][accept="application/json"]').setInputFiles(backup!);
   await expect(page.getByRole('status').filter({ hasText: 'Gendannet' })).toBeVisible();
 
   // En ny træning bruger squattens egen tid

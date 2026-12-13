@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 async function benchSet(page: Page, n: number, weight: string, reps: string) {
@@ -39,7 +39,7 @@ test('"🏆 Rekordchance" på øvelseskortet bliver til "Slået!" og skjules ude
   await page.getByRole('button', { name: 'Minimér' }).click();
   await page.getByRole('button', { name: 'Profil' }).click();
   await page.getByLabel('Vis forslag til næste vægt').uncheck();
-  await page.getByRole('button', { name: 'Træning' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   await page.getByRole('button', { name: 'Fortsæt: Push' }).click();
   await expect(bench).toBeVisible();
   await expect(page.getByTestId('record-chance')).toHaveCount(0);

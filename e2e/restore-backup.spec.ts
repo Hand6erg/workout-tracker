@@ -1,26 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
+import { STATE_KEY, seedState } from './seed';
 
 async function seed(page: Page, workouts: number) {
+  const day = 86_400_000;
+  const history = Array.from({ length: workouts }, (_, i) => ({
+    id: `w${i}`,
+    name: 'Træning',
+    startedAt: Date.now() - (i + 1) * day,
+    finishedAt: Date.now() - (i + 1) * day + 3_600_000,
+    exercises: [],
+  }));
+  await seedState(page, { version: 1, history });
   await page.goto('./');
-  const key = await page.evaluate(() => Object.keys(localStorage).find((k) => k.startsWith('loeft-state-') && !k.includes('unreadable'))!);
-  await page.evaluate(
-    ([k, n]) => {
-      const s = JSON.parse(localStorage.getItem(k as string)!);
-      const day = 86_400_000;
-      s.history = Array.from({ length: n as number }, (_, i) => ({
-        id: `w${i}`,
-        name: 'Træning',
-        startedAt: Date.now() - (i + 1) * day,
-        finishedAt: Date.now() - (i + 1) * day + 3_600_000,
-        exercises: [],
-      }));
-      localStorage.clear();
-      localStorage.setItem(k as string, JSON.stringify(s));
-    },
-    [key, workouts],
-  );
-  await page.reload();
-  return key;
+  return STATE_KEY;
 }
 
 const historyLength = (page: Page, key: string) =>
@@ -34,7 +26,7 @@ test('en afkortet backupfil afvises, og en gyldig skal bekræftes, før den erst
   await page.getByRole('button', { name: 'Tag backup (JSON)' }).click();
   const fs = await import('node:fs/promises');
   const full = await fs.readFile((await (await dl).path())!, 'utf8');
-  const file = page.locator('input[type="file"]');
+  const file = page.locator('input[type="file"][accept="application/json"]');
 
   // Afkortet fil: afvises, intet ændres
   const truncated = full.slice(0, Math.floor(full.length / 2));

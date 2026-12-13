@@ -1,13 +1,23 @@
+import { UnfinishedCard } from '../components/UnfinishedCard';
+import { GymPicker } from '../components/GymPicker';
 import { SetTargetRings } from '../components/SetTargets';
-import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ExercisePicker } from '../components/ExercisePicker';
 import { RestPicker, formatRest } from '../components/RestPicker';
 import { FinisherList, IntervalBar, IntervalButton } from '../components/IntervalTimer';
 import { SwapPicker } from '../components/SwapPicker';
+import { VariationSheet } from '../components/VariationSheet';
+import { TempoMetronome, TempoSheet } from '../components/TempoSheet';
+import { PeekSheet } from '../components/PeekSheet';
+import { SetNoteSheet } from '../components/SetNoteSheet';
+import { ExerciseDetail } from './ExercisesView';
+import { playCountdownCue, unlockAudio } from '../lib/alerts';
 import { ConfirmButton, Empty, Modal } from '../components/ui';
 import {
   canMoveExercise,
   nextUnfinishedSet,
+  workoutProgress,
+  firstUnfinishedSet,
   type SetRef,
   exerciseCues,
   canSwapInTemplate,
@@ -20,6 +30,10 @@ import {
   timeLeftEstimate,
   parseClock,
   stopwatchSeconds,
+  countdown,
+  countdownCuesBetween,
+  countdownText,
+  setTargetSeconds,
   lastExerciseNote,
   NOTE_MAX,
   num,
@@ -35,9 +49,13 @@ import {
   uncheckedFilledCount,
   vsLastTime,
   vsRowCells,
+  waitingExercises,
+  waitingReminder,
   warmupBaseWeight,
   workoutDuration,
   workoutTimingError,
+  isPastDraft,
+  PAST_EMPTY_ERROR,
   type Action,
   type ProgressionHint,
   type RecordKind,
@@ -54,8 +72,13 @@ import {
   displayNumber,
   bodyWeightOn,
   isBodyweightReps,
-  formatRpe,
-  parseRpe,
+  effortScaleOf,
+  effortName,
+  effortRangeText,
+  formatEffortValue,
+  progressionEffortText,
+  parseEffort,
+  isValidEffort,
   setLabel,
   SET_TAGS,
   formatRepRange,
@@ -73,8 +96,10 @@ import {
   backOffFill,
   backOffPct,
   BACK_OFF_PCTS,
+  cleanVariation,
+  formatTempo,
 } from '../lib/logic';
-import type { SetTag, WeightUnit } from '../lib/types';
+import type { EffortScale, SetTag, WeightUnit } from '../lib/types';
 import { useNow, useStore, useUnit } from '../lib/store';
 import type { AppState, ExerciseKind, SetEntry, Workout, WorkoutExercise } from '../lib/types';
 import { FeelingPicker } from '../components/FeelingPicker';
@@ -98,9 +123,11 @@ const WorkoutCtx = createContext<WorkoutCtxValue | null>(null);
 const useWorkout = () => useContext(WorkoutCtx)!;
 
 export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
-  const { state, dispatch } = useStore();
+  const { state, dispatch, exerciseById } = useStore();
   const now = useNow();
   const [finishing, setFinishing] = useState(false);
+  // "Du mangler stadig …" (#629): vises ved "Afslut", når en parkeret øvelse stadig har sæt tilbage
+  const [reminding, setReminding] = useState(false);
   const [jump, setJump] = useState<SetRef | null>(null);
   const w = state.active;
   if (!w) return null;
@@ -108,6 +135,19 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
   const done = doneSetCount(w);
   const unchecked = uncheckedFilledCount(w, state);
   const finish = (includeUnchecked: boolean) => dispatch({ type: 'FINISH_WORKOUT', now: Date.now(), includeUnchecked });
+  const waiting = waitingExercises(w);
+  const reminder = waitingReminder(waiting.map((e) => exerciseById(e.exerciseId)?.name ?? 'Ukendt øvelse'));
+  const takeWaiting = () => {
+    // Bagfra, så de lander i samme rækkefølge, som de ventede i
+    for (const e of [...waiting].reverse()) dispatch({ type: 'UNPARK_EXERCISE', weId: e.id });
+    setReminding(false);
+    if (waiting[0]) setTimeout(() => document.getElementById(`ex-${waiting[0].id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
+  };
+  const finishAnyway = () => {
+    setReminding(false);
+    if (unchecked > 0) setFinishing(true);
+    else finish(false);
+  };
   const vs = vsLastTime(state, w);
   const timeLeft = state.showTimeLeft !== false ? timeLeftEstimate(state, now) : null;
 
@@ -131,7 +171,11 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
         >
           {w.pausedAt ? '▶ Fortsæt' : '⏸ Pause'}
         </button>
-        {unchecked > 0 ? (
+        {reminder ? (
+          <button className="btn-primary" onClick={() => setReminding(true)}>
+            Afslut
+          </button>
+        ) : unchecked > 0 ? (
           <button className="btn-primary" onClick={() => setFinishing(true)}>
             Afslut
           </button>
@@ -145,6 +189,14 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
           </ConfirmButton>
         )}
       </header>
+
+      <ProgressBar w={w} onJump={setJump} />
+
+      <WaitingChips />
+
+      <UnfinishedCard />
+
+      <GymPicker />
 
       <SetTargetRings compact />
 
@@ -164,6 +216,25 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
       <IntervalBar />
       <RestBar />
 
+      {reminding && reminder && (
+        <Modal title="Afslut træning" onClose={() => setReminding(false)}>
+          <div className="stack">
+            <p role="status">{reminder}.</p>
+            <button className="btn-primary wide" onClick={takeWaiting}>
+              {waiting.length === 1 ? 'Tag den nu' : 'Tag dem nu'}
+            </button>
+            {unchecked === 0 && !done && !w.finishers?.length ? (
+              <ConfirmButton className="btn-secondary wide" confirmText="Intet udfyldt – kassér?" onConfirm={finishAnyway}>
+                Afslut alligevel
+              </ConfirmButton>
+            ) : (
+              <button className="btn-secondary wide" onClick={finishAnyway}>
+                Afslut alligevel
+              </button>
+            )}
+          </div>
+        </Modal>
+      )}
       {finishing && (
         <Modal title="Afslut træning" onClose={() => setFinishing(false)}>
           <div className="stack">
@@ -190,6 +261,99 @@ export function ActiveWorkout({ onMinimize }: { onMinimize: () => void }) {
   );
 }
 
+/** Fremskridt (#576): "12 af 20 sæt" under hovedet – et tryk ruller til og fremhæver det første ufærdige sæt */
+function ProgressBar({ w, onJump }: { w: Workout; onJump: (r: SetRef | null) => void }) {
+  const { done, total } = workoutProgress(w);
+  if (total === 0) return null;
+  const complete = done >= total;
+  const text = complete ? `Alle ${total} sæt klaret ✓` : `${done} af ${total} sæt`;
+  const go = () => {
+    const first = firstUnfinishedSet(w);
+    if (!first) return;
+    onJump(first);
+    setTimeout(
+      () => document.getElementById(`set-${first.weId}-${first.setId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+      30,
+    );
+  };
+  return (
+    <button
+      type="button"
+      className={`progress-bar ${complete ? 'complete' : ''}`}
+      aria-label={complete ? `Fremskridt: alle ${total} sæt klaret` : `Fremskridt: ${done} af ${total} sæt – gå til næste sæt`}
+      onClick={go}
+    >
+      <span className="progress-text">{text}</span>
+      <span className="progress-track" aria-hidden="true">
+        <span className="progress-fill" style={{ width: `${Math.round((done / total) * 100)}%` }} />
+      </span>
+    </button>
+  );
+}
+
+/** Rul til en øvelse, når den er landet (efter et tryk på "Venter"-chippen eller "Tag nu") */
+function scrollToExercise(weId: string) {
+  setTimeout(() => document.getElementById(`ex-${weId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
+}
+
+/** "Venter: Bænkpres" (#628): øvelser, der venter på en ledig maskine – et tryk henter dem tilbage */
+function WaitingChips() {
+  const { exerciseById, dispatch } = useStore();
+  const { w } = useWorkout();
+  const waiting = waitingExercises(w);
+  if (!waiting.length) return null;
+  return (
+    <div className="waiting-row" role="group" aria-label="Venter på en ledig maskine">
+      <span className="waiting-label">Venter:</span>
+      {waiting.map((we) => {
+        const name = exerciseById(we.exerciseId)?.name ?? 'Ukendt øvelse';
+        return (
+          <button
+            key={we.id}
+            type="button"
+            className="chip waiting-chip"
+            aria-label={`Hent ${name} tilbage`}
+            onClick={() => {
+              dispatch({ type: 'UNPARK_EXERCISE', weId: we.id });
+              scrollToExercise(we.id);
+            }}
+          >
+            ⏭ {name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Lille kort for en parkeret øvelse (#628) nederst i træningen */
+function ParkedBlock({ we }: { we: WorkoutExercise }) {
+  const { exerciseById, dispatch } = useStore();
+  const name = exerciseById(we.exerciseId)?.name ?? 'Ukendt øvelse';
+  const left = we.sets.filter((s) => !s.done).length;
+  return (
+    <article className="ex-block parked" id={`ex-${we.id}`} aria-label={name}>
+      <div className="parked-text">
+        <strong>{name}</strong>
+        <span className="muted">
+          Venter på en ledig maskine{left > 0 ? ` · ${left === 1 ? '1 sæt' : `${left} sæt`} tilbage` : ''}
+        </span>
+      </div>
+      <button
+        type="button"
+        className="btn-secondary small"
+        aria-label={`Tag ${name} nu`}
+        onClick={() => {
+          dispatch({ type: 'UNPARK_EXERCISE', weId: we.id });
+          scrollToExercise(we.id);
+        }}
+      >
+        Tag nu
+      </button>
+    </article>
+  );
+}
+
 /** Retter en afsluttet træning (#92): samme editor som under træningen, men med "Gem" og "Annullér" og uden pausetimer */
 export function WorkoutEditor() {
   const { state, dispatch } = useStore();
@@ -206,15 +370,17 @@ export function WorkoutEditor() {
   const [timingError, setTimingError] = useState<string | null>(null);
   const error = w.name.trim() ? timingError : 'Træningen skal have et navn.';
   const canSave = hasSets && !error;
+  const isNew = isPastDraft(w); // a past workout added afterwards (#638)
+  const heading = isNew ? 'Tidligere træning' : 'Redigér træning';
 
   return (
     <WorkoutCtx.Provider value={{ w, base, edit: true, send }}>
-      <section className="workout" aria-label="Redigér træning">
+      <section className="workout" aria-label={heading}>
         <header className="workout-head">
           <button className="btn-ghost" onClick={() => dispatch({ type: 'CANCEL_EDIT' })}>
             Annullér
           </button>
-          <strong className="edit-title">Redigér træning</strong>
+          <strong className="edit-title">{heading}</strong>
           <button className="btn-primary" disabled={!canSave} onClick={() => dispatch({ type: 'SAVE_EDIT' })}>
             Gem
           </button>
@@ -238,7 +404,7 @@ export function WorkoutEditor() {
           )}
           {!hasSets && (
             <p className="muted" role="status">
-              Udfyld mindst ét sæt for at gemme – vil du fjerne hele træningen, så brug "Slet" i Historik.
+              {isNew ? PAST_EMPTY_ERROR : 'Udfyld mindst ét sæt for at gemme – vil du fjerne hele træningen, så brug "Slet" i Historik.'}
             </p>
           )}
         </WorkoutBody>
@@ -318,7 +484,7 @@ function WorkoutTiming({ w, onError }: { w: Workout; onError: (msg: string | nul
 /** Navn, øvelser, "Tilføj øvelser" og note – fælles for den aktive træning og editoren */
 function WorkoutBody({ children, top }: { children?: ReactNode; top?: ReactNode }) {
   const { exerciseById } = useStore();
-  const { w, send } = useWorkout();
+  const { w, send, edit } = useWorkout();
   const [picking, setPicking] = useState(false);
   return (
     <div className="workout-body">
@@ -341,12 +507,12 @@ function WorkoutBody({ children, top }: { children?: ReactNode; top?: ReactNode 
             aria-label={`Supersæt: ${g.map((e) => exerciseById(e.exerciseId)?.name ?? '').join(' + ')}`}
           >
             <span className="superset-tag">Supersæt</span>
-            {g.map((we) => (
-              <ExerciseBlock key={we.id} we={we} />
-            ))}
+            {g.map((we) => (edit || !we.parked ? <ExerciseBlock key={we.id} we={we} /> : <ParkedBlock key={we.id} we={we} />))}
           </div>
-        ) : (
+        ) : edit || !g[0].parked ? (
           <ExerciseBlock key={g[0].id} we={g[0]} />
+        ) : (
+          <ParkedBlock key={g[0].id} we={g[0]} />
         ),
       )}
 
@@ -552,13 +718,26 @@ const kgText = (n: number) => String(n).replace('.', ',');
  * RPE-felt (#238): kun gyldige værdier (6–10 i halve trin) gemmes. En ugyldig værdi bliver stående i feltet
  * med rød ramme og "RPE 6–10", men gemmes som tom, så den aldrig påvirker forslag eller historik.
  */
-function RpeInput({ label, value, onChange }: { label: string; value: string; onChange: (rpe: string) => void }) {
-  const [draft, setDraft] = useState(value);
+function RpeInput({
+  label,
+  value,
+  scale,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  scale: EffortScale;
+  onChange: (rpe: string) => void;
+}) {
+  // RIR (#678): feltet viser og læser RIR, men sættet gemmer altid RPE
+  const shown = (rpe: string) => (scale === 'rir' ? formatEffortValue(rpe, 'rir') : rpe);
+  const stored = (t: string) => (scale === 'rir' ? parseEffort(t, 'rir') : valid(t) ? t.trim() : '');
+  const [draft, setDraft] = useState(() => shown(value));
   const [focused, setFocused] = useState(false);
-  const valid = (t: string) => t.trim() === '' || parseRpe(t) !== null;
-  // Ændret udefra (fx Fortryd eller hint): vis den gemte værdi
+  const valid = (t: string) => isValidEffort(t, scale);
+  // Ændret udefra (fx Fortryd, hint eller skift af skala): vis den gemte værdi
   useEffect(() => {
-    if ((valid(draft) ? draft : '') !== value) setDraft(value);
+    if (stored(draft) !== value) setDraft(shown(value));
   }, [value]);
   const invalid = !valid(draft);
   const showError = invalid && !focused;
@@ -575,13 +754,13 @@ function RpeInput({ label, value, onChange }: { label: string; value: string; on
         onChange={(e) => {
           const t = e.target.value;
           setDraft(t);
-          const next = valid(t) ? t.trim() : '';
+          const next = stored(t);
           if (next !== value) onChange(next);
         }}
       />
       {showError && (
         <small className="rpe-error" role="alert">
-          RPE 6–10
+          {effortRangeText(scale)}
         </small>
       )}
     </>
@@ -617,15 +796,16 @@ function TimedHintButton({ weId, timed }: { weId: string; timed: NonNullable<Pro
 
 function RepsHintButton({ weId, hint }: { weId: string; hint: ProgressionHint }) {
   const { send: dispatch } = useWorkout();
-  const unit = useStore().state.unit ?? 'kg';
+  const { state } = useStore();
+  const unit = state.unit ?? 'kg';
   const { last, next } = hint;
   const same = last.repsList.every((r) => r === last.reps);
   const repsText = same ? `${last.sets} × ${last.reps}` : `${last.repsList.join(', ')} reps`;
   // Kropsvægtsøvelser (#209): "@ KV +10" og "prøv KV −17,5"
   const w = (n: number) =>
     hint.bodyweight ? bodyweightText(String(n), unit) : unit === 'lb' ? formatWeight(n, 'lb') : `${kgText(n)} kg`;
-  // RPE (#238): forklar hvorfor forslaget blev ændret, fx "(RPE 10)"
-  const rpeText = hint.rpe !== undefined ? ` (RPE ${formatRpe(String(hint.rpe))})` : '';
+  // RPE (#238): forklar hvorfor forslaget blev ændret, fx "(RPE 10)" – eller "(RIR 0)" med RIR valgt (#679)
+  const rpeText = progressionEffortText(hint.rpe, effortScaleOf(state));
   const lastText = `${repsText}${last.weight ? ` @ ${w(last.weight)}` : ''}${rpeText}`;
   const nextText = next.weight !== last.weight ? w(next.weight) : `${next.reps} reps`;
   // Dobbelt progression (#259): "Alle sæt nåede 12 – prøv 62,5 kg × 8" / "Bliv på 60 kg og gå efter 10 reps"
@@ -690,6 +870,8 @@ function SetMenu({
   onWarmup,
   onTag,
   onAddDrop,
+  onNote,
+  hasNote,
   onDelete,
 }: {
   title: string;
@@ -700,6 +882,9 @@ function SetMenu({
   onWarmup: () => void;
   onTag: (tag: SetTag | null) => void;
   onAddDrop: () => void;
+  /** Opens the set note sheet (#645) */
+  onNote: () => void;
+  hasNote: boolean;
   onDelete: () => void;
 }) {
   const pick = (fn: () => void) => () => {
@@ -724,6 +909,9 @@ function SetMenu({
       <div className="set-menu-actions">
         <button className="btn-secondary" onClick={pick(onAddDrop)}>
           + Tilføj drop-sæt
+        </button>
+        <button className="btn-secondary" onClick={pick(onNote)}>
+          💬 {hasNote ? 'Ret note' : 'Note'}
         </button>
         <button className="btn-danger" aria-label={deleteLabel} onClick={pick(onDelete)}>
           Slet sæt
@@ -750,15 +938,35 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
     }
   };
   const vsStatus = edit ? null : (vs?.rows.find((r) => r.weId === we.id)?.status ?? null);
-  const prev = previousSetsFor(state.history, w, we.exerciseId);
+  const prev = previousSetsFor(state.history, w, we.exerciseId, we.variation);
   const kind = exerciseKind(state, we.exerciseId);
   const now = useNow(we.sets.some((x) => !!x.timerStartedAt));
+  // Nedtælling for tidssæt (#554): 3-2-1-bip og et langt bip ved målet, med pausealarmens lyd- og vibrationsvalg
+  const heldRef = useRef<Record<string, number>>({});
+  const cueSettings = useRef({ sound: state.restSound, vibrate: state.restVibrate });
+  cueSettings.current = { sound: state.restSound, vibrate: state.restVibrate };
+  useEffect(() => {
+    if (kind !== 'time' || edit) return;
+    for (const s of we.sets) {
+      if (!s.timerStartedAt) {
+        delete heldRef.current[s.id];
+        continue;
+      }
+      const held = stopwatchSeconds(s, now);
+      const before = heldRef.current[s.id] ?? held - 1;
+      heldRef.current[s.id] = held;
+      for (const c of countdownCuesBetween(setTargetSeconds(state, we, s.id), before, held)) playCountdownCue(c, cueSettings.current);
+    }
+  }, [now, kind, edit, we]);
   const hint = state.showHints && !edit ? progressionHint(state, we.exerciseId, we) : null;
   // "Vis RPE-felt" i Profil (#238): slået fra → ingen RPE-kolonne; loggede værdier beholdes
   const showRpe = state.showRpe !== false;
+  const effortScale = effortScaleOf(state);
   const [warmupMsg, setWarmupMsg] = useState(false);
   // Sæt-menuen (#244): id for sættet hvis menu er åben
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  // Set note sheet (#645): id of the set whose note is open
+  const [noteFor, setNoteFor] = useState<string | null>(null);
   const isBarbell = ex?.equipment === 'Stang';
   // Kropsvægtsøvelse (#208): vægtfeltet er ekstra vægt (+10) eller assistance (−20)
   const bw = isBodyweightReps(state, we.exerciseId);
@@ -789,9 +997,9 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   // Rekordchance (#417): dagens mest realistiske rekord – vises kun når forslag er slået til
   const showChance = !!state.showHints && !edit;
   const chance = useMemo(
-    () => (showChance ? (recordChances(state, we.exerciseId, unit, w.startedAt)[0] ?? null) : null),
+    () => (showChance ? (recordChances(state, we.exerciseId, unit, w.startedAt, we.variation ?? '')[0] ?? null) : null),
     // Genberegn kun når historikken eller øvelsen ændres, ikke ved hvert tastetryk
-    [showChance, state.history, state.exercises, we.exerciseId, unit, w.startedAt],
+    [showChance, state.history, state.exercises, we.exerciseId, unit, w.startedAt, we.variation],
   );
   // Back-off (#466): når topsættet er krydset af og der er tomme sæt tilbage
   const backOff = !edit && kind === 'reps' ? backOffFill(state, we.id) : null;
@@ -809,6 +1017,14 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   const name = ex?.name ?? 'Ukendt øvelse';
   const [restOpen, setRestOpen] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
+  // Variant (#480): "Bænkpres · Pause"
+  const [variationOpen, setVariationOpen] = useState(false);
+  const variation = cleanVariation(we.variation);
+  // Løftetempo (#562): "Tempo 3-1-1-0" og metronomen "▶ Tempo"
+  const [tempoOpen, setTempoOpen] = useState(false);
+  const [metronomeOpen, setMetronomeOpen] = useState(false);
+  const tempo = formatTempo(we.tempo);
+  const showTempo = !!tempo || kind === 'reps';
   // Teknik-tips (#339): "?" vises kun når øvelsen har tips
   const cues = exerciseCues(state, we.exerciseId);
   const [cuesOpen, setCuesOpen] = useState(false);
@@ -822,13 +1038,38 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
   const restLabel = formatRest(restFor(live, we.exerciseId));
   // Reel pause før hvert afkrydset sæt (#316)
   const restBefore = new Map(actualRests(w).filter((r) => r.weId === we.id).map((r) => [r.setId, r.seconds]));
+  // Hurtigt kig (#621): tryk på navnet → seneste 3 gange, bedste sæt og 1RM-linje
+  const [peekOpen, setPeekOpen] = useState(false);
+  const [fullOpen, setFullOpen] = useState(false);
 
   return (
     <article className="ex-block" id={`ex-${we.id}`} aria-label={ex?.name}>
       <header>
         <h3>
-          {name}
+          {!edit && ex ? (
+            <button className="peek-name" aria-label={`Kig på ${name}`} onClick={() => setPeekOpen(true)}>
+              {name}
+            </button>
+          ) : (
+            name
+          )}
           {vsStatus && <VsMark status={vsStatus} />}
+          <button
+            className={`variation-btn${variation ? ' on' : ''}`}
+            aria-label={variation ? `Variant for ${name}: ${variation}` : `Variant for ${name}`}
+            onClick={() => setVariationOpen(true)}
+          >
+            {variation ? `· ${variation}` : '+ variant'}
+          </button>
+          {showTempo && (
+            <button
+              className={`variation-btn tempo-btn${tempo ? ' on' : ''}`}
+              aria-label={tempo ? `Tempo for ${name}: ${tempo}` : `Tempo for ${name}`}
+              onClick={() => setTempoOpen(true)}
+            >
+              {tempo ? `Tempo ${tempo}` : '+ tempo'}
+            </button>
+          )}
         </h3>
         {cues.length > 0 && (
           <button className="btn-ghost small cues-btn" aria-label={`Teknik for ${name}`} onClick={() => setCuesOpen(true)}>
@@ -855,6 +1096,17 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
           Fjern
         </ConfirmButton>
       </header>
+      {peekOpen && ex && (
+        <PeekSheet
+          ex={ex}
+          onClose={() => setPeekOpen(false)}
+          onOpenFull={() => {
+            setPeekOpen(false);
+            setFullOpen(true);
+          }}
+        />
+      )}
+      {fullOpen && ex && <ExerciseDetail ex={ex} onClose={() => setFullOpen(false)} />}
       {cuesOpen && (
         <Modal title={`Teknik: ${name}`} onClose={() => setCuesOpen(false)}>
           <ul className="cues-list">
@@ -863,6 +1115,45 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
             ))}
           </ul>
         </Modal>
+      )}
+      {variationOpen && (
+        <VariationSheet
+          name={name}
+          exerciseId={we.exerciseId}
+          current={variation}
+          onClose={() => setVariationOpen(false)}
+          onPick={(v) => {
+            dispatch({ type: 'SET_EXERCISE_VARIATION', weId: we.id, variation: v });
+            setVariationOpen(false);
+          }}
+        />
+      )}
+      {tempo && !edit && (
+        <button className="btn-secondary small tempo-play" onClick={() => { unlockAudio(); setMetronomeOpen(true); }}>
+          ▶ Tempo
+        </button>
+      )}
+      {tempoOpen && (
+        <TempoSheet
+          name={name}
+          current={tempo}
+          onClose={() => setTempoOpen(false)}
+          onSave={(t) => {
+            dispatch({ type: 'SET_EXERCISE_TEMPO', weId: we.id, tempo: t });
+            setTempoOpen(false);
+          }}
+        />
+      )}
+      {metronomeOpen && tempo && (
+        <TempoMetronome
+          name={name}
+          tempo={tempo}
+          onClose={() => setMetronomeOpen(false)}
+          onFill={(reps) => {
+            dispatch({ type: 'FILL_TEMPO_REPS', weId: we.id, reps });
+            setMetronomeOpen(false);
+          }}
+        />
       )}
       {restOpen && <RestPicker exerciseId={we.exerciseId} onClose={() => setRestOpen(false)} />}
       {swapOpen && (
@@ -940,7 +1231,7 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
               <>
                 <th>{bw ? `+${unit}` : unit}</th>
                 <th>{oneSide ? 'V / H' : 'Reps'}</th>
-                {showRpe && <th>RPE</th>}
+                {showRpe && <th>{effortName(effortScale)}</th>}
               </>
             )}
             {kind === 'time' && <th colSpan={2}>Sek.</th>}
@@ -964,6 +1255,9 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
             // Tastefejl-tjek (#444): "Mente du 80 kg?" under et afkrydset sæt, der ligner en tastefejl
             const typo = s.done && kind === 'reps' ? suspectSet(state, we.exerciseId, s, w.startedAt) : null;
             const isNext = !s.done && jump?.weId === we.id && jump.setId === s.id;
+            // Nedtælling (#554): målet for tidssæt (skabelon eller sidste gang) og den kørende nedtælling
+            const target = kind === 'time' && !edit && !s.done ? setTargetSeconds(state, we, s.id) : null;
+            const cd = countdown(s, target, now);
             return (
               <Fragment key={s.id}>
               <tr
@@ -975,7 +1269,7 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                   if (jump && !isNext) setJump?.(null);
                 }}
               >
-                <td>
+                <td className="set-no-cell">
                   <button
                     className="set-no"
                     title="Mærke eller slet sæt"
@@ -998,19 +1292,47 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                         dispatch({ type: 'SET_SET_TAG', weId: we.id, setId: s.id, tag });
                       }}
                       onAddDrop={() => dispatch({ type: 'ADD_DROP_SET', weId: we.id, setId: s.id })}
+                      onNote={() => setNoteFor(s.id)}
+                      hasNote={!!s.note}
                       onDelete={() => dispatch({ type: 'REMOVE_SET', weId: we.id, setId: s.id })}
                     />
                   )}
+                  {s.note && (
+                    <button
+                      className="set-note-badge"
+                      title={s.note}
+                      aria-label={`Note på ${what} ${i + 1}: ${s.note}`}
+                      onClick={() => setNoteFor(s.id)}
+                    >
+                      💬
+                    </button>
+                  )}
+                  {noteFor === s.id && (
+                    <SetNoteSheet
+                      title={`${what} ${i + 1}`}
+                      note={s.note}
+                      onChange={(note) => dispatch({ type: 'SET_SET_NOTE', weId: we.id, setId: s.id, note })}
+                      onClose={() => setNoteFor(null)}
+                    />
+                  )}
                 </td>
-                <td className="prev">{p ? prevText(p, kind, bw, unit) : '–'}</td>
+                <td className="prev">
+                  {p ? prevText(p, kind, bw, unit) : '–'}
+                  {p?.note && (
+                    <span className="prev-note" role="img" title={p.note} aria-label={`Note sidst ${what} ${i + 1}: ${p.note}`}>
+                      {' '}💬
+                    </span>
+                  )}
+                </td>
                 {kind === 'time' && (
                   <>
                     <td>
                       <input
                         inputMode="numeric"
                         aria-label={`Sekunder ${what} ${i + 1}`}
-                        placeholder={p?.seconds || ''}
-                        value={s.timerStartedAt ? String(stopwatchSeconds(s, now)) : (s.seconds ?? '')}
+                        placeholder={target !== null ? `Mål ${target} s` : p?.seconds || ''}
+                        className={cd ? `countdown-field ${cd.over > 0 ? 'over' : ''}` : undefined}
+                        value={cd ? countdownText(cd) : s.timerStartedAt ? String(stopwatchSeconds(s, now)) : (s.seconds ?? '')}
                         readOnly={!!s.timerStartedAt}
                         onChange={(e) => dispatch({ type: 'UPDATE_SET', weId: we.id, setId: s.id, patch: { seconds: e.target.value } })}
                       />
@@ -1123,8 +1445,10 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                 {showRpe && (
                   <td>
                     <RpeInput
-                      label={`RPE ${what} ${i + 1}`}
+                      key={effortScale}
+                      label={`${effortName(effortScale)} ${what} ${i + 1}`}
                       value={s.rpe}
+                      scale={effortScale}
                       onChange={(rpe) => dispatch({ type: 'UPDATE_SET', weId: we.id, setId: s.id, patch: { rpe } })}
                     />
                   </td>
@@ -1142,6 +1466,20 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
                   </button>
                 </td>
               </tr>
+              {cd && (
+                <tr className="countdown-row">
+                  <td colSpan={5}>
+                    <span
+                      role="timer"
+                      aria-label={`Nedtælling ${what} ${i + 1}`}
+                      className={`countdown-big ${cd.over > 0 ? 'over' : ''}`}
+                    >
+                      {countdownText(cd)}
+                    </span>
+                    <span className="countdown-sub">{cd.over > 0 ? `Mål ${target} s nået – hold ud!` : `af ${target} s`}</span>
+                  </td>
+                </tr>
+              )}
               {s.done && restBefore.has(s.id) && (
                 <tr className="rest-row">
                   <td colSpan={showRpe && kind === 'reps' ? 6 : 5}>hvilede {formatClock(restBefore.get(s.id)!)}</td>
@@ -1210,6 +1548,17 @@ function ExerciseBlock({ we }: { we: WorkoutExercise }) {
         + Tilføj sæt
       </button>
       <div className="ex-actions">
+        {/* Maskinen er optaget (#628): vent med øvelsen og tag den senere */}
+        {!edit && we.sets.some((s) => !s.done) && (
+          <button
+            className="btn-ghost small"
+            aria-label={`Flyt ${name} til senere`}
+            title="Maskinen er optaget – tag øvelsen senere"
+            onClick={() => liveDispatch({ type: 'PARK_EXERCISE', weId: we.id })}
+          >
+            ⏭ Senere
+          </button>
+        )}
         {canUp && (
           <button className="btn-ghost small move-btn" aria-label={`Flyt ${name} op`} onClick={() => move('up')}>
             ↑

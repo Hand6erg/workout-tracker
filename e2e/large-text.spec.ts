@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 const nav = (page: Page, name: RegExp) => page.getByRole('navigation').getByRole('button', { name }).click();
 
@@ -10,9 +11,8 @@ async function openProfile(page: Page) {
 
 test('"Stor tekst" gør ✓-knappen større, huskes og giver ingen vandret scroll (#295)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   await nav(page, /Træning/);
   await page.getByRole('button', { name: 'Start tom træning' }).click();

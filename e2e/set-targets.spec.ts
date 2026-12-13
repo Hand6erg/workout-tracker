@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 test('"Ugentlige sæt" i Profil: mål ændres og slås fra og huskes (#301)', async ({ page }) => {
@@ -66,10 +66,39 @@ test('ingen ringe når alle mål er slået fra (#302)', async ({ page }) => {
   await page.getByRole('button', { name: 'Profil' }).click();
   const section = page.getByRole('region', { name: 'Ugentlige sæt' });
   for (const m of ['Bryst', 'Ryg', 'Ben', 'Skuldre', 'Arme', 'Mave']) await section.getByLabel(`Slå mål for ${m} fra`).check();
-  await page.getByRole('button', { name: 'Træning' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   await expect(page.getByRole('heading', { name: 'Skabeloner' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Ugens sæt' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Start Push' }).click();
   await expect(page.getByRole('region', { name: 'Aktiv træning' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Ugens sæt' })).toHaveCount(0);
+});
+
+test('hjælpemuskler tæller et halvt sæt: 2 sæt bænkpres giver Arme 1 i "Ugens sæt" (#569)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole('button', { name: 'Start Push' }).click();
+  const workout = page.getByRole('region', { name: 'Aktiv træning' });
+  const rings = workout.getByRole('region', { name: 'Ugens sæt' });
+  const bench = workout.getByRole('article', { name: 'Bænkpres', exact: true });
+  await bench.getByLabel('Vægt sæt 1').fill('60');
+  await bench.getByLabel('Reps sæt 1').fill('8');
+  await bench.getByRole('button', { name: 'Udført sæt 1' }).click();
+  await expect(rings.getByRole('img', { name: 'Arme: 0,5 af 10 sæt denne uge' })).toBeVisible();
+  await bench.getByLabel('Vægt sæt 2').fill('60');
+  await bench.getByLabel('Reps sæt 2').fill('8');
+  await bench.getByRole('button', { name: 'Udført sæt 2' }).click();
+  await expect(rings.getByRole('img', { name: 'Bryst: 2 af 12 sæt denne uge' })).toBeVisible();
+  await expect(rings.getByRole('img', { name: 'Arme: 1 af 10 sæt denne uge' })).toBeVisible();
+  await expect(rings.getByRole('img', { name: 'Skuldre: 1 af 10 sæt denne uge' })).toBeVisible();
+  await rings.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/secondary-muscles-rings.png' });
+
+  await workout.getByRole('button', { name: 'Afslut' }).click();
+  await workout.getByRole('button', { name: /Bekræft/ }).click();
+  await page.getByRole('button', { name: 'Luk', exact: true }).click();
+  await page.getByRole('button', { name: 'Profil' }).click();
+  const split = page.getByRole('region', { name: 'Muskelgrupper' });
+  await expect(split).toContainText('Hjælpemuskler tæller som et halvt sæt');
+  await split.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/secondary-muscles-split.png' });
 });

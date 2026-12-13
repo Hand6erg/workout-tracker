@@ -1,12 +1,15 @@
 import { formatWeight, isStrongRepMax, repMaxesBeaten, repMaxTable } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
+import type { Workout } from '../lib/types';
 
 const shortDate = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short', year: '2-digit' });
 
 /** "Rep-maks" på øvelsessiden (#355): bedste vægt for 1, 2, 3, 5, 8, 10 og 12 reps + estimat ud fra e1RM */
-export function RepMaxTable({ exerciseId }: { exerciseId: string }) {
+export function RepMaxTable({ exerciseId, history }: { exerciseId: string; history?: Workout[] }) {
   const unit = useUnit();
-  const { state } = useStore();
+  const store = useStore().state;
+  // Variant-filter (#482): tabellen kan vise en filtreret historik
+  const state = history ? { ...store, history } : store;
   const rows = repMaxTable(state, exerciseId);
   if (!rows.length || !rows.some((r) => r.best)) return null;
   return (

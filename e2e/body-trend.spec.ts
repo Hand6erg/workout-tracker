@@ -1,22 +1,18 @@
 import { expect, test } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 async function seedWeighIns(page: import('@playwright/test').Page, weights: [number, number][]) {
-  await page.evaluate((list) => {
-    const key = Object.keys(localStorage).find((k) => k.startsWith('loeft-state'))!;
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s, list) => {
     const now = Date.now();
     s.bodyLog = list.map(([daysAgo, weight], i) => ({ id: `m${i}`, date: now - daysAgo * 24 * 3600 * 1000, weight }));
-    localStorage.setItem(key, JSON.stringify(s));
   }, weights);
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
 }
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-03-01T12:00:00') });
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 test('kropsmål viser 7-dages gennemsnit som linje og "kg/uge" efter 4 ugers vejninger (#459)', async ({ page }) => {

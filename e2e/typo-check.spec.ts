@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 const bench = (page: Page) => page.getByRole('article', { name: 'Bænkpres', exact: true });

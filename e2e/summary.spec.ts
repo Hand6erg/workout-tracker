@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 async function pushWorkout(page: Page, weight: string) {
@@ -157,7 +157,7 @@ test('"Sådan føltes det" i Profil: tom tekst uden vurderinger, graf og tip med
   await expect(card.getByRole('img', { name: 'Gennemsnitlig vurdering pr. uge' })).toHaveCount(0);
 
   // 10 vurderede træninger over de sidste uger: morgen føles 5, aften føles 2
-  await page.evaluate(() => {
+  await editState(page, (s) => {
     const DAY = 86_400_000;
     const history = Array.from({ length: 10 }, (_, i) => {
       const d = new Date(Date.now() - (i * 2 + 1) * DAY);
@@ -165,10 +165,8 @@ test('"Sådan føltes det" i Profil: tom tekst uden vurderinger, graf og tip med
       const t = d.getTime();
       return { id: `w${i}`, name: 'Træning', startedAt: t, finishedAt: t + 3_600_000, exercises: [], feeling: i % 2 ? 5 : 2 };
     });
-    const s = JSON.parse(localStorage.getItem('loeft-state-v1')!);
-    localStorage.setItem('loeft-state-v1', JSON.stringify({ ...s, history }));
+    s.history = history;
   });
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   await expect(card.getByRole('img', { name: 'Gennemsnitlig vurdering pr. uge' })).toBeVisible();
   await expect(card).toContainText('Snit de sidste 4 uger');

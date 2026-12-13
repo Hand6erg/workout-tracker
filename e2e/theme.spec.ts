@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 const bg = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
@@ -26,7 +26,7 @@ test('"Lys" tema giver lys baggrund og huskes efter genindlæsning (#293)', asyn
   await page.getByRole('button', { name: 'Profil' }).click();
   await page.getByRole('group', { name: 'Tema' }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/theme-light-profile.png' });
-  await page.getByRole('button', { name: 'Træning' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   await page.screenshot({ path: 'test-results/theme-light-start.png' });
 });
 

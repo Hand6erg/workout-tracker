@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 /** Optager bip, så testen kan se, at timeren tæller 3-2-1 ned. */
 async function stubBeeps(page: Page) {
@@ -30,9 +31,8 @@ const beeps = (page: Page) => page.evaluate(() => (window as unknown as { __beep
 test.beforeEach(async ({ page }) => {
   await stubBeeps(page);
   await page.clock.install();
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 test('Tabata i træningen: stor nedtælling med runde og fase, bip og Stop (#330)', async ({ page }) => {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 async function logBench(page: Page) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -19,28 +20,22 @@ async function logBench(page: Page) {
 }
 
 test('ny bruger ser "Træn lidt mere" i Balance (#368)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   const card = page.getByRole('region', { name: 'Balance' });
   await expect(card).toContainText('Træn lidt mere, så viser vi din balance her');
 });
 
 test('kun bænkpres → Pres 100 % og et tip om træk, der åbner øvelsen (#368)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await logBench(page);
   // Gør den ene træning til 12 udførte bænkpres-sæt
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     const ex = s.history[0].exercises[0];
     ex.sets = Array.from({ length: 12 }, (_, i) => ({ ...ex.sets[0], id: `s${i}` }));
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   const card = page.getByRole('region', { name: 'Balance' });
   await expect(card.getByRole('img', { name: 'Pres 12 sæt, træk 0 sæt' })).toBeVisible();
@@ -57,9 +52,8 @@ test('kun bænkpres → Pres 100 % og et tip om træk, der åbner øvelsen (#368
 });
 
 test('egen øvelse "Reverse curl" med Bevægelse "Træk" tæller som træk i Balance (#369)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
   await page.getByRole('button', { name: '+ Ny' }).click();
@@ -100,13 +94,9 @@ test('egen øvelse "Reverse curl" med Bevægelse "Træk" tæller som træk i Bal
   await workout.getByRole('button', { name: 'Afslut' }).click();
   await workout.getByRole('button', { name: 'Bekræft' }).click();
   await page.getByRole('button', { name: 'Luk', exact: true }).click();
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     for (const ex of s.history[0].exercises) ex.sets = Array.from({ length: 6 }, (_, i) => ({ ...ex.sets[0], id: `${ex.id}-${i}` }));
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Profil/ }).click();
   const card = page.getByRole('region', { name: 'Balance' });
   await expect(card.getByRole('img', { name: 'Pres 6 sæt, træk 6 sæt' })).toBeVisible();

@@ -8,3 +8,4 @@ playwright-report
 .env
 server/node_modules
 server/dist
+backups/

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 async function startBench(page: Page) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -29,9 +30,8 @@ async function setRpeSwitch(page: Page, on: boolean) {
 }
 
 test('"Vis RPE-felt" i Profil skjuler og viser RPE-kolonnen og huskes (#238)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   await setRpeSwitch(page, false);
   let { bench } = await startBench(page);
@@ -66,9 +66,8 @@ test('"Vis RPE-felt" i Profil skjuler og viser RPE-kolonnen og huskes (#238)', a
 });
 
 test('RPE 8,5 vises på øvelsessiden, og RPE 10 giver "prøv det samme igen" med RPE i forslaget (#238)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   let { bench } = await startBench(page);
   await bench.getByLabel('Vægt sæt 1').fill('100');

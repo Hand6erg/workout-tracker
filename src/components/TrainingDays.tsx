@@ -38,10 +38,11 @@ export function TrainingDaysSection() {
 
 const DAY_LETTER = ["M", "T", "O", "T", "F", "L", "S"];
 
-function dayLabel(d: { day: number; planned: boolean; done: boolean; today: boolean }) {
+function dayLabel(d: { day: number; planned: boolean; done: boolean; today: boolean; activityIcon?: string }) {
+  const trained = d.activityIcon ? "anden aktivitet" : "trænet";
   const status = d.planned
-    ? d.done ? "planlagt, trænet" : "planlagt, ikke trænet"
-    : d.done ? "ikke planlagt, trænet" : "hviledag";
+    ? d.done ? `planlagt, ${trained}` : "planlagt, ikke trænet"
+    : d.done ? `ikke planlagt, ${trained}` : "hviledag";
   return `${DAY_LONG[d.day]}${d.today ? " (i dag)" : ""}: ${status}`;
 }
 
@@ -58,10 +59,10 @@ export function WeekPlanCard() {
         {plan.days.map((d) => (
           <li
             key={d.day}
-            className={[d.planned && "planned", d.done && "done", d.today && "today"].filter(Boolean).join(" ")}
+            className={[d.planned && "planned", d.done && "done", d.today && "today", d.activityIcon && "activity"].filter(Boolean).join(" ")}
             aria-label={dayLabel(d)}
           >
-            <span aria-hidden="true">{DAY_LETTER[d.day]}</span>
+            <span aria-hidden="true">{d.activityIcon ?? DAY_LETTER[d.day]}</span>
           </li>
         ))}
       </ol>

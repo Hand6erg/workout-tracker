@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useStore } from '../lib/store';
+import { trashUndoHint } from '../lib/logic';
 
 /** Hvor længe "Fortryd" kan trykkes efter en sletning */
 export const UNDO_TIMEOUT_MS = 6000;
@@ -19,7 +20,10 @@ export function UndoBar({ inWorkout }: { inWorkout: boolean }) {
     <div className={`undo-bar ${inWorkout ? 'in-workout' : ''}`} role="status" aria-label="Fortryd sletning" hidden={!show}>
       {show && (
         <>
-          <span>{undo.label}</span>
+          <span>
+            {undo.label}
+            {trashUndoHint(undo.kind) && <span className="undo-hint">{trashUndoHint(undo.kind)}</span>}
+          </span>
           <button className="undo-btn" onClick={undoDelete} aria-label={`Fortryd: ${undo.label}`}>
             Fortryd
           </button>

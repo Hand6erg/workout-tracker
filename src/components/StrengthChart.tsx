@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { describeProgressPoint, exerciseKind, exerciseProgress, formatWeight, type ProgressMetric, type ProgressRange } from '../lib/logic';
 import { useStore, useUnit } from '../lib/store';
+import type { Workout } from '../lib/types';
 import { LineChart } from './LineChart';
 
 const RANGES: { id: ProgressRange; label: string }[] = [
@@ -16,9 +17,11 @@ const METRICS: { id: ProgressMetric; label: string }[] = [
 ];
 
 /** Styrkegraf på øvelsessiden (#214): udvikling pr. træning med valg af måling og interval */
-export function StrengthChart({ exerciseId }: { exerciseId: string }) {
+export function StrengthChart({ exerciseId, history }: { exerciseId: string; history?: Workout[] }) {
   const unit = useUnit();
-  const { state } = useStore();
+  const store = useStore().state;
+  // Variant-filter (#482): grafen kan vise en filtreret historik
+  const state = history ? { ...store, history } : store;
   const kind = exerciseKind(state, exerciseId);
   const [metric, setMetric] = useState<ProgressMetric>('1rm');
   const [range, setRange] = useState<ProgressRange>('all');

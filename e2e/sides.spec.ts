@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 async function startWith(page: Page, search: string, name: RegExp) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -13,9 +14,8 @@ async function startWith(page: Page, search: string, name: RegExp) {
 }
 
 test('"Én side ad gangen" giver V/H-felter, og Historik viser 10/8 med 18 reps i volumen (#396)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   // Slå "Én side ad gangen" til for Bænkpres på øvelsessiden
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
@@ -59,9 +59,8 @@ test('"Én side ad gangen" giver V/H-felter, og Historik viser 10/8 med 18 reps 
 });
 
 test('en almindelig øvelse har stadig ét reps-felt (#396)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   const workout = await startWith(page, 'squat', /^Squat/);
   const card = workout.getByRole('article', { name: 'Squat', exact: true });
   await expect(card.getByLabel('Reps sæt 1')).toBeVisible();
@@ -69,27 +68,23 @@ test('en almindelig øvelse har stadig ét reps-felt (#396)', async ({ page }) =
 });
 
 async function seedLunges(page: Page, sides: [string, string][]) {
+  const day = 86_400_000;
+  const now = Date.now();
+  const history = sides.map(([l, r], i) => ({
+    id: `w${i}`,
+    name: 'Ben',
+    startedAt: now - (i + 1) * day,
+    finishedAt: now - (i + 1) * day + 3_600_000,
+    exercises: [
+      {
+        id: `we${i}`,
+        exerciseId: 'lunge',
+        sets: [{ id: `s${i}`, weight: '20', reps: String(Math.min(+l, +r)), rpe: '', done: true, repsLeft: l, repsRight: r }],
+      },
+    ],
+  }));
+  await seedState(page, { version: 1, history });
   await page.goto('./');
-  await page.evaluate((sides) => {
-    localStorage.clear();
-    const day = 86_400_000;
-    const now = Date.now();
-    const history = sides.map(([l, r], i) => ({
-      id: `w${i}`,
-      name: 'Ben',
-      startedAt: now - (i + 1) * day,
-      finishedAt: now - (i + 1) * day + 3_600_000,
-      exercises: [
-        {
-          id: `we${i}`,
-          exerciseId: 'lunge',
-          sets: [{ id: `s${i}`, weight: '20', reps: String(Math.min(+l, +r)), rpe: '', done: true, repsLeft: l, repsRight: r }],
-        },
-      ],
-    }));
-    localStorage.setItem('loeft-state-v1', JSON.stringify({ version: 1, history }));
-  }, sides);
-  await page.reload();
 }
 
 async function openLunges(page: Page) {

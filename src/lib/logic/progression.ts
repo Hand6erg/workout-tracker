@@ -2,7 +2,7 @@
 
 import type { AppState, Equipment, SetEntry, WorkoutExercise } from '../types';
 import { exerciseKind, num } from './core';
-import { previousSets } from './format';
+import { previousSetsOfVariation } from './format';
 import { validRepRange } from './reducer';
 import { weightStep } from './weightStep';
 
@@ -26,8 +26,8 @@ export interface ProgressionHint {
 }
 
 /** Forslag for tids- og distanceøvelser: +5 sek. på holdet, eller samme distance lidt hurtigere. Hellere intet forslag end et forkert. */
-function timedHint(state: AppState, exerciseId: string, kind: 'time' | 'distance'): ProgressionHint | null {
-  const sets = previousSets(state.history, exerciseId);
+function timedHint(state: AppState, exerciseId: string, kind: 'time' | 'distance', variation?: string): ProgressionHint | null {
+  const sets = previousSetsOfVariation(state.history, exerciseId, variation, { fallback: false });
   const empty = { sets: 0, reps: 0, weight: 0, repsList: [] };
   if (kind === 'time') {
     const best = Math.max(0, ...sets.map((s) => num(s.seconds ?? '')));
@@ -61,11 +61,12 @@ export const BODYWEIGHT_REPS_TARGET = 12;
 export function progressionHint(
   state: AppState,
   exerciseId: string,
-  range?: Pick<WorkoutExercise, 'repMin' | 'repMax'>,
+  range?: Pick<WorkoutExercise, 'repMin' | 'repMax' | 'variation'>,
 ): ProgressionHint | null {
   const kind = exerciseKind(state, exerciseId);
-  if (kind !== 'reps') return timedHint(state, exerciseId, kind);
-  const sets = previousSets(state.history, exerciseId, true).filter((s) => num(s.reps) > 0);
+  // Variant (#481): sammenlign kun med samme variant, så en pausebænk ikke måles mod almindelig bænk
+  if (kind !== 'reps') return timedHint(state, exerciseId, kind, range?.variation);
+  const sets = previousSetsOfVariation(state.history, exerciseId, range?.variation, { skipDeload: true, fallback: false }).filter((s) => num(s.reps) > 0);
   if (!sets.length) return null;
   const reps = num(sets[0].reps);
   const weight = Math.max(...sets.map((s) => num(s.weight)));

@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { seedState } from './seed';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 20, 17, 0) });
+  await seedState(page, null);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 });
 
 test('"hvilede 2:40" under sættet i træningen og i Historik (#316)', async ({ page }) => {

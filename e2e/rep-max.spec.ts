@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 async function logSquat(page: Page, kg: string, reps: string) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -24,9 +25,8 @@ async function openExercise(page: Page, name: string) {
 }
 
 test('rep-maks-tabel på øvelsessiden: 100 kg × 5 fylder 1-, 3- og 5RM (#355)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   await logSquat(page, '100', '5');
   await page.getByRole('button', { name: 'Luk', exact: true }).click();
@@ -53,9 +53,8 @@ test('rep-maks-tabel på øvelsessiden: 100 kg × 5 fylder 1-, 3- og 5RM (#355)'
 });
 
 test('"Ny 5RM i Squat" på opsummeringen og i Historik (#356)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   // Første gang er ingen rep-maks
   await logSquat(page, '100', '5');

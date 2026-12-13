@@ -2,11 +2,12 @@
 
 import type { AppState, ExerciseKind, Muscle, SetEntry, WeightUnit, Workout } from '../types';
 import { doneSetCount, exerciseKind, isDropSet, isMainSet, isWorkSet, num, setVolume, workoutVolume } from './core';
-import { formatDuration, formatWeight, toDisplay } from './format';
+import { formatDuration, formatWeight, sameVariation, toDisplay } from './format';
 import { recordCount, recordsInMonth, workoutRecords, workoutsInMonth } from './records';
 import type { RecordKind } from './records';
 import { loadedState, withLoads } from './milestones';
 import { workoutDuration } from './reducer';
+import { cleanVariation, exerciseLabel, workoutVariation } from './variations';
 
 /* ---------- Månedens opsummering (#168) ---------- */
 
@@ -181,7 +182,12 @@ export function workoutSummary(state: AppState, workoutId: string): WorkoutSumma
   if (!w) return null;
   const names = new Map(state.exercises.map((e) => [e.id, e.name]));
   const recs = workoutRecords(state, w.id);
-  const records = Object.entries(recs).map(([exerciseId, kinds]) => ({ exerciseId, name: names.get(exerciseId) ?? exerciseId, kinds }));
+  const records = Object.entries(recs).map(([exerciseId, kinds]) => ({
+    exerciseId,
+    // Variant (#480): "Bænkpres · Pause", når øvelsen kun blev lavet i én variant
+    name: exerciseLabel(names.get(exerciseId) ?? exerciseId, workoutVariation(w, exerciseId)),
+    kinds,
+  }));
   const volume = workoutVolume(w);
   const prev = previousFromTemplate(state.history, w);
   const previousVolume = prev ? workoutVolume(prev) : null;
@@ -268,9 +274,10 @@ export function vsLastTime(state: AppState, workout: Workout | null): VsLastTime
   let diffKg = 0;
   let started = false;
   const rows: VsLastRow[] = workout.exercises.map((we) => {
-    // Samme øvelse flere gange: n'te forekomst sammenlignes med n'te forekomst sidst
-    const occurrence = seen.get(we.exerciseId) ?? 0;
-    seen.set(we.exerciseId, occurrence + 1);
+    // Samme øvelse flere gange: n'te forekomst sammenlignes med n'te forekomst sidst – i samme variant (#481)
+    const key = `${we.exerciseId}|${cleanVariation(we.variation).toLowerCase()}`;
+    const occurrence = seen.get(key) ?? 0;
+    seen.set(key, occurrence + 1);
     const kind = exerciseKind(state, we.exerciseId);
     const unit = kind === 'time' ? 'sek' : kind === 'distance' ? 'm' : 'kg';
     // Drop-sæt (#243) ændrer ikke "vs. sidst"
@@ -278,7 +285,7 @@ export function vsLastTime(state: AppState, workout: Workout | null): VsLastTime
     const done = work.filter((s) => s.done);
     const complete = work.length > 0 && done.length === work.length;
     const now = done.reduce((a, s) => a + setValue(s, kind), 0);
-    const lastWe = prev.exercises.filter((e) => e.exerciseId === we.exerciseId)[occurrence];
+    const lastWe = prev.exercises.filter((e) => e.exerciseId === we.exerciseId && sameVariation(e, we.variation ?? ''))[occurrence];
     const lastSets = lastWe ? lastWe.sets.filter(isMainSet) : [];
     let last: number | null = null;
     let status: VsStatus | null = null;

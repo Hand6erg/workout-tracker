@@ -140,8 +140,8 @@ describe('venstre og højre side (#395)', () => {
     const state = withHistory([wk('a', NOW - DAY, [set('20', '', '10', '8')])]);
     expect(loadState(JSON.stringify(state)).history[0].exercises[0].sets[0]).toMatchObject({ repsLeft: '10', repsRight: '8' });
     const lines = toCsv(state).split('\n');
-    expect(lines[0].split(',').slice(-2)).toEqual(['Reps V', 'Reps H']);
-    expect(lines[1]).toMatch(/,Lunges,1,20,8,.*,10,8$/);
+    expect(lines[0].split(',').slice(-4, -2)).toEqual(['Reps V', 'Reps H']);
+    expect(lines[1]).toMatch(/,Lunges,1,20,8,.*,10,8,,$/);
   });
 
   it('sideBalance: højre 8 % svagere, lige stærke og ingen data', () => {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedState } from './seed';
 
 async function logBench(page: Page, kg: string, reps: string) {
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
@@ -25,9 +26,8 @@ async function openExercise(page: Page, name: string) {
 }
 
 test('"Gennem tiden" på øvelsessiden viser træninger, reps, samlet vægt og "Sidst lavet" (#273)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   await logBench(page, '100', '5');
   await logBench(page, '80', '8');

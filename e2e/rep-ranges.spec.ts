@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { editState, seedState } from './seed';
 
 test('rep-interval på en skabelon: "3 × 8–12" på kortet og som placeholder i træningen (#258)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
 
   const card = page.getByRole('article', { name: 'Skabelon Push' });
@@ -40,9 +40,8 @@ test('rep-interval på en skabelon: "3 × 8–12" på kortet og som placeholder 
 });
 
 test('tomme felter fjerner rep-intervallet igen (#258)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   const card = page.getByRole('article', { name: 'Skabelon Push' });
   await card.getByRole('button', { name: 'Rediger reps i Push' }).click();
@@ -58,13 +57,10 @@ test('tomme felter fjerner rep-intervallet igen (#258)', async ({ page }) => {
 });
 
 test('dobbelt progression: 3 × 12 @ 60 kg i 8–12 foreslår 62,5 kg × 8, og et tryk udfylder (#259)', async ({ page }) => {
+  await seedState(page, null);
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
   // Gem en tidligere træning med 3 × 12 @ 60 kg og giv Bænkpres i Push intervallet 8–12
-  await page.evaluate(() => {
-    const key = 'loeft-state-v1';
-    const s = JSON.parse(localStorage.getItem(key)!);
+  await editState(page, (s) => {
     const t = Date.now() - 2 * 86400000;
     const set = (i: number) => ({ id: `s${i}`, weight: '60', reps: '12', rpe: '', done: true });
     s.history = [
@@ -80,9 +76,7 @@ test('dobbelt progression: 3 × 12 @ 60 kg i 8–12 foreslår 62,5 kg × 8, og e
     push.exercises = push.exercises.map((e: { exerciseId: string }) =>
       e.exerciseId === 'bench' ? { ...e, repMin: 8, repMax: 12 } : e,
     );
-    localStorage.setItem(key, JSON.stringify(s));
   });
-  await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   await page.getByRole('article', { name: 'Skabelon Push' }).getByRole('button', { name: 'Start Push' }).click();
   const bench = page.getByRole('region', { name: 'Aktiv træning' }).getByRole('article', { name: 'Bænkpres', exact: true });

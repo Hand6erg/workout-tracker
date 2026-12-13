@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { pickerGroups } from '../lib/logic';
+import { availableFirst, currentGym, gymLacks, hideUnlessSearched, pickerGroups, searchExercises, searchHint, type ExerciseSearchHit } from '../lib/logic';
 import { useStore } from '../lib/store';
 import { MUSCLES, type Exercise, type Muscle } from '../lib/types';
+import { NewExercise } from '../views/ExercisesView';
 import { Chips, Empty, Modal } from './ui';
 
 export function ExercisePicker({ onClose, onPick }: { onClose: () => void; onPick: (ids: string[]) => void }) {
@@ -9,13 +10,17 @@ export function ExercisePicker({ onClose, onPick }: { onClose: () => void; onPic
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<Muscle | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
+  const [creating, setCreating] = useState(false);
 
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return state.exercises
-      .filter((e) => (!muscle || e.muscle === muscle) && (!q || e.name.toLowerCase().includes(q)))
-      .sort((a, b) => a.name.localeCompare(b.name, 'da'));
-  }, [state.exercises, query, muscle]);
+    // Tilgivende søgning (#611): bedste match først; uden søgning alfabetisk
+    const found = hideUnlessSearched(searchExercises(state, query), query).filter((h) => !muscle || h.exercise.muscle === muscle);
+    if (!query.trim()) found.sort((a, b) => a.exercise.name.localeCompare(b.exercise.name, 'da'));
+    // Øvelser stedet mangler udstyr til kommer sidst (#505)
+    return availableFirst(state, found.map((h) => ({ ...h, equipment: h.exercise.equipment })));
+  }, [state, query, muscle]);
+  const hits = new Map<string, ExerciseSearchHit>(list.map((h) => [h.exercise.id, h]));
+  const gymName = currentGym(state).name;
 
   // Favoritter og senest brugte øverst (#192) – skjules under søgning
   const groups = useMemo(() => {
@@ -32,19 +37,30 @@ export function ExercisePicker({ onClose, onPick }: { onClose: () => void; onPic
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
-  const row = (e: Exercise) => (
-    <li key={e.id}>
-      <button className={`list-row ${picked.includes(e.id) ? 'picked' : ''}`} onClick={() => toggle(e.id)}>
-        <span>
-          <strong>{e.name}</strong>
-          <small>
-            {e.muscle} · {e.equipment}
-          </small>
-        </span>
-        <span className="check">{picked.includes(e.id) ? '✓' : ''}</span>
-      </button>
-    </li>
-  );
+  const row = (e: Exercise) => {
+    const lacks = gymLacks(state, e);
+    const hit = hits.get(e.id);
+    const hint = hit ? searchHint(hit) : null;
+    return (
+      <li key={e.id}>
+        <button
+          className={`list-row ${picked.includes(e.id) ? 'picked' : ''} ${lacks ? 'gym-lacks' : ''}`}
+          onClick={() => toggle(e.id)}
+        >
+          <span>
+            <strong>{e.name}</strong>
+            {hint && <small className="search-hint">{hint}</small>}
+            <small>
+              {e.muscle} · {e.equipment}
+              {lacks && <em className="gym-lacks-tag"> · Ikke i {gymName}</em>}
+              {e.hidden ? <b className="kind-tag hidden-tag">skjult</b> : null}
+            </small>
+          </span>
+          <span className="check">{picked.includes(e.id) ? '✓' : ''}</span>
+        </button>
+      </li>
+    );
+  };
 
   return (
     <Modal
@@ -73,9 +89,27 @@ export function ExercisePicker({ onClose, onPick }: { onClose: () => void; onPic
       ))}
       {groups.length > 0 && <h3 className="section">Alle øvelser</h3>}
       <ul className="list" aria-label="Alle øvelser">
-        {list.map(row)}
+        {list.map((h) => row(h.exercise))}
       </ul>
-      {!list.length && <Empty>Ingen øvelser fundet. Opret egne øvelser under fanen Øvelser.</Empty>}
+      {!list.length && !query.trim() && <Empty>Ingen øvelser fundet. Opret egne øvelser under fanen Øvelser.</Empty>}
+      {!list.length && query.trim() && (
+        <div className="search-create">
+          <p className="muted">Ingen øvelser fundet</p>
+          <button className="btn-secondary wide" onClick={() => setCreating(true)}>
+            Opret “{query.trim()}” som ny øvelse
+          </button>
+        </div>
+      )}
+      {creating && (
+        <NewExercise
+          initialName={query.trim()}
+          onClose={() => setCreating(false)}
+          onSaved={(id) => {
+            setPicked((p) => [...p, id]);
+            setQuery('');
+          }}
+        />
+      )}
     </Modal>
   );
 }

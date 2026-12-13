@@ -19,3 +19,7 @@ npm run check      # typecheck + tests + build + browsertests
 ```
 
 Alt data gemmes lokalt i browseren på enheden.
+
+## Egen server (valgfrit)
+Synkronisering mellem enheder kræver en server. Sådan opretter du en gratis på Azure for Students:
+[docs/azure-server.md](docs/azure-server.md). Teknik og drift: [server/README.md](server/README.md).

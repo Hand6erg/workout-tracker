@@ -26,6 +26,7 @@ The owner only describes what to build. Claude builds, tests and pushes on its o
 ## Workflow (follow every time)
 1. New logic goes in the matching `src/lib/logic/*.ts` file (or a new one, added to the re-exports in `logic.ts`) as a reducer action and gets a Vitest test.
 2. New user-facing features get (or extend) a Playwright test in `e2e/`.
+   - Seed test data with the helpers in `e2e/seed.ts` (`seedState`/`seedStorage` before `page.goto`, `editState` later) – never write to `localStorage` in a running page (a unit test guards this).
 3. Run `npm run check` (typecheck + unit + build + e2e). Everything must be green before pushing.
    - If Playwright can't download Chromium: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run check`.
    - Backend changes (`server/`): also run `cd server && npm run typecheck && npm test` with a test Postgres
