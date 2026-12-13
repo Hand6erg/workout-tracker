@@ -1,5 +1,6 @@
 // Nøgleløft (#683): op til 3 fastgjorte løft med anslået max, ændring over 4 uger og en lille kurve.
-import type { AppState } from '../types';
+import type { AppState, WeightUnit } from '../types';
+import { formatWeight } from './format';
 import { DAY_MS } from './calendar';
 import { exerciseHistory } from './stats';
 import { monthNameDa } from './summary';
@@ -83,4 +84,15 @@ export function keyLiftChangeText(s: KeyLiftStats): string {
   if (s.change === 0) return `Uændret siden ${s.sinceMonth}`;
   const n = String(Math.abs(s.change)).replace('.', ',');
   return `${s.change > 0 ? '+' : '−'}${n} kg siden ${s.sinceMonth}`;
+}
+
+/**
+ * Linjen på nøgleløft-kortet (#685): "▲ +5 kg siden oktober" / "▼ −2,5 kg siden oktober" / "= uændret siden oktober",
+ * i brugerens enhed. Ingen ændring kendt → ''.
+ */
+export function keyLiftTrendText(s: KeyLiftStats, unit: WeightUnit = 'kg'): string {
+  if (s.change === undefined) return '';
+  if (s.change === 0) return `= uændret siden ${s.sinceMonth}`;
+  const amount = formatWeight(Math.abs(s.change), unit);
+  return s.change > 0 ? `▲ +${amount} siden ${s.sinceMonth}` : `▼ −${amount} siden ${s.sinceMonth}`;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AppState, Workout } from './types';
-import { estimate1RM, initialState, keyLiftChangeText, keyLiftStats, keyLiftsOf, loadState, mergeExercises, reducer } from './logic';
+import { estimate1RM, initialState, keyLiftChangeText, keyLiftStats, keyLiftTrendText, keyLiftsOf, loadState, mergeExercises, reducer } from './logic';
 
 const DAY = 86_400_000;
 const NOW = new Date(2026, 10, 20, 12).getTime();
@@ -76,5 +76,16 @@ describe('keyLiftStats (#683)', () => {
     expect(keyLiftChangeText(k)).toBe('');
     const many = { ...initialState(), history: Array.from({ length: 20 }, (_, i) => workout(`w${i}`, NOW - i * 7 * DAY - DAY, String(60 + i))) };
     expect(keyLiftStats(many, 'bench', NOW)!.points).toHaveLength(12);
+  });
+});
+
+describe('keyLiftTrendText (#685)', () => {
+  const base = { exerciseId: 'bench', estimate: 100, sinceMonth: 'oktober', points: [] };
+  it('shows ▲ / ▼ / = with the amount in the chosen unit', () => {
+    expect(keyLiftTrendText({ ...base, change: 5 })).toBe('▲ +5 kg siden oktober');
+    expect(keyLiftTrendText({ ...base, change: -2.5 })).toBe('▼ −2,5 kg siden oktober');
+    expect(keyLiftTrendText({ ...base, change: 0 })).toBe('= uændret siden oktober');
+    expect(keyLiftTrendText({ ...base, change: 4.5 }, 'lb')).toMatch(/^▲ \+[\d,]+ lb siden oktober$/);
+    expect(keyLiftTrendText(base)).toBe('');
   });
 });
