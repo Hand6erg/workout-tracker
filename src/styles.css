@@ -1188,3 +1188,4 @@ button.year-cell { cursor: pointer; }
 .paste-line.unmatched .paste-mark { color: var(--muted); }
 .paste-main { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; overflow-wrap: anywhere; }
 .paste-main small { width: 100%; }
+.paste-day { padding: 12px 4px 4px; border-bottom: 1px solid var(--line); color: var(--accent); font-size: 0.9rem; }

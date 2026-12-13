@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { parseProgramText, programTemplateExercises, type ProgramLine } from '../lib/logic';
+import { Fragment, useMemo, useState } from 'react';
+import { parseProgramDays, programDayName, programTemplateExercises, type ProgramLine } from '../lib/logic';
 import { useStore } from '../lib/store';
 import { ExercisePicker } from './ExercisePicker';
 import { Modal } from './ui';
@@ -33,23 +33,33 @@ function PasteProgramSheet({ onClose }: { onClose: () => void }) {
   const [removed, setRemoved] = useState<string[]>([]);
   const [picking, setPicking] = useState<string | null>(null);
 
-  const parsed = useMemo(() => parseProgramText(state, text), [state, text]);
-  const lines = useMemo(() => {
+  const days = useMemo(() => parseProgramDays(state, text), [state, text]);
+  // Hver dag med sine linjer; nøglen = dag + tekst, så samme linje på to dage holdes adskilt
+  const grouped = useMemo(() => {
     const seen = new Map<string, number>();
-    return parsed.map((l) => {
-      // Samme tekst to gange får hver sin nøgle
-      const n = (seen.get(l.text) ?? 0) + 1;
-      seen.set(l.text, n);
-      const key = `${l.text}#${n}`;
-      return { key, line: { ...l, exerciseId: chosen[key] ?? l.exerciseId } };
-    });
-  }, [parsed, chosen]);
-  const kept = lines.filter((l) => !removed.includes(l.key));
-  const exercises = programTemplateExercises(kept.map((l) => l.line));
+    return days.map((d, di) => ({
+      title: d.title,
+      lines: d.lines.map((l) => {
+        const base = `${di}:${l.text}`;
+        const n = (seen.get(base) ?? 0) + 1;
+        seen.set(base, n);
+        const key = `${base}#${n}`;
+        return { key, line: { ...l, exerciseId: chosen[key] ?? l.exerciseId } };
+      }),
+    }));
+  }, [days, chosen]);
+  const keptDays = grouped
+    .map((d) => ({ ...d, lines: d.lines.filter((l) => !removed.includes(l.key)) }))
+    .filter((d) => d.lines.length > 0);
+  const templates = keptDays
+    .map((d) => ({ name: programDayName(name, d.title), exercises: programTemplateExercises(d.lines.map((l) => l.line)) }))
+    .filter((t) => t.exercises.length > 0);
+  const multi = keptDays.some((d) => d.title !== null) && templates.length > 1;
 
   const create = () => {
-    if (!exercises.length) return;
-    dispatch({ type: 'CREATE_TEMPLATE', name: name.trim() || 'Mit program', exercises, now: Date.now() });
+    if (!templates.length) return;
+    if (templates.length === 1) dispatch({ type: 'CREATE_TEMPLATE', name: templates[0].name, exercises: templates[0].exercises, now: Date.now() });
+    else dispatch({ type: 'CREATE_TEMPLATES', templates, now: Date.now() });
     onClose();
   };
 
@@ -58,12 +68,12 @@ function PasteProgramSheet({ onClose }: { onClose: () => void }) {
       title="Indsæt program"
       onClose={onClose}
       footer={
-        <button className="btn-primary wide" disabled={!exercises.length} onClick={create}>
-          Opret skabelon
+        <button className="btn-primary wide" disabled={!templates.length} onClick={create}>
+          {multi ? `Opret ${templates.length} skabeloner` : 'Opret skabelon'}
         </button>
       }
     >
-      <p className="muted">Indsæt et program fra en note, en hjemmeside eller en træner – én øvelse pr. linje, fx “Squat 3×5”.</p>
+      <p className="muted">Indsæt et program fra en note, en hjemmeside eller en træner – én øvelse pr. linje, fx “Squat 3×5”. Overskrifter som “Dag 1” giver en skabelon pr. dag.</p>
       <label className="field">
         <span>Navn</span>
         <input value={name} placeholder="Mit program" onChange={(e) => setName(e.target.value)} />
@@ -74,34 +84,43 @@ function PasteProgramSheet({ onClose }: { onClose: () => void }) {
           className="paste-program-text"
           rows={6}
           value={text}
-          placeholder={'Squat 3×5\nBænkpres 4x8-12\nPull-ups 3 x AMRAP'}
+          placeholder={'Dag 1\nSquat 3×5\nBænkpres 4x8-12\nDag 2\nPull-ups 3 x AMRAP'}
           onChange={(e) => setText(e.target.value)}
         />
       </label>
-      {kept.length > 0 && (
+      {keptDays.length > 0 && (
         <ul className="list paste-preview" aria-label="Forhåndsvisning">
-          {kept.map(({ key, line }) => {
-            const ex = line.exerciseId ? exerciseById(line.exerciseId) : undefined;
-            return (
-              <li key={key} className={ex ? 'paste-line matched' : 'paste-line unmatched'}>
-                <span className="paste-mark" aria-hidden="true">
-                  {ex ? '✓' : '?'}
-                </span>
-                <span className="paste-main">
-                  <strong>{ex ? ex.name : line.name}</strong> <span className="muted">{setsText(line)}</span>
-                  {ex && ex.name !== line.name && <small className="muted">“{line.name}”</small>}
-                </span>
-                {!ex && (
-                  <button className="btn-secondary small" aria-label={`Vælg øvelse for ${line.name}`} onClick={() => setPicking(key)}>
-                    Vælg øvelse
-                  </button>
-                )}
-                <button className="btn-ghost small" aria-label={`Fjern ${ex ? ex.name : line.name}`} onClick={() => setRemoved((r) => [...r, key])}>
-                  ✕
-                </button>
-              </li>
-            );
-          })}
+          {keptDays.map((d, di) => (
+            <Fragment key={`day-${di}`}>
+              {multi && (
+                <li className="paste-day">
+                  <strong>{programDayName(name, d.title)}</strong>
+                </li>
+              )}
+              {d.lines.map(({ key, line }) => {
+                const ex = line.exerciseId ? exerciseById(line.exerciseId) : undefined;
+                return (
+                  <li key={key} className={ex ? 'paste-line matched' : 'paste-line unmatched'}>
+                    <span className="paste-mark" aria-hidden="true">
+                      {ex ? '✓' : '?'}
+                    </span>
+                    <span className="paste-main">
+                      <strong>{ex ? ex.name : line.name}</strong> <span className="muted">{setsText(line)}</span>
+                      {ex && ex.name !== line.name && <small className="muted">“{line.name}”</small>}
+                    </span>
+                    {!ex && (
+                      <button className="btn-secondary small" aria-label={`Vælg øvelse for ${line.name}`} onClick={() => setPicking(key)}>
+                        Vælg øvelse
+                      </button>
+                    )}
+                    <button className="btn-ghost small" aria-label={`Fjern ${ex ? ex.name : line.name}`} onClick={() => setRemoved((r) => [...r, key])}>
+                      ✕
+                    </button>
+                  </li>
+                );
+              })}
+            </Fragment>
+          ))}
         </ul>
       )}
       {picking && (
