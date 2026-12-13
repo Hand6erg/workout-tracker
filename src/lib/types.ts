@@ -356,6 +356,8 @@ export interface AppState {
   stallDismissed: Record<string, StallDismissal>;
   /** Favoritøvelser (øvelses-id'er) – vises øverst i øvelsesvælgeren (#190) */
   favorites: string[];
+  /** Nøgleløft fastgjort på forsiden (#683), højst 3, i rækkefølge. Mangler i gamle data. */
+  keyLifts?: string[];
   /** Øvelser, brugeren bevidst har droppet (#450) – vises ikke som "Ikke trænet længe". Tom i gamle data. */
   droppedExercises: string[];
   /** Par af øvelser, brugeren har sagt er "to forskellige" (#583) – nøgler fra `duplicatePairKey`. Mangler i gamle data. */
