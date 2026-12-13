@@ -66,3 +66,4 @@ export * from './logic/effort';
 export * from './logic/keyLifts';
 export * from './logic/pasteProgram';
 export * from './logic/injuries';
+export * from './logic/overview';

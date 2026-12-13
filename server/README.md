@@ -45,6 +45,28 @@ Without the variable the app is built exactly as before: offline only, and Profi
 isn't set up. The address is not a secret, but it lives only in the variable – never in the repo.
 `scripts/check-api-url.sh` (run in CI) checks that the address reaches the build.
 
+## OverView screen (`GET /overview`)
+A read-only training summary for the owner's stats screen ([Hand6erg/OverView](https://github.com/Hand6erg/OverView)):
+workouts this week vs. goal, streak, last workout, pinned key lifts and recent records. It is computed with the
+app's own logic (`src/lib/logic/overview.ts`), so the numbers match the app.
+
+Turn it on in the server's `.env` (off when `OVERVIEW_TOKEN` is empty):
+
+```sh
+OVERVIEW_TOKEN=<openssl rand -hex 32>     # its own key – not a login, can only read the summary
+OVERVIEW_USER_EMAIL=<the account to show>
+```
+
+```sh
+curl -H "Authorization: Bearer $OVERVIEW_TOKEN" http://localhost:8787/overview
+```
+
+401 = wrong key, 404 `no_data` = that account hasn't synced yet. The response format is version 1; new fields may
+be added, existing ones keep their meaning. Weeks and dates follow `TZ` (default `Europe/Copenhagen`).
+
+The API image is built from the repo root (`docker build -f server/Dockerfile .`), because esbuild bundles that
+logic from `src/lib` into `server/dist`.
+
 ## Backups
 `server/scripts/backup.sh` saves the database (`pg_dump`) as `backups/loeft-YYYY-MM-DD.sql.gz` and keeps
 the newest 7. `server/scripts/restore.sh <file>` puts a backup back (replaces the current data) –
