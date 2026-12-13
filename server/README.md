@@ -80,6 +80,25 @@ Nightly at 03:30 on the server (`crontab -e`; adjust the path):
 
 Optional settings: `BACKUP_DIR` (folder), `KEEP` (number of backups), `COMPOSE_FILE` (as above).
 
+## Automatic updates
+The server updates itself when `main` changes, so merging on GitHub is enough. `deploy/update.sh` checks GitHub every
+5 minutes (systemd timer): nothing new → it does nothing. A new commit → `git pull` + `docker compose up -d --build`,
+then it waits for `/health`. If the new version doesn't get healthy, it goes back to the previous commit, starts that
+again, and skips the bad commit until a newer one arrives.
+
+Install on the server (repo at `/srv/loeft`, owned by the user `loeft`, who is in the `docker` group – otherwise change
+`User`, `WorkingDirectory` and `ExecStart` in `deploy/loeft-update.service`):
+
+```sh
+sudo cp deploy/loeft-update.service deploy/loeft-update.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now loeft-update.timer
+systemctl list-timers loeft-update.timer      # next check
+journalctl -u loeft-update.service -n 50      # what happened
+sudo systemctl start loeft-update.service     # check right now
+```
+
+`deploy/test-update.sh` (run in CI) tests the script with a fake `docker`.
+
 ## Develop / test
 ```sh
 docker run -d --name loeft-testdb -e POSTGRES_USER=loeft -e POSTGRES_PASSWORD=loeft \
