@@ -64,3 +64,4 @@ export * from './logic/restNotify';
 export * from './logic/onThisDay';
 export * from './logic/effort';
 export * from './logic/keyLifts';
+export * from './logic/pasteProgram';

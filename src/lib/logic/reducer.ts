@@ -12,6 +12,7 @@ import { clampSetTarget, setTargetsOf } from './muscles';
 import { warmupBaseWeight, warmupSets, warmupSetsFor } from './plates';
 import { MAX_REST, normalizeSupersets, restAfterSet, roundComplete, withFreshSupersetIds, workIdxOf } from './rest';
 import { withNote } from './exercises';
+import { createTemplate } from './pasteProgram';
 import { bumpWeightValue, validWeightStep, weightStep, weightStepLb } from './weightStep';
 import { isBodyweight } from './milestones';
 import { markGoalsReached, programPosition, programTemplates, starterPrefix } from './goals';
@@ -162,6 +163,7 @@ export type Action =
   | { type: 'SET_EXERCISE_UNILATERAL'; exerciseId: string; on: boolean }
   | { type: 'SAVE_TEMPLATE_FROM_WORKOUT'; workoutId: string; name: string }
   | { type: 'ADD_SHARED_TEMPLATE'; shared: SharedTemplate; now: number; id?: string }
+  | { type: 'CREATE_TEMPLATE'; name: string; exercises: TemplateExercise[]; now: number; id?: string }
   | { type: 'DELETE_TEMPLATE'; templateId: string }
   | { type: 'ADD_TEMPLATE_FOLDER'; name: string }
   | { type: 'MOVE_TEMPLATE_TO_FOLDER'; templateId: string; folder: string | null }
@@ -1279,6 +1281,9 @@ function reduceApp(state: AppState, action: Exclude<Action, GymAction>): AppStat
       };
       return { ...state, templates: [...state.templates, tpl] };
     }
+    case 'CREATE_TEMPLATE':
+      // Indsat program (#691): almindelig skabelon fra læste linjer
+      return createTemplate(state, action.name, action.exercises, action.now, action.id);
     case 'ADD_SHARED_TEMPLATE':
       // Delt skabelon (#798): ny skabelon med nye id'er, egne øvelser genbruges eller oprettes
       return addSharedTemplate(state, action.shared, action.now, action.id);
