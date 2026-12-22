@@ -1,6 +1,7 @@
 // Import from another app 2/4 (#473): match imported exercise names to Løft's exercises
 // and add imported workouts to History without duplicates.
 
+import { LIBRARY_EXERCISES, LIBRARY_INFO } from '../exerciseLibrary';
 import type { AppState, Equipment, Exercise, ExerciseKind, Muscle, Workout } from '../types';
 import type { ImportedWorkout } from './importCsv';
 import { importHash } from './importCsv';
@@ -41,7 +42,6 @@ export const ENGLISH_NAMES: Record<string, string> = {
   'pull ups': 'pullup',
   pullup: 'pullup',
   pullups: 'pullup',
-  'chin up': 'pullup',
   'bent over row barbell': 'row',
   'bent over row': 'row',
   'barbell row': 'row',
@@ -64,10 +64,8 @@ export const ENGLISH_NAMES: Record<string, string> = {
   lunge: 'lunge',
   lunges: 'lunge',
   'lunge dumbbell': 'lunge',
-  'walking lunge': 'lunge',
   'leg curl': 'leg-curl',
   'lying leg curl machine': 'leg-curl',
-  'seated leg curl machine': 'leg-curl',
   'leg curl machine': 'leg-curl',
   'leg extension': 'leg-ext',
   'leg extension machine': 'leg-ext',
@@ -85,9 +83,7 @@ export const ENGLISH_NAMES: Record<string, string> = {
   'side lateral raise': 'lateral',
   'bicep curl': 'curl',
   'biceps curl': 'curl',
-  'bicep curl barbell': 'curl',
   'bicep curl dumbbell': 'curl',
-  'curl barbell': 'curl',
   'hammer curl': 'hammer',
   'hammer curl dumbbell': 'hammer',
   'triceps pushdown': 'pushdown',
@@ -105,6 +101,27 @@ export const ENGLISH_NAMES: Record<string, string> = {
   rower: 'rower',
   'cable crunch': 'crunch',
 };
+
+/** Andre apps skriver tit udstyret til sidst: "Incline Bench Press (Barbell)" */
+const EQUIPMENT_ENGLISH: Partial<Record<Equipment, string>> = {
+  Stang: 'barbell',
+  Håndvægt: 'dumbbell',
+  Kabel: 'cable',
+  Maskine: 'machine',
+};
+
+// Resten af biblioteket: hvert engelsk navn, også med udstyret sidst. Navnene ovenfor går forud.
+for (const { id, equipment } of LIBRARY_EXERCISES) {
+  const word = EQUIPMENT_ENGLISH[equipment];
+  for (const alias of LIBRARY_INFO[id].english) {
+    const key = importNameKey(alias);
+    ENGLISH_NAMES[key] ??= id;
+    if (word) {
+      const bare = key.split(' ').filter((w) => w !== word).join(' ');
+      ENGLISH_NAMES[`${bare} ${word}`] ??= id;
+    }
+  }
+}
 
 /**
  * Løfts øvelse til et importeret navn (#473): huskede valg først, så samme navn (fx "Bænkpres"),

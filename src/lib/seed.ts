@@ -1,6 +1,8 @@
+import { LIBRARY_EXERCISES } from './exerciseLibrary';
 import type { Exercise, Template } from './types';
 
-export const SEED_EXERCISES: Exercise[] = [
+/** Grundøvelserne: står først og foretrækkes, når appen selv foreslår øvelser */
+const CORE_EXERCISES: Exercise[] = [
   { id: 'bench', name: 'Bænkpres', muscle: 'Bryst', equipment: 'Stang' },
   { id: 'incline-db', name: 'Skrå bænkpres', muscle: 'Bryst', equipment: 'Håndvægt' },
   { id: 'dips', name: 'Dips', muscle: 'Bryst', equipment: 'Kropsvægt' },
@@ -29,6 +31,9 @@ export const SEED_EXERCISES: Exercise[] = [
   { id: 'rower', name: 'Romaskine', muscle: 'Ryg', equipment: 'Maskine', kind: 'distance' },
   { id: 'crunch', name: 'Kabel crunch', muscle: 'Mave', equipment: 'Kabel' },
 ];
+
+/** Alle indbyggede øvelser: grundøvelserne og resten af biblioteket */
+export const SEED_EXERCISES: Exercise[] = [...CORE_EXERCISES, ...LIBRARY_EXERCISES];
 
 export const SEED_TEMPLATES: Template[] = [
   {

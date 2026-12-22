@@ -60,7 +60,7 @@ test('når alle sæt er klaret, bliver bjælken grøn (#576)', async ({ page }) 
   await page.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   const bench = page.getByRole('article', { name: 'Bænkpres', exact: true });
   await bench.getByLabel('Vægt sæt 1').fill('60');

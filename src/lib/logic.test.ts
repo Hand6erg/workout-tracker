@@ -160,7 +160,6 @@ import {
   exerciseCues,
   cleanCues,
 } from './logic';
-import { BUILT_IN_CUES } from './cues';
 import { SEED_EXERCISES } from './seed';
 import type { AppState, SetEntry, Workout } from './types';
 
@@ -1445,7 +1444,8 @@ describe('byt øvelse (#126)', () => {
     let s = reducer(startWith(initialState()), { type: 'ADD_EXERCISES', exerciseIds: ['bench', 'dips'] });
     s = reducer(s, { type: 'ADD_CUSTOM_EXERCISE', id: 'close-grip', name: 'Smalt bænkpres', muscle: 'Bryst', equipment: 'Stang' });
     const list = swapSuggestions(s, 'bench');
-    expect(ids(list)).toEqual(['cable-fly', 'incline-db', 'close-grip']);
+    // Grundøvelserne før resten af biblioteket (#1102)
+    expect(ids(list).slice(0, 2)).toEqual(['cable-fly', 'incline-db']);
     expect(list.every((e) => e.muscle === 'Bryst')).toBe(true);
     expect(ids(list)).not.toContain('bench');
     expect(ids(list)).not.toContain('dips');
@@ -1728,30 +1728,30 @@ describe('type på egne øvelser (#135)', () => {
   const add = (kind?: unknown) =>
     reducer(initialState(), {
       type: 'ADD_CUSTOM_EXERCISE',
-      id: 'wall-sit',
-      name: 'Wall sit',
+      id: 'my-hold',
+      name: 'Mit hold',
       muscle: 'Ben',
       equipment: 'Kropsvægt',
       kind: kind as 'time',
     });
 
   it('gemmer tid og distance', () => {
-    expect(exerciseKind(add('time'), 'wall-sit')).toBe('time');
-    expect(add('time').exercises.find((e) => e.id === 'wall-sit')!.kind).toBe('time');
-    expect(exerciseKind(add('distance'), 'wall-sit')).toBe('distance');
+    expect(exerciseKind(add('time'), 'my-hold')).toBe('time');
+    expect(add('time').exercises.find((e) => e.id === 'my-hold')!.kind).toBe('time');
+    expect(exerciseKind(add('distance'), 'my-hold')).toBe('distance');
   });
 
   it('standard og ugyldige typer bliver vægt × reps uden et kind-felt', () => {
     for (const k of [undefined, 'reps', 'svømning', 42]) {
       const s = add(k);
-      expect(exerciseKind(s, 'wall-sit')).toBe('reps');
-      expect(s.exercises.find((e) => e.id === 'wall-sit')!.kind).toBeUndefined();
+      expect(exerciseKind(s, 'my-hold')).toBe('reps');
+      expect(s.exercises.find((e) => e.id === 'my-hold')!.kind).toBeUndefined();
     }
   });
 
   it('typen overlever gem og indlæsning', () => {
     const s = loadState(JSON.stringify(add('distance')));
-    expect(exerciseKind(s, 'wall-sit')).toBe('distance');
+    expect(exerciseKind(s, 'my-hold')).toBe('distance');
   });
 });
 
@@ -4387,8 +4387,7 @@ describe('teknik-tips (#337)', () => {
 
   it('hver indbygget øvelse har 3–4 korte tips', () => {
     for (const ex of SEED_EXERCISES) {
-      const cues = BUILT_IN_CUES[ex.id];
-      expect(cues, ex.id).toBeDefined();
+      const cues = exerciseCues(initialState(), ex.id);
       expect(cues.length, ex.id).toBeGreaterThanOrEqual(3);
       expect(cues.length, ex.id).toBeLessThanOrEqual(4);
       for (const c of cues) {

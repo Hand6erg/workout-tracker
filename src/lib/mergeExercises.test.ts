@@ -101,7 +101,9 @@ describe('similar exercise pairs (#581)', () => {
   });
 
   it('does not pair different exercises', () => {
-    expect(similarExercisePairs([...SEED_EXERCISES, own('f', 'Front squat')])).toEqual([]);
+    expect(similarExercisePairs([...SEED_EXERCISES, own('f', 'Tårnøvelse')])).toEqual([]);
+    // Var øvelsen egen, før den kom med i biblioteket (#1102), foreslås det at samle dem
+    expect(similarExercisePairs([...SEED_EXERCISES, own('f', 'Front squat')])).toEqual([{ fromId: 'f', intoId: 'front-squat' }]);
     expect(similarExercisePairs([own('s', 'Squat'), own('f', 'Front squat')])).toEqual([]);
     expect(similarExercisePairs(SEED_EXERCISES)).toEqual([]);
   });
@@ -116,7 +118,7 @@ describe('"Mulig dublet" hint (#583)', () => {
   const own = (id: string, name: string): Exercise => ({ id, name, muscle: 'Bryst', equipment: 'Stang', custom: true });
 
   it('suggests the first pair and skips pairs marked as different', () => {
-    const s = { ...initialState(), exercises: [...SEED_EXERCISES, own('a', 'bænkpres '), own('b', 'Hip thrust'), own('c', 'Hip trust')] };
+    const s = { ...initialState(), exercises: [...SEED_EXERCISES, own('a', 'bænkpres '), own('b', 'Tårnøvelse'), own('c', 'Tårnøvelsen')] };
     expect(suggestedDuplicatePair(s)).toEqual({ fromId: 'a', intoId: 'bench' });
     const hidden = reducer(s, { type: 'NOT_DUPLICATES', aId: 'bench', bId: 'a' });
     expect(hidden.notDuplicates).toEqual([duplicatePairKey('a', 'bench')]);

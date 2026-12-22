@@ -21,7 +21,7 @@ test('built-in exercise page shows its primary and secondary muscles', async ({ 
 test('own exercise: pick secondary muscles, and they survive a reload', async ({ page }) => {
   await page.getByRole('button', { name: '+ Ny' }).click();
   const dialog = page.getByRole('dialog', { name: 'Ny øvelse' });
-  await dialog.getByLabel('Navn').fill('Hip thrust');
+  await dialog.getByLabel('Navn').fill('Tårnløft');
   const chips = dialog.getByRole('group', { name: 'Sekundære muskler' });
   // Den primære (Bryst) er ikke et valg
   await expect(chips.getByRole('button', { name: 'Bryst' })).toHaveCount(0);
@@ -34,14 +34,14 @@ test('own exercise: pick secondary muscles, and they survive a reload', async ({
   await page.screenshot({ path: 'test-results/secondary-new.png' });
   await dialog.getByRole('button', { name: 'Gem øvelse' }).click();
 
-  await page.getByRole('button', { name: /^Hip thrust/ }).click();
-  let detail = page.getByRole('dialog', { name: 'Hip thrust' });
+  await page.getByRole('button', { name: /^Tårnløft (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
+  let detail = page.getByRole('dialog', { name: 'Tårnløft' });
   await expect(detail).toContainText('Primær: Ben · Sekundær: Mave');
 
   await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
-  await page.getByRole('button', { name: /^Hip thrust/ }).click();
-  detail = page.getByRole('dialog', { name: 'Hip thrust' });
+  await page.getByRole('button', { name: /^Tårnløft/ }).click();
+  detail = page.getByRole('dialog', { name: 'Tårnløft' });
   await expect(detail).toContainText('Primær: Ben · Sekundær: Mave');
 
   // Kan også ændres på øvelsens side

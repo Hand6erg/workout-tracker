@@ -66,7 +66,7 @@ test('"−"/"+" ved vægtfeltet går ét spring ad gangen og kan slås fra i Pro
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('curl');
-  await picker.getByRole('button', { name: /^Biceps curl/ }).click();
+  await picker.getByRole('button', { name: /^Biceps curl (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   const card = workout.getByRole('article', { name: 'Biceps curl', exact: true });
 

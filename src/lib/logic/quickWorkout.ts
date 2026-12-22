@@ -1,5 +1,6 @@
 // Quick workout generator (#595): build a workout from the time you have and the muscles you pick.
 
+import { isLibraryExtra } from '../exerciseLibrary';
 import { MUSCLES, type AppState, type Equipment, type Exercise, type Muscle } from '../types';
 import { DAY_MS } from './calendar';
 import { SET_WORK_SECONDS, roundTo5 } from './interval';
@@ -81,16 +82,19 @@ function planEntry(ex: Exercise): QuickExercise {
 
 /**
  * De bedste øvelser for én muskelgruppe i den rækkefølge, de bør vælges:
- * flerleddet før isolation, derefter mest brugt, så favoritter, så biblioteket. Distanceøvelser (kardio) er udeladt.
+ * flerleddet før isolation, derefter mest brugt, så favoritter, så biblioteket.
+ * Øvelser fra det udvidede bibliotek, man hverken har brugt eller gjort til favorit, kommer sidst. Distanceøvelser (kardio) er udeladt.
  */
 export function quickCandidates(state: AppState, muscle: Muscle): Exercise[] {
   const used = usageCounts(state);
   const favs = new Set(state.favorites ?? []);
+  const unknown = (ex: Exercise) => isLibraryExtra(ex) && !used.has(ex.id) && !favs.has(ex.id);
   return state.exercises
     .map((ex, i) => ({ ex, i }))
     .filter(({ ex }) => ex.muscle === muscle && ex.kind !== 'distance')
     .sort(
       (a, b) =>
+        Number(unknown(a.ex)) - Number(unknown(b.ex)) ||
         Number(!isCompound(a.ex)) - Number(!isCompound(b.ex)) ||
         (used.get(b.ex.id) ?? 0) - (used.get(a.ex.id) ?? 0) ||
         Number(favs.has(b.ex.id)) - Number(favs.has(a.ex.id)) ||
