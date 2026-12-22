@@ -1,6 +1,7 @@
 // Rest alerts, settings, change stamps, merging and cues.
 
 import { BUILT_IN_CUES } from '../cues';
+import { LIBRARY_INFO } from '../exerciseLibrary';
 import type { AppState, Workout } from '../types';
 import { reducer } from './reducer';
 import { trashDeleted } from './trash';
@@ -262,7 +263,7 @@ export function exerciseCues(state: AppState, exerciseId: string): string[] {
   const ex = state.exercises.find((e) => e.id === exerciseId);
   if (!ex) return [];
   if (ex.custom) return typeof ex.cues === 'string' ? cleanCues(ex.cues).split('\n').filter(Boolean) : [];
-  return BUILT_IN_CUES[ex.id] ?? [];
+  return BUILT_IN_CUES[ex.id] ?? LIBRARY_INFO[ex.id]?.cues ?? [];
 }
 
 /** Har øvelsen egne tips, der kan redigeres? (kun egne øvelser) */

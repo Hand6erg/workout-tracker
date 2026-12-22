@@ -9,6 +9,7 @@ import { RepMaxTable } from '../components/RepMaxTable';
 import { RestControls } from '../components/RestPicker';
 import { WeightStepSection } from '../components/WeightStepSection';
 import { MergeSheet } from '../components/MergeSheet';
+import { EquipmentFilter } from '../components/EquipmentFilter';
 import { DuplicateCard } from '../components/DuplicateCard';
 import { Chips, ConfirmButton, Empty, Modal } from '../components/ui';
 import {
@@ -61,19 +62,21 @@ export function ExercisesView() {
   const { state } = useStore();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter | null>(null);
+  const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const list = useMemo(() => {
     const favs = new Set(state.favorites ?? []);
-    const match = (e: Exercise) => (filter === FAVORITES ? favs.has(e.id) : !filter || e.muscle === filter);
+    const match = (e: Exercise) =>
+      (filter === FAVORITES ? favs.has(e.id) : !filter || e.muscle === filter) && (!equipment || e.equipment === equipment);
     // Tilgivende søgning (#611): bedste match først; uden søgning alfabetisk
     // Skjulte øvelser (#653) står kun i listen, når man søger efter dem
     const searching = !!query.trim();
     const hits = searchExercises(state, query).filter((h) => match(h.exercise) && (searching || !h.exercise.hidden));
     if (!query.trim()) hits.sort((a, b) => a.exercise.name.localeCompare(b.exercise.name, 'da'));
     return hits;
-  }, [state, query, filter]);
+  }, [state, query, filter, equipment]);
 
   const open = state.exercises.find((e) => e.id === openId);
   const hidden = hiddenExercises(state);
@@ -93,6 +96,7 @@ export function ExercisesView() {
         <ForgottenList query={query} onOpen={setOpenId} />
       ) : (
         <>
+          <EquipmentFilter value={equipment} onChange={setEquipment} count={list.length} />
           <ul className="list">
             {list.map((h) => {
               const e = h.exercise;
@@ -118,7 +122,7 @@ export function ExercisesView() {
             })}
           </ul>
           {!list.length && (
-            <Empty>{filter === FAVORITES && !query.trim() ? 'Ingen favoritter endnu – tryk ☆ ved en øvelse.' : 'Ingen øvelser matcher.'}</Empty>
+            <Empty>{filter === FAVORITES && !equipment && !query.trim() ? 'Ingen favoritter endnu – tryk ☆ ved en øvelse.' : 'Ingen øvelser matcher.'}</Empty>
           )}
           {hidden.length > 0 && !query.trim() && <HiddenList hidden={hidden} onOpen={setOpenId} />}
         </>

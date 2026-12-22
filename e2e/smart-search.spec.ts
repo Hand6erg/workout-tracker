@@ -30,15 +30,15 @@ test('ingen fund i "Tilføj øvelser" kan oprettes som ny øvelse (#611)', async
   await page.getByRole('button', { name: 'Start Push' }).click();
   await page.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const dialog = page.getByRole('dialog', { name: 'Tilføj øvelser' });
-  await dialog.getByPlaceholder('Søg efter øvelse').fill('Hip thrust');
+  await dialog.getByPlaceholder('Søg efter øvelse').fill('Tårnløft');
   await expect(dialog.getByText('Ingen øvelser fundet')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Opret “Hip thrust” som ny øvelse' }).click();
+  await dialog.getByRole('button', { name: 'Opret “Tårnløft” som ny øvelse' }).click();
   const create = page.getByRole('dialog', { name: 'Ny øvelse' });
-  await expect(create.getByLabel('Navn')).toHaveValue('Hip thrust');
+  await expect(create.getByLabel('Navn')).toHaveValue('Tårnløft');
   await create.getByRole('button', { name: 'Gem øvelse' }).click();
   await expect(create).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Tilføj (1)' }).click();
-  await expect(page.getByRole('region', { name: 'Aktiv træning' }).getByRole('article', { name: 'Hip thrust', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Aktiv træning' }).getByRole('article', { name: 'Tårnløft', exact: true })).toBeVisible();
 });
 
 test('"ohp" finder Militærpres i fanen Øvelser (#611)', async ({ page }) => {
@@ -48,7 +48,7 @@ test('"ohp" finder Militærpres i fanen Øvelser (#611)', async ({ page }) => {
   await expect(rows.first()).toContainText('Militærpres');
   await expect(rows.first()).toContainText('engelsk: ohp');
   await page.getByPlaceholder('Søg').fill('bryst');
-  await expect(rows.first()).toContainText('muskel: Bryst');
+  await expect(rows.filter({ hasText: 'Skrå bænkpres med stang' })).toContainText('muskel: Bryst');
 });
 
 test('"deadlift" finder Dødløft i "Byt øvelse" og kan vælges (#612)', async ({ page }) => {

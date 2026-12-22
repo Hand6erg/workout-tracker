@@ -23,11 +23,11 @@ test('egne tips på en egen øvelse gemmes og vises efter genindlæsning (#338)'
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
   await page.getByRole('button', { name: '+ Ny' }).click();
   const dlg = page.getByRole('dialog', { name: 'Ny øvelse' });
-  await dlg.getByLabel('Navn').fill('Hip thrust');
+  await dlg.getByLabel('Navn').fill('Tårnløft');
   await dlg.getByRole('button', { name: 'Gem øvelse' }).click();
-  await page.getByRole('button', { name: /^Hip thrust/ }).first().click();
+  await page.getByRole('button', { name: /^Tårnløft/ }).first().click();
 
-  let detail = page.getByRole('dialog', { name: 'Hip thrust' });
+  let detail = page.getByRole('dialog', { name: 'Tårnløft' });
   let cues = detail.getByRole('region', { name: 'Teknik' });
   await expect(cues).toContainText('Ingen tips endnu');
   await cues.getByRole('button', { name: 'Redigér teknik' }).click();
@@ -38,8 +38,8 @@ test('egne tips på en egen øvelse gemmes og vises efter genindlæsning (#338)'
 
   await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
-  await page.getByRole('button', { name: /^Hip thrust/ }).first().click();
-  detail = page.getByRole('dialog', { name: 'Hip thrust' });
+  await page.getByRole('button', { name: /^Tårnløft/ }).first().click();
+  detail = page.getByRole('dialog', { name: 'Tårnløft' });
   cues = detail.getByRole('region', { name: 'Teknik' });
   await expect(cues.getByRole('listitem')).toHaveText(['Skuldrene på bænken', 'Pres gennem hælene']);
 
@@ -83,17 +83,17 @@ test('egen øvelse uden tips har ingen "?" (#339)', async ({ page }) => {
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
   await page.getByRole('button', { name: '+ Ny' }).click();
   const dlg = page.getByRole('dialog', { name: 'Ny øvelse' });
-  await dlg.getByLabel('Navn').fill('Hip thrust');
+  await dlg.getByLabel('Navn').fill('Tårnløft');
   await dlg.getByRole('button', { name: 'Gem øvelse' }).click();
   await page.getByRole('navigation').getByRole('button', { name: /Træning/ }).click();
   await page.getByRole('button', { name: 'Start Push' }).click();
   await page.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
-  await picker.getByPlaceholder('Søg efter øvelse').fill('hip');
-  await picker.getByRole('button', { name: /^Hip thrust/ }).click();
+  await picker.getByPlaceholder('Søg efter øvelse').fill('tårn');
+  await picker.getByRole('button', { name: /^Tårnløft (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
-  const card = page.getByRole('article', { name: 'Hip thrust' });
+  const card = page.getByRole('article', { name: 'Tårnløft' });
   await expect(card).toBeVisible();
-  await expect(card.getByRole('button', { name: 'Teknik for Hip thrust' })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Teknik for Tårnløft' })).toHaveCount(0);
   await expect(page.getByRole('article', { name: 'Bænkpres', exact: true }).getByRole('button', { name: 'Teknik for Bænkpres' })).toBeVisible();
 });

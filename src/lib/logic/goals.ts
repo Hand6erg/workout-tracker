@@ -1,5 +1,6 @@
 // Goals, programs, starter programs and swap suggestions.
 
+import { isLibraryExtra } from '../exerciseLibrary';
 import type { AppState, Exercise, LiftGoal, StarterProgram, Template, Workout } from '../types';
 import { STARTER_PROGRAMS } from '../starterPrograms';
 import { estimate1RM, initialState, isWorkSet, num } from './core';
@@ -192,7 +193,7 @@ export const SWAP_SUGGESTIONS_MAX = 6;
 
 /**
  * Forslag til en øvelse at bytte til: samme muskelgruppe, helst andet udstyr, derefter dem brugeren har
- * logget flest gange. Øvelser det valgte træningssted mangler udstyr til kommer kun med uden alternativ. Aldrig øvelsen selv eller øvelser, der allerede er med i træningen.
+ * logget flest gange, og grundøvelserne før resten af biblioteket. Øvelser det valgte træningssted mangler udstyr til kommer kun med uden alternativ. Aldrig øvelsen selv eller øvelser, der allerede er med i træningen.
  */
 export function swapSuggestions(state: AppState, exerciseId: string, workout: Workout | null = state.active): Exercise[] {
   const ex = state.exercises.find((e) => e.id === exerciseId);
@@ -209,7 +210,7 @@ export function swapSuggestions(state: AppState, exerciseId: string, workout: Wo
   const here = same.filter((e) => !gymLacks(state, e));
   return (here.length ? here : same)
     .map((e) => ({ e, other: e.equipment !== ex.equipment ? 1 : 0, n: logged.get(e.id) ?? 0 }))
-    .sort((a, b) => b.other - a.other || b.n - a.n || a.e.name.localeCompare(b.e.name, 'da'))
+    .sort((a, b) => b.other - a.other || b.n - a.n || Number(isLibraryExtra(a.e)) - Number(isLibraryExtra(b.e)) || a.e.name.localeCompare(b.e.name, 'da'))
     .slice(0, SWAP_SUGGESTIONS_MAX)
     .map((x) => x.e);
 }

@@ -14,7 +14,7 @@ test('"hvilede 2:40" under sættet i træningen og i Historik (#316)', async ({ 
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   const bench = workout.getByRole('article', { name: 'Bænkpres', exact: true });
 
@@ -57,7 +57,7 @@ async function benchWorkout(page: import('@playwright/test').Page, rests: number
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   const bench = workout.getByRole('article', { name: 'Bænkpres', exact: true });
   for (let i = 1; i <= rests.length + 1; i++) {

@@ -35,7 +35,7 @@ test('med kropsvægt 80 i Profil tæller 10 pull-ups som 800 kg i opsummering og
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('pull-up');
-  await picker.getByRole('button', { name: /^Pull-up/ }).click();
+  await picker.getByRole('button', { name: /^Pull-up (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   const pullup = workout.getByRole('article', { name: 'Pull-up' });
   await pullup.getByLabel('Reps sæt 1').fill('10');
@@ -56,7 +56,7 @@ async function startPullups(page: import('@playwright/test').Page) {
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('pull-up');
-  await picker.getByRole('button', { name: /^Pull-up/ }).click();
+  await picker.getByRole('button', { name: /^Pull-up (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   return { workout, pullup: workout.getByRole('article', { name: 'Pull-up' }) };
 }

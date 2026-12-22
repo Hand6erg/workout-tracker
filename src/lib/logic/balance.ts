@@ -1,5 +1,6 @@
 // Movement patterns and training balance.
 
+import { LIBRARY_INFO } from '../exerciseLibrary';
 import type { AppState, Exercise, MovementPattern, Muscle } from '../types';
 import { DAY_MS } from './calendar';
 
@@ -79,6 +80,8 @@ export function defaultPattern(muscle: Muscle, name = ''): MovementPattern {
  */
 export function exercisePattern(ex: Pick<Exercise, 'id' | 'name' | 'muscle' | 'custom' | 'pattern'>): MovementPattern {
   if (!ex.custom && SEED_PATTERNS[ex.id]) return SEED_PATTERNS[ex.id];
+  const library = ex.custom ? undefined : LIBRARY_INFO[ex.id]?.pattern;
+  if (library) return library;
   if (ex.custom && isPattern(ex.pattern)) return ex.pattern;
   return defaultPattern(ex.muscle, ex.name);
 }

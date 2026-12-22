@@ -74,7 +74,7 @@ test('vælg selv øvelsen til et ukendt navn, og næste import husker det (#475)
   const picker = sheet.getByRole('region', { name: 'Vælg øvelse til Flat Bench BB' });
   await picker.getByLabel('Søg efter øvelse').fill('bænk');
   await page.screenshot({ path: 'test-results/import-pick.png' });
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await expect(names.getByRole('button', { name: 'Flat Bench BB → Bænkpres' })).toBeVisible();
   await expect(sheet).toContainText('1 øvelse genkendt');
   await expect(sheet).not.toContainText('oprettes som egne øvelser');

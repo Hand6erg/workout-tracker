@@ -2,6 +2,7 @@
 
 import type { AppState, Exercise, Injury, InjuryArea, Workout } from '../types';
 import { normalizeSupersets } from './rest';
+import { LIBRARY_INFO, isLibraryExtra } from '../exerciseLibrary';
 import { INJURY_AREAS } from '../types';
 import { uid } from './core';
 import { DAY_MS, startOfDay } from './calendar';
@@ -34,7 +35,7 @@ export function activeInjuries(state: Pick<AppState, 'injuries'>, now: number): 
 /** Rammer skaden øvelsen? */
 export function injuryAffects(injury: Injury, exerciseId: string): boolean {
   if (injury.exerciseId) return injury.exerciseId === exerciseId;
-  return !!injury.area && INJURY_AREA_EXERCISES[injury.area].includes(exerciseId);
+  return !!injury.area && (INJURY_AREA_EXERCISES[injury.area].includes(exerciseId) || !!LIBRARY_INFO[exerciseId]?.areas.includes(injury.area));
 }
 
 /** Den aktive skade, der rammer en øvelse – null hvis ingen. En skade på selve øvelsen går forud for en kropsdel. */
@@ -45,7 +46,8 @@ export function injuryFor(state: Pick<AppState, 'injuries'>, exerciseId: string,
 
 /**
  * Op til 3 øvelser for samme muskelgruppe, som ingen aktiv skade rammer.
- * Øvelser fra historikken først (flest gange), derefter alfabetisk. Aldrig øvelsen selv eller skjulte øvelser.
+ * Øvelser fra historikken først (flest gange), derefter grundøvelserne
+ * før resten af biblioteket, alfabetisk. Aldrig øvelsen selv eller skjulte øvelser.
  */
 export function safeSwaps(
   state: Pick<AppState, 'injuries' | 'exercises' | 'history'>,
@@ -63,7 +65,7 @@ export function safeSwaps(
   }
   return state.exercises
     .filter((e) => e.id !== exerciseId && !exclude.includes(e.id) && e.muscle === ex.muscle && !e.hidden && !active.some((i) => injuryAffects(i, e.id)))
-    .sort((a, b) => (logged.get(b.id) ?? 0) - (logged.get(a.id) ?? 0) || a.name.localeCompare(b.name, 'da'))
+    .sort((a, b) => (logged.get(b.id) ?? 0) - (logged.get(a.id) ?? 0) || Number(isLibraryExtra(a)) - Number(isLibraryExtra(b)) || a.name.localeCompare(b.name, 'da'))
     .slice(0, SAFE_SWAPS_MAX);
 }
 
