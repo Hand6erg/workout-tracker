@@ -7,7 +7,7 @@ async function openExercises(page: import('@playwright/test').Page) {
 test('skjul Benpres fra øvelsessiden – væk fra listen, "Vis skjulte (1)" viser den, og "Vis igen" henter den tilbage (#653)', async ({ page }) => {
   await page.goto('./');
   await openExercises(page);
-  const row = page.locator('.fav-row').filter({ hasText: 'Benpres' });
+  const row = page.locator('.fav-row').filter({ has: page.getByText('Benpres', { exact: true }) });
   await expect(row).toHaveCount(1);
   await page.getByRole('button', { name: /^Benpres/ }).click();
   const detail = page.getByRole('dialog', { name: 'Benpres' });
@@ -35,7 +35,7 @@ test('søgning finder en skjult øvelse, markeret "skjult" (#653)', async ({ pag
   await page.getByRole('dialog', { name: 'Benpres' }).getByRole('button', { name: 'Luk' }).click();
 
   await page.getByPlaceholder('Søg').fill('benpres');
-  const row = page.locator('.fav-row').filter({ hasText: 'Benpres' });
+  const row = page.locator('.fav-row').filter({ has: page.getByText('Benpres', { exact: true }) });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('skjult');
   await row.getByRole('button', { name: /^Benpres/ }).click();
@@ -44,7 +44,7 @@ test('søgning finder en skjult øvelse, markeret "skjult" (#653)', async ({ pag
 
 async function hide(page: import('@playwright/test').Page, name: string) {
   await openExercises(page);
-  await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  await page.getByRole('button', { name: new RegExp(`^${name} (Bryst|Ben)`) }).click();
   const detail = page.getByRole('dialog', { name });
   await detail.getByRole('button', { name: 'Skjul øvelsen' }).click();
   await detail.getByRole('button', { name: 'Luk' }).click();

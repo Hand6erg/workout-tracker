@@ -48,7 +48,7 @@ test('en tom træning (uden skabelon) viser ingen "vs. sidst" (#176)', async ({ 
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   await benchSet(page, 1, '80');
   await expect(workout.getByTestId('vs-bar')).toHaveCount(0);
@@ -72,7 +72,7 @@ test('tryk på "vs. sidst" viser hver øvelse i dag mod sidst og datoen; en bytt
   await workout.getByRole('article', { name: 'Skrå bænkpres', exact: true }).getByRole('button', { name: 'Byt Skrå bænkpres' }).click();
   const swap = page.getByRole('dialog', { name: 'Byt øvelse' });
   await swap.getByLabel('Søg i alle øvelser').fill('squat');
-  await swap.getByRole('region', { name: 'Søgeresultater' }).getByRole('button', { name: /^Squat/ }).click();
+  await swap.getByRole('region', { name: 'Søgeresultater' }).getByRole('button', { name: /^Squat (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
 
   await workout.getByTestId('vs-bar').click();
   const sheet = page.getByRole('dialog', { name: 'Mod sidst' });

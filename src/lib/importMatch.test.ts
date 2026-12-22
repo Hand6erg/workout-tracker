@@ -7,7 +7,7 @@ const SAMPLE = [
   '2025-01-03 17:30:00,Push,1h,Bench Press (Barbell),2,105,3,0,0',
   '2025-01-03 17:30:00,Push,1h,Zercher Carry,1,0,0,40,0',
   '2025-01-05 09:00:00,Legs,45m,Squat (Barbell),1,120,3,0,0',
-  '2025-01-05 09:00:00,Legs,45m,Hollow Hold,1,0,0,0,45',
+  '2025-01-05 09:00:00,Legs,45m,Copenhagen Hold,1,0,0,0,45',
   '2025-01-05 09:00:00,Legs,45m,Zercher Carry,1,0,0,60,0',
 ].join('\n');
 
@@ -19,7 +19,10 @@ describe('import fra anden app – navne og import (#473)', () => {
     expect(matchImportExercise(s, 'Pull Up')).toBe('pullup');
     expect(matchImportExercise(s, 'Deadlift (Barbell)')).toBe('deadlift');
     expect(matchImportExercise(s, 'bænkpres')).toBe('bench');
-    expect(matchImportExercise(s, 'Bench Press (Dumbbell)')).toBeNull();
+    expect(matchImportExercise(s, 'Bench Press (Dumbbell)')).toBe('db-bench');
+    expect(matchImportExercise(s, 'Incline Bench Press (Barbell)')).toBe('incline-bench');
+    expect(matchImportExercise(s, 'Bicep Curl (Barbell)')).toBe('barbell-curl');
+    expect(matchImportExercise(s, 'Triceps Extension (Cable)')).toBe('overhead-cable-extension');
     expect(matchImportExercise(s, 'Zercher Carry')).toBeNull();
     expect(matchImportExercise(s, '')).toBeNull();
   });
@@ -40,7 +43,7 @@ describe('import fra anden app – navne og import (#473)', () => {
     const own = s1.exercises.filter((e) => !s0.exercises.some((x) => x.id === e.id));
     expect(own.map((e) => [e.name, e.kind, e.custom])).toEqual([
       ['Zercher Carry', 'distance', true],
-      ['Hollow Hold', 'time', true],
+      ['Copenhagen Hold', 'time', true],
     ]);
     const push = s1.history[1];
     expect(push.exercises.map((e) => e.exerciseId)).toEqual(['bench', own[0].id]);
@@ -127,7 +130,7 @@ describe('vælg øvelse til importerede navne (#475)', () => {
       { name: 'Bench Press (Barbell)', exerciseId: 'bench', sets: 2 },
       { name: 'Zercher Carry', exerciseId: null, sets: 2 },
       { name: 'Squat (Barbell)', exerciseId: 'squat', sets: 1 },
-      { name: 'Hollow Hold', exerciseId: null, sets: 1 },
+      { name: 'Copenhagen Hold', exerciseId: null, sets: 1 },
     ]);
     const choices = { 'Zercher Carry': 'deadlift', 'Squat (Barbell)': IMPORT_CREATE };
     const rows = importNameRows(s, parsed.workouts, choices);

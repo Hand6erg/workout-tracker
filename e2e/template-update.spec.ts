@@ -81,7 +81,7 @@ async function smallTemplate(page: Page) {
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   await logSet(workout.getByRole('article', { name: 'Bænkpres', exact: true }), 1);
   await page.getByRole('button', { name: 'Afslut' }).click();

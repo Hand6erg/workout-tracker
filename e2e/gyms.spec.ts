@@ -112,7 +112,7 @@ test('vælg sted på startskærmen og i træningen; stedet vises i Historik (#50
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const add = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await add.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await add.getByRole('button', { name: /^Bænkpres/ }).click();
+  await add.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await add.getByRole('button', { name: 'Tilføj (1)' }).click();
   const bench = workout.getByRole('article', { name: 'Bænkpres' });
   await bench.getByLabel('Vægt sæt 1').fill('55');
@@ -139,7 +139,7 @@ test('med ét sted vises hverken vælger eller mærke (#504)', async ({ page }) 
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const add = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await add.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await add.getByRole('button', { name: /^Bænkpres/ }).click();
+  await add.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await add.getByRole('button', { name: 'Tilføj (1)' }).click();
   const bench = workout.getByRole('article', { name: 'Bænkpres' });
   await bench.getByLabel('Vægt sæt 1').fill('60');
@@ -168,7 +168,7 @@ test('øvelser stedet mangler udstyr til er grå, sidst og kan stadig tilføjes 
   await add.getByRole('button', { name: 'Bryst', exact: true }).click();
 
   const rows = add.getByRole('list', { name: 'Alle øvelser' }).getByRole('button');
-  const fly = rows.filter({ hasText: 'Kabel flyes' });
+  const fly = rows.filter({ hasText: /^Kabel flyes\s*Bryst/ });
   await expect(fly).toContainText('Ikke i Hjemme');
   await expect(fly).toHaveClass(/gym-lacks/);
   await expect(rows.filter({ hasText: 'Bænkpres' }).first()).not.toContainText('Ikke i');

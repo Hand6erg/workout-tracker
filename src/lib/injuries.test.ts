@@ -69,14 +69,15 @@ describe('Injury mode (#812)', () => {
 
   it('safeSwaps never suggests an affected exercise and prefers exercises from your history', () => {
     let s = withInjuries();
-    // Ben: squat, leg-press, lunge, leg-ext, leg-curl er ramt af knæet → rdl, calf tilbage
-    expect(safeSwaps(s, 'squat', NOW).map((e) => e.id).sort()).toEqual(['calf', 'rdl']);
+    // Ben: squat, leg-press, lunge, leg-ext, leg-curl er ramt af knæet → rdl, calf tilbage før resten af biblioteket
+    expect(safeSwaps(s, 'squat', NOW).map((e) => e.id).slice(0, 2)).toEqual(['calf', 'rdl']);
     // Bryst: bench er ramt → incline-db, dips, cable-fly; den med mest historik først
     s = { ...s, history: [workout('w1', ['cable-fly'], NOW - 2 * DAY), workout('w2', ['cable-fly', 'dips'], NOW - DAY)] };
     expect(safeSwaps(s, 'bench', NOW).map((e) => e.id)).toEqual(['cable-fly', 'dips', 'incline-db']);
     // Skulder rammer også de andre brystøvelser
     s = reducer(s, { type: 'ADD_INJURY', injury: { area: 'Skulder' }, now: NOW });
-    expect(safeSwaps(s, 'bench', NOW)).toEqual([]);
+    for (const e of safeSwaps(s, 'bench', NOW)) expect(injuryFor(s, e.id, NOW)).toBeNull();
+    expect(injuryFor(s, 'db-bench', NOW)).not.toBeNull();
     for (const id of ['curl', 'row', 'ohp', 'leg-press']) {
       for (const e of safeSwaps(s, id, NOW)) expect(injuryFor(s, e.id, NOW)).toBeNull();
     }

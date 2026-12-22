@@ -14,7 +14,7 @@ test('logger en hel træning fra start til historik', async ({ page }) => {
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
 
   const bench = workout.getByRole('article', { name: 'Bænkpres' });
@@ -45,7 +45,7 @@ test('logger en hel træning fra start til historik', async ({ page }) => {
 
   // Øvelsens historik viser estimeret 1RM
   await page.getByRole('navigation').getByRole('button', { name: /Øvelser/ }).click();
-  await page.getByRole('button', { name: /^Bænkpres/ }).click();
+  await page.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await expect(page.getByTestId('best-1rm')).toHaveText('93,3 kg');
 });
 
@@ -86,7 +86,7 @@ test('afslut gemmer udfyldte sæt, selvom de ikke er krydset af (#9)', async ({ 
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
 
   const bench = workout.getByRole('article', { name: 'Bænkpres' });
@@ -110,7 +110,7 @@ test('viser 🏆 når et sæt slår en rekord (#16)', async ({ page }) => {
     await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
     const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
     await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-    await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+    await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
     await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
     const bench = workout.getByRole('article', { name: 'Bænkpres', exact: true });
     await bench.getByLabel('Vægt sæt 1').fill(weight);
@@ -340,8 +340,8 @@ test('supersæt bevares i skabelon og vises i historikken (#29)', async ({ page 
   const workout = page.getByRole('region', { name: 'Aktiv træning' });
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
-  await picker.getByRole('button', { name: /^Roning/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
+  await picker.getByRole('button', { name: /^Roning (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (2)' }).click();
   await workout.getByRole('article', { name: 'Bænkpres', exact: true }).getByRole('button', { name: 'Supersæt med næste' }).click();
   for (const name of ['Bænkpres', 'Roning']) {

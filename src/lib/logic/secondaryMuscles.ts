@@ -1,5 +1,6 @@
 // Secondary (helper) muscles per exercise (#568).
 
+import { LIBRARY_INFO } from '../exerciseLibrary';
 import { MUSCLES } from '../types';
 import type { Exercise, Muscle } from '../types';
 
@@ -56,7 +57,7 @@ export interface ExerciseMuscles {
 /** Primær og sekundære muskler for en øvelse. Indbyggede har en fast liste; egne bruger det valgte. */
 export function musclesOf(ex: Pick<Exercise, 'id' | 'muscle' | 'custom' | 'secondaryMuscles'>): ExerciseMuscles {
   const primary = ex.muscle;
-  const list = ex.custom ? ex.secondaryMuscles : (SEED_SECONDARY[ex.id] ?? ex.secondaryMuscles);
+  const list = ex.custom ? ex.secondaryMuscles : (SEED_SECONDARY[ex.id] ?? LIBRARY_INFO[ex.id]?.secondary ?? ex.secondaryMuscles);
   return { primary, secondary: cleanSecondaryMuscles(list, primary) };
 }
 

@@ -1,5 +1,6 @@
 // Smarter exercise search (#610): English names, nicknames, muscle, equipment and one small typo.
 
+import { LIBRARY_INFO } from '../exerciseLibrary';
 import type { Exercise } from '../types';
 
 /** Hvorfor en øvelse matchede søgningen */
@@ -26,14 +27,14 @@ export const EXERCISE_ALIASES: Record<string, Aliases> = {
   dips: { english: ['dip', 'chest dip', 'triceps dip'] },
   'cable-fly': { english: ['cable fly', 'cable crossover', 'chest fly'] },
   deadlift: { english: ['deadlift', 'conventional deadlift'], nicknames: ['dl'] },
-  pullup: { english: ['pull up', 'pullups', 'chin up'] },
+  pullup: { english: ['pull up', 'pullups'] },
   row: { english: ['barbell row', 'bent over row', 'row'] },
   'lat-pulldown': { english: ['lat pulldown', 'pulldown'], nicknames: ['lats'] },
   'face-pull': { english: ['face pull', 'rear delt pull'] },
   squat: { english: ['squat', 'back squat'], nicknames: ['knæbøj'] },
-  rdl: { english: ['romanian deadlift', 'stiff leg deadlift'], nicknames: ['rdl'] },
+  rdl: { english: ['romanian deadlift'], nicknames: ['rdl'] },
   'leg-press': { english: ['leg press'] },
-  lunge: { english: ['lunge', 'walking lunge'], nicknames: ['udfald'] },
+  lunge: { english: ['lunge'], nicknames: ['udfald'] },
   'leg-curl': { english: ['leg curl', 'hamstring curl'], nicknames: ['lårcurl'] },
   'leg-ext': { english: ['leg extension', 'quad extension'], nicknames: ['benstræk'] },
   calf: { english: ['calf raise', 'calves'], nicknames: ['tåhævning'] },
@@ -48,6 +49,7 @@ export const EXERCISE_ALIASES: Record<string, Aliases> = {
   'farmers-walk': { english: ['farmers walk', 'farmers carry', 'loaded carry'] },
   rower: { english: ['rowing machine', 'rower', 'erg'], nicknames: ['roergometer'] },
   crunch: { english: ['cable crunch', 'crunch'] },
+  ...LIBRARY_INFO,
 };
 
 /**

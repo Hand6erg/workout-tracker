@@ -33,7 +33,7 @@ test('merge an own exercise "Bench" into Bænkpres – the set moves and "Bench"
   await page.getByRole('dialog', { name: 'Bench' }).getByRole('button', { name: 'Slå sammen med …' }).click();
   const picker = page.getByRole('dialog', { name: 'Slå Bench sammen med …' });
   await picker.getByLabel('Søg øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
 
   const preview = page.getByRole('dialog', { name: 'Slå sammen' });
   await expect(preview).toContainText('1 træning flyttes til Bænkpres.');
@@ -56,7 +56,7 @@ test('merge an own exercise "Bench" into Bænkpres – the set moves and "Bench"
 });
 
 test('a built-in exercise has no "Slå sammen med …" (#582)', async ({ page }) => {
-  await page.getByRole('button', { name: /^Squat/ }).click();
+  await page.getByRole('button', { name: /^Squat (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   const detail = page.getByRole('dialog', { name: 'Squat' });
   await expect(detail).toContainText('Primær: Ben');
   await expect(detail.getByRole('button', { name: 'Slå sammen med …' })).toHaveCount(0);
@@ -83,7 +83,7 @@ test('"Mulig dublet" hint merges "bænkpres " into Bænkpres (#583)', async ({ p
   await preview.getByRole('button', { name: 'Slå sammen' }).click();
   await preview.getByRole('button', { name: 'Tryk igen for at slå sammen' }).click();
   await expect(hint).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Bænkpres/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ })).toHaveCount(1);
 });
 
 test('"Det er to forskellige" hides the hint for good (#583)', async ({ page }) => {

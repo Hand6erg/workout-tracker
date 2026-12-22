@@ -36,8 +36,14 @@ export function YearHeatmap({ onOpenWorkout }: { onOpenWorkout?: () => void } = 
   useEffect(() => {
     const box = scrollRef.current;
     if (!box) return;
-    const el = todayRef.current;
-    box.scrollLeft = el ? el.offsetLeft - box.clientWidth / 2 : 0;
+    const center = () => {
+      const el = todayRef.current;
+      box.scrollLeft = el ? el.offsetLeft - box.clientWidth / 2 : 0;
+    };
+    center();
+    // Også når skærmen skifter bredde (fx drejes) – ellers ryger "i dag" ud af syne sidst på året
+    window.addEventListener('resize', center);
+    return () => window.removeEventListener('resize', center);
   }, [year]);
 
   if (state.history.length === 0) return null;

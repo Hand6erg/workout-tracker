@@ -180,7 +180,7 @@ test('to enheder: en træning logget på telefonen dukker op på computeren (#39
   await active.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = phone.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   const bench = active.getByRole('article', { name: 'Bænkpres' });
   await bench.getByLabel('Vægt sæt 1').fill('80');

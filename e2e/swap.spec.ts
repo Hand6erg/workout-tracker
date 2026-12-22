@@ -16,7 +16,7 @@ test('bytter Bænkpres med et forslag og beholder sættet (#127)', async ({ page
   await bench.getByRole('button', { name: 'Byt Bænkpres' }).click();
   const dialog = page.getByRole('dialog', { name: 'Byt øvelse' });
   const suggestions = dialog.getByRole('region', { name: 'Forslag' });
-  await expect(suggestions.getByRole('button', { name: /^Dips/ })).toBeVisible();
+  await expect(suggestions.getByRole('button', { name: /^Dips (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ })).toBeVisible();
   // Skrå bænkpres er allerede i træningen og foreslås ikke
   await expect(suggestions.getByRole('button', { name: /^Skrå bænkpres/ })).toHaveCount(0);
   await page.waitForTimeout(300); // åbne-animationen
@@ -37,7 +37,7 @@ test('søgning i "Byt øvelse" finder øvelser uden for forslagene (#127)', asyn
   const dialog = page.getByRole('dialog', { name: 'Byt øvelse' });
   await expect(dialog.getByRole('region', { name: 'Forslag' }).getByRole('button', { name: /^Squat/ })).toHaveCount(0);
   await dialog.getByLabel('Søg i alle øvelser').fill('squat');
-  await dialog.getByRole('region', { name: 'Søgeresultater' }).getByRole('button', { name: /^Squat/ }).click();
+  await dialog.getByRole('region', { name: 'Søgeresultater' }).getByRole('button', { name: /^Squat (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await expect(workout.getByRole('article', { name: 'Squat', exact: true })).toBeVisible();
 });
 

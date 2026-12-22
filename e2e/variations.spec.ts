@@ -12,7 +12,7 @@ test('vælg "Pause" på Bænkpres → Historik viser "Bænkpres · Pause", og "G
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
 
   const bench = workout.getByRole('article', { name: 'Bænkpres' });
@@ -59,7 +59,7 @@ test('egen variant skrevet i feltet bruges og foreslås næste gang (#480)', asy
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   const bench = workout.getByRole('article', { name: 'Bænkpres' });
   await bench.getByRole('button', { name: 'Variant for Bænkpres' }).click();

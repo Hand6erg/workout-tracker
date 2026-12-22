@@ -8,7 +8,7 @@ async function openExercises(page: import('@playwright/test').Page) {
 test('stjernemarker Squat på øvelsessiden – ★ i listen, "Favoritter" viser kun Squat, og det huskes (#191)', async ({ page }) => {
   await page.goto('./');
   await openExercises(page);
-  await page.getByRole('button', { name: /^Squat/ }).click();
+  await page.getByRole('button', { name: /^Squat (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   const detail = page.getByRole('dialog', { name: 'Squat' });
   const star = detail.getByRole('button', { name: 'Favorit' });
   await expect(star).toHaveAttribute('aria-pressed', 'false');
@@ -55,7 +55,7 @@ test('øvelsesvælgeren viser "Favoritter" og "Senest brugt" øverst og skjuler 
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   let picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   const bench = workout.getByRole('article', { name: 'Bænkpres' });
   await bench.getByLabel('Vægt sæt 1').fill('60');

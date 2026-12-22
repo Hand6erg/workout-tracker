@@ -12,7 +12,7 @@ async function startWithBench(page: Page) {
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('bænk');
-  await picker.getByRole('button', { name: /^Bænkpres/ }).click();
+  await picker.getByRole('button', { name: /^Bænkpres (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   return workout.getByRole('article', { name: 'Bænkpres', exact: true });
 }
@@ -71,7 +71,7 @@ test('pausetid på øvelsessiden bruges i træningen og overlever backup (#121)'
   const nav = page.getByRole('navigation');
   await nav.getByRole('button', { name: /Øvelser/ }).click();
   await page.getByPlaceholder('Søg').fill('squat');
-  await page.getByRole('button', { name: /^Squat/ }).click();
+  await page.getByRole('button', { name: /^Squat (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   const detail = page.getByRole('dialog', { name: 'Squat' });
   const rest = detail.getByRole('region', { name: 'Pause mellem sæt' });
   await expect(rest.getByLabel('Pausetid')).toHaveText('3:00');
@@ -103,7 +103,7 @@ test('pausetid på øvelsessiden bruges i træningen og overlever backup (#121)'
   await workout.getByRole('button', { name: '+ Tilføj øvelser' }).click();
   const picker = page.getByRole('dialog', { name: 'Tilføj øvelser' });
   await picker.getByPlaceholder('Søg efter øvelse').fill('squat');
-  await picker.getByRole('button', { name: /^Squat/ }).click();
+  await picker.getByRole('button', { name: /^Squat (Bryst|Ryg|Ben|Skuldre|Arme|Mave)/ }).click();
   await picker.getByRole('button', { name: 'Tilføj (1)' }).click();
   const squat = workout.getByRole('article', { name: 'Squat', exact: true });
   await expect(squat.getByRole('button', { name: 'Pause for Squat: 3:30' })).toBeVisible();
